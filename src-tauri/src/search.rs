@@ -41,45 +41,25 @@ fn encode_text(query: &str, tokenizer: &Tokenizer, session: &mut Session) -> Vec
     };
 
     let query_embedding = {
-        //try passing only a single input (mobile clip only takes one input)
-        let single_embedding = match session.run(ort::inputs![ids_tensor.clone()]) {
-            Ok(outputs) => match outputs[0].try_extract_tensor::<f32>() {
-                Ok((_, embedding)) => Some(embedding.to_vec()),
-                Err(e) => {
-                    eprintln!("Failed to extract tensor from single input: {:?}", e);
-                    None
-                }
-            },
+        let mask_tensor = match Tensor::<i64>::from_array(([1usize, 77], attention_mask.into_boxed_slice())) {
+            Ok(tensor) => tensor,
             Err(e) => {
-                eprintln!("Failed to run session with single input: {:?}", e);
-                None
+                eprintln!("Failed to create attention mask tensor: {:?}", e);
+                return vec![];
             }
         };
 
-        if let Some(embedding) = single_embedding {
-            embedding
-        } else {
-            //fallback to passing two inputs (clip ViT 16 uses two inputs)
-            let mask_tensor = match Tensor::<i64>::from_array(([1usize, 77], attention_mask.into_boxed_slice())) {
-                Ok(tensor) => tensor,
+        match session.run(ort::inputs![ids_tensor, mask_tensor]) {
+            Ok(outputs) => match outputs[0].try_extract_tensor::<f32>() {
+                Ok((_, embedding)) => embedding.to_vec(),
                 Err(e) => {
-                    eprintln!("Failed to create attention mask tensor: {:?}", e);
-                    return vec![];
-                }
-            };
-
-            match session.run(ort::inputs![ids_tensor, mask_tensor]) {
-                Ok(outputs) => match outputs[0].try_extract_tensor::<f32>() {
-                    Ok((_, embedding)) => embedding.to_vec(),
-                    Err(e) => {
-                        eprintln!("Failed to extract tensor from dual input: {:?}", e);
-                        vec![]
-                    }
-                },
-                Err(e) => {
-                    eprintln!("Failed to run session with dual input: {:?}", e);
+                    eprintln!("Failed to extract tensor from dual input: {:?}", e);
                     vec![]
                 }
+            },
+            Err(e) => {
+                eprintln!("Failed to run session with dual input: {:?}", e);
+                vec![]
             }
         }
     };
@@ -105,7 +85,7 @@ pub fn search(
     time_start!(t_search);
 
     //parse the query for positive and negative terms
-    let (positive_query, negative_queries) = parse_query(query); 
+    let (positive_query, negative_queries) = parse_query(query);
 
     //encode only positive part of the query
     let mut combined_embedding = encode_text(&positive_query, tokenizer, session);
@@ -141,7 +121,7 @@ pub fn search(
 
     // Only fetch path + embedding + ratio - skip thumbnails entirely at scoring time
     let mut stmt = conn.prepare(
-        "SELECT i.path, e.embedding, COALESCE(i.aspect_ratio, 1.0) 
+        "SELECT i.path, e.embedding, COALESCE(i.aspect_ratio, 1.0)
          FROM images i
          INNER JOIN embeddings e ON e.image_id = i.id AND e.model_family = ?1"
     ).unwrap();
