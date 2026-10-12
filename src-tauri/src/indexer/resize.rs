@@ -137,8 +137,10 @@ pub fn resize_and_embed(
                 }
             });
 
-            let embed_raw: Vec<u8> = if thumbnail_size == IMAGE_SIZE {
-                thumb_dst.into_vec()
+            let thumb_raw: Vec<u8> = thumb_dst.into_vec();
+
+            let embed_owned: Option<Vec<u8>> = if thumbnail_size == IMAGE_SIZE {
+                None
             } else {
                 let mut dst = Image::new(IMAGE_SIZE, IMAGE_SIZE, PixelType::U8x3);
                 time_block!("resize embedding", {
@@ -147,13 +149,14 @@ pub fn resize_and_embed(
                         return None;
                     }
                 });
-                dst.into_vec()
+                Some(dst.into_vec())
             };
 
-            let chw = normalize_for_model(&embed_raw, norm);
+            let embed_raw: &[u8] = embed_owned.as_deref().unwrap_or(&thumb_raw);
+            let chw = normalize_for_model(embed_raw, norm);
 
             let thumb_buf = time_block!("encode thumbnail", {
-                encode_thumbnail(embed_raw, thumbnail_size, thumbnail_size, thumbnail_size)?
+                encode_thumbnail(thumb_raw, thumbnail_size, thumbnail_size, thumbnail_size)?
             });
 
             Some((chw, thumb_buf))
@@ -259,4 +262,3 @@ pub fn resize_for_embedding_only(
         Some(normalize_for_model(&dst.into_vec(), norm))
     })
 }
- 

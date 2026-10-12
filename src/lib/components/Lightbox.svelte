@@ -42,14 +42,7 @@
  
 <svelte:window on:keydown={(e) => { if (e.key === 'Escape') onClose(); }} />
  
-<div class="modal-backdrop" style="position: fixed; inset: 0;">
-  <button 
-    type="button" 
-    class="backdrop-trigger" 
-    on:click={onClose} 
-    aria-label="Close image preview"
-    style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
-  ></button>
+<div class="modal-backdrop" style="position: fixed; inset: 0; display: grid; place-items: center;">
  
   <div class="lightbox-inner" role="dialog" aria-modal="true" aria-label="Image preview" style="position: relative; z-index: 1;">
     <button
@@ -57,7 +50,7 @@
       class="lightbox-img-wrap"
       on:wheel|preventDefault={onWheel}
       on:mousemove={onMouseMove}
-      style="cursor: {zoomLevel > 1 ? 'zoom-out' : 'zoom-in'}; background: transparent; border: none; padding: 0; display: block;"
+      style="cursor: {zoomLevel > 1 ? 'zoom-out' : 'zoom-in'}; background: transparent; border: none; padding: 0;"
       aria-label="Zoomable image, click to reset zoom"
       on:click={() => { if (zoomLevel > 1) onResetZoom(); }}
     >
@@ -83,7 +76,8 @@
 <style>
 .lightbox-inner {
 	position: relative;
-	max-width: 85vw;
+	width: fit-content;
+	max-width: 90vw;
 	max-height: 90vh;
 	display: flex;
 	flex-direction: column;
@@ -104,7 +98,7 @@
 }
  
 .lightbox-img-wrap img {
-	max-width: 100%;
+	max-width: 85vw;
 	max-height: 75vh;
 	object-fit: contain;
 	display: block;
@@ -118,6 +112,8 @@
 	gap: 16px;
 	align-items: center;
 	padding: 0 4px;
+	width: 0;
+	min-width: 100%;
 	flex-wrap: wrap;
 }
  
