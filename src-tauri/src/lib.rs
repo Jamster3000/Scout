@@ -27,7 +27,7 @@ pub fn get_setting(conn: &rusqlite::Connection, key: &str, default: &str) -> Str
 pub fn run() {
     // Enable ONNX Runtime verbose logging
     std::env::set_var("ORT_RUST_LOG", "verbose");
-    
+
     let exe_dir = std::env::current_exe()
         .unwrap().parent().unwrap().to_path_buf();
 
@@ -43,7 +43,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
-        .setup(move |app| {     
+        .setup(move |app| {
             let conn = time_block!("Initialize database connection", {
                 Arc::new(Mutex::new(
                     db::open(db_path.to_str().unwrap()).unwrap()
@@ -67,7 +67,7 @@ pub fn run() {
                 // Windows/Linux builds get NVIDIA CUDA acceleration
                 providers.push(ort::ep::CUDA::default().build());
             }
-            
+
             #[cfg(target_os = "macos")]
             {
                 // Mac builds get Apple Silicon Neural Engine acceleration
@@ -109,9 +109,9 @@ pub fn run() {
                 .and_then(|w| w.hwnd().ok())
                 .map(|h| h.0 as isize)
                 .unwrap_or(0);
- 
+
             app.state::<AppState>().hwnd_set(hwnd);
- 
+
             let handle = app.handle().clone();
             let handle2 = app.handle().clone();
             watcher::startup_auto_index(Arc::clone(&image_session_watcher), Arc::clone(&conn_watcher), handle);
