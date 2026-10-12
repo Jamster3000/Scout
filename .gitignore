@@ -1,0 +1,12 @@
+﻿################################################################################
+# This .gitignore file was automatically created by Microsoft(R) Visual Studio.
+################################################################################
+
+/.svelte-kit
+/.vs
+/models
+/node_modules
+/src-tauri/target
+*.db
+*.db-shm
+*.db-wal
