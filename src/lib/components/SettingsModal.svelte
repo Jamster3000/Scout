@@ -356,6 +356,10 @@
 </div>
 
 <style>
+.modal {
+    min-width: calc(100% - 200px);
+}
+
 .modal-body {
 	overflow-y: auto;
 	padding: 0;
