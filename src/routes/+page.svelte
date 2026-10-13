@@ -8,17 +8,17 @@
   import { isPermissionGranted, requestPermission, sendNotification } from '@tauri-apps/plugin-notification';
   import { tick } from 'svelte';
 
-  import Header from '$lib/components/Header.svelte';
-  import Gallery from '$lib/components/Gallery.svelte'; 
-  import ContextMenu from '$lib/components/ContextMenu.svelte';
-  import Lightbox from '$lib/components/Lightbox.svelte';
-  import HamburgerMenu from '$lib/components/HamburgerMenu.svelte';
-  import SettingsModal from '$lib/components/SettingsModal.svelte';
-  import IndexModal from '$lib/components/IndexModal.svelte';
-  import DeleteConfirmModal from '$lib/components/DeleteConfirmModal.svelte';
-  import DuplicatesModal from '$lib/components/DuplicatesModal.svelte';
-  import ManageFoldersModal from '$lib/components/ManageFoldersModal.svelte';
-  import CollectionsModal from '$lib/components/CollectionsModal.svelte';
+  import Header from '$src/components/Header.svelte';
+  import Gallery from '$src/components/Gallery.svelte';
+  import ContextMenu from '$src/components/ContextMenu.svelte';
+  import Lightbox from '$src/components/Lightbox.svelte';
+  import HamburgerMenu from '$src/components/HamburgerMenu.svelte';
+  import SettingsModal from '$src/components/SettingsModal.svelte';
+  import IndexModal from '$src/components/IndexModal.svelte';
+  import DeleteConfirmModal from '$src/components/DeleteConfirmModal.svelte';
+  import DuplicatesModal from '$src/components/DuplicatesModal.svelte';
+  import ManageFoldersModal from '$src/components/ManageFoldersModal.svelte';
+  import CollectionsModal from '$src/components/CollectionsModal.svelte';
 
   let query = '';
   let results = [];
@@ -185,7 +185,7 @@ async function handleModelChange(selectedModel) {
         status = `Model changed to ${selectedModel.name}`;
 
         if (shouldNotify()) {
-          await notify('Scout', { 
+          await notify('Scout', {
             body:  `Model changed to ${selectedModel.name}`,
           });
         }
@@ -221,7 +221,7 @@ async function openManageFolders() {
 async function toggleFolderAutoIndex(path, enabled) {
     try {
         await invoke("set_folder_auto_index", { path, autoIndex: enabled });
-        managedFolders = managedFolders.map(f => 
+        managedFolders = managedFolders.map(f =>
             f.path === path ? { ...f, auto_index: enabled } : f
         );
     } catch (e) { console.error(e); }
@@ -231,7 +231,7 @@ async function deleteFolderFromSystem(path) {
   try {
     const removed = await invoke('delete_folder_from_system', { path });
     managedFolders = managedFolders.filter(f => f.path !== path);
-    
+
     await getCount();
     await refreshResults();
 
@@ -243,13 +243,13 @@ async function unindexFolder(path) {
   try {
     const removed = await invoke('unindex_folder', { path });
     managedFolders = managedFolders.filter(f => f.path !== path);
-    
+
     await getCount();
     await refreshResults();
 
     status = `Removed ${removed} image${removed !== 1 ? 's' : ''} from index`;
-  } catch (e) { 
-      console.error(e); 
+  } catch (e) {
+      console.error(e);
       status = "Failed to unindex folder";
   }
 }
@@ -283,7 +283,7 @@ async function addToCollection(collectionId) {
       collections_set.add(collectionId);
       imageCollectionsMap.set(path, collections_set);
       imageCollectionsMap = imageCollectionsMap;
-      
+
       // Add flash feedback for this image
       const newMap = new Map(collectionFlash);
       newMap.set(path, 'collection');
@@ -485,14 +485,14 @@ async function applyMasonry() {
 }
 
   async function search() {
-    if (!query.trim()) 
-    { 
-        visibleResults = []; 
-        results = []; 
+    if (!query.trim())
+    {
+        visibleResults = [];
+        results = [];
         previousPaths = new Set();
         thumbLoadedCount = 0;
-        status = 'Ready'; 
-        return; 
+        status = 'Ready';
+        return;
     }
 
     searching = true;
@@ -524,7 +524,7 @@ async function applyMasonry() {
         settings = await invoke('get_settings');
     } catch(e) { console.error('Failed to load settings:', e); }
 }
- 
+
 async function saveSetting(key, value) {
     try {
         await invoke('set_setting', { key, value: String(value) });
@@ -740,7 +740,7 @@ function shouldNotify() {
     showDeleteConfirm = null;
     pendingDeletePath = null;
     pendingDeletePaths = null;
-    
+
     deletingPaths = new Set(paths);
     await new Promise(r => setTimeout(r, 500));
     try {
@@ -899,7 +899,7 @@ async function deleteFromSystem() {
       indexTotal = event.payload.total;
       indexEstimatedMs = event.payload.estimated_remaining_ms;
       status = `${isReindexing ? 'Re-indexing' : 'Indexing'} ${indexDone} / ${indexTotal}`;
-  
+
       // Track elapsed time
       if (!indexStartTime) {
         indexStartTime = Date.now();
@@ -925,7 +925,7 @@ onMount(() => {
       indexDone = done;
       indexTotal = total;
       indexEstimatedMs = estimated_remaining_ms;
-      
+
       // Track elapsed time
       if (!indexStartTime) {
         indexStartTime = Date.now();
@@ -960,7 +960,7 @@ onMount(() => {
     </div>
   {/if}
 
-  <Header 
+  <Header
     {status}
     {count}
     {indexing}
@@ -988,7 +988,7 @@ onMount(() => {
     />
   {/if}
 
-  <Gallery 
+  <Gallery
     results={visibleResults}
     {count}
     {selectedPaths}
