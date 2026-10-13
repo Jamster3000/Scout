@@ -1,8 +1,18 @@
-﻿use tauri::{State, AppHandle, Emitter, Manager};
+﻿//! This module contains commands related to thumbnail generation and retrieval.
+
+use tauri::{State, AppHandle, Emitter, Manager};
 use crate::state::AppState;
 use crate::models::index::IndexProgress;
 use crate::indexer;
 
+/// Retrieves thumbnails for the given image paths from the database.
+///
+/// # Arguments
+/// * `paths` - A vector of image paths for which to retrieve thumbnails.
+/// * `state` - The application state containing the database connection.
+///
+/// # Returns
+/// A Result containing a vector of tuples, each containing the image path, the thumbnail bytes, and an optional full-size image bytes if available, or an error message if not.
 #[tauri::command]
 pub fn get_thumbnails(
     paths: Vec<String>,
@@ -13,6 +23,14 @@ pub fn get_thumbnails(
     Ok(results)
 }
 
+/// Regenerates thumbnails for all images in the database that have embeddings, using the specified size.
+///
+/// # Arguments
+/// * `size` - The size of the thumbnails to generate.
+/// * `app` - The application handle used to access the state and emit events.
+///
+/// # Returns
+/// A Result indicating success or failure.
 #[tauri::command]
 pub async fn regenerate_thumbnails(size: u32, app: AppHandle) -> Result<(), String> {
     use rayon::prelude::*;
