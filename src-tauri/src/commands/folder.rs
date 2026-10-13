@@ -3,7 +3,7 @@
 
 use crate::state::AppState;
 use tauri::State;
-use crate::commands::models::FolderInfo;
+use crate::models::folder::FolderInfo;
 
 /// Opens the specified folder in the system's file explorer.
 ///

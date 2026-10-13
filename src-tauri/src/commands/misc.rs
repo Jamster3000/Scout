@@ -4,7 +4,7 @@ use crate::state::AppState;
 use crate::search;
 use serde_json::{json, Value};
 use tauri::{AppHandle, State, Manager, Emitter};
-use crate::commands::models::*;
+use crate::models::index::IndexProgress;
 
 /// Opens the given path in the system's file explorer. Currently only implemented for Windows.
 ///

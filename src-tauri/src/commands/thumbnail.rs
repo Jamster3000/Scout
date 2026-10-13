@@ -1,6 +1,6 @@
 ﻿use tauri::{State, AppHandle, Emitter, Manager};
 use crate::state::AppState;
-use crate::commands::models::IndexProgress;
+use crate::models::index::IndexProgress;
 use crate::indexer;
 
 #[tauri::command]

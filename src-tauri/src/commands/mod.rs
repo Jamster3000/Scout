@@ -1,4 +1,3 @@
-pub mod models;
 pub mod index;
 pub mod search;
 pub mod collection;

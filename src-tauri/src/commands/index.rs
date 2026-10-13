@@ -3,7 +3,7 @@
 use tauri::{AppHandle, Manager, Emitter, State};
 use crate::state::AppState;
 use crate::indexer;
-use crate::commands::models::IndexProgress;
+use crate::models::index::IndexProgress;
 
 /// Indexes a directory and its subdirectories, emitting progress events to the frontend.
 ///

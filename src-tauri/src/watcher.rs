@@ -3,7 +3,7 @@
 //! It includes functions to check if a file is an image, if it is already indexed, and to retrieve folders marked for automatic indexing. The module also handles emitting progress events to the Tauri application during indexing operations.
 
 use tauri::{AppHandle, Emitter};
-use crate::commands::models::IndexProgress;
+use crate::models::index::IndexProgress;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
