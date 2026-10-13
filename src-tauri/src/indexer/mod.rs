@@ -215,7 +215,7 @@ pub fn index_directory<F>(
     }
     eprintln!("[timing] index: {} new images to process", total);
 
-    let _db_estimate = crate::performance::estimate_batch_time(conn, "index", total, avg_file_size);
+    let _db_estimate = crate::performance::estimate_operation_time(conn, "index", avg_file_size);
 
     let (tx, rx) = mpsc::sync_channel::<(usize, Vec<f32>, Vec<u8>, f32, Option<Vec<u8>>, std::time::Instant)>(CHANNEL_BUFFER);
 
@@ -286,7 +286,7 @@ pub fn index_directory<F>(
                 elapsed_ms,
             );
 
-            on_progress(done, total, estimate.map(|e| e.estimated_ms));
+            on_progress(done, total, estimate);
         }
     }
 
