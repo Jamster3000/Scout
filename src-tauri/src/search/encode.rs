@@ -6,14 +6,6 @@ use ort::value::Tensor;
 /// fixed input shape of this length, so every query must be padded or truncated to it.
 const CONTEXT_LENGTH_TOKENS: usize = 77;
 
-/// Loads the CLIP tokenizer.
-///
-/// # Returns
-/// * Tokenizer - A ready-to-use CLIP tokenizer.
-pub fn load_tokenizer() -> Tokenizer {
-    Tokenizer::new()
-}
-
 /// Encodes text into a CLIP text embedding using the ONNX text encoder.
 ///
 /// Returns an empty `Vec` if tensor creation or inference fails. Callers must check for that.

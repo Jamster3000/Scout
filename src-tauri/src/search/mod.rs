@@ -7,9 +7,8 @@ mod similar;
 mod thumbnails;
 mod vector;
 
-use rusqlite::{params, Connection, Row};
+use rusqlite::{Connection, Row};
 
-pub use encode::load_tokenizer;
 pub use query::search;
 pub use similar::find_similar;
 pub use thumbnails::get_thumbnails;
