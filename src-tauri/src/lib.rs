@@ -5,6 +5,7 @@ use tauri::Emitter;
 use crate::state::AppState;
 use instant_clip_tokenizer::Tokenizer;
 
+mod models;
 mod db;
 mod indexer;
 mod search;
