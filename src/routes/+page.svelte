@@ -8,17 +8,17 @@
   import { isPermissionGranted, requestPermission, sendNotification } from '@tauri-apps/plugin-notification';
   import { tick } from 'svelte';
 
-  import Header from '$src/components/Header.svelte';
-  import Gallery from '$src/components/Gallery.svelte';
-  import ContextMenu from '$src/components/ContextMenu.svelte';
-  import Lightbox from '$src/components/Lightbox.svelte';
-  import HamburgerMenu from '$src/components/HamburgerMenu.svelte';
-  import SettingsModal from '$src/components/SettingsModal.svelte';
-  import IndexModal from '$src/components/IndexModal.svelte';
-  import DeleteConfirmModal from '$src/components/DeleteConfirmModal.svelte';
-  import DuplicatesModal from '$src/components/DuplicatesModal.svelte';
-  import ManageFoldersModal from '$src/components/ManageFoldersModal.svelte';
-  import CollectionsModal from '$src/components/CollectionsModal.svelte';
+  import Header from '$src/components/app/Header.svelte';
+  import Gallery from '$src/components/app/Gallery.svelte';
+  import ContextMenu from '$src/components/app/ContextMenu.svelte';
+  import Lightbox from '$src/components/app/Lightbox.svelte';
+  import HamburgerMenu from '$src/components/app/HamburgerMenu.svelte';
+  import SettingsModal from '$src/components/app/SettingsModal.svelte';
+  import IndexModal from '$src/components/app/IndexModal.svelte';
+  import DeleteConfirmModal from '$src/components/app/DeleteConfirmModal.svelte';
+  import DuplicatesModal from '$src/components/app/DuplicatesModal.svelte';
+  import ManageFoldersModal from '$src/components/app/ManageFoldersModal.svelte';
+  import CollectionsModal from '$src/components/app/CollectionsModal.svelte';
 
   let query = '';
   let results = [];
