@@ -1,3 +1,5 @@
+//! This module includes all rust commands related to collections
+
 use tauri::State;
 use crate::state::AppState;
 use crate::models::collections::{Collection, CollectionItem};
