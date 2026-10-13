@@ -1,8 +1,18 @@
+//! This module contains Tauri commands related to indexing directories and managing indexed images.
+
 use tauri::{AppHandle, Manager, Emitter, State};
 use crate::state::AppState;
 use crate::indexer;
 use crate::commands::models::IndexProgress;
 
+/// Indexes a directory and its subdirectories, emitting progress events to the frontend.
+///
+/// # Arguments
+/// * `path` - The path of the directory to index.
+/// * `app` - The Tauri application handle for emitting events.
+///
+/// # Returns
+/// A `Result` containing a success message or an error string.
 #[tauri::command]
 pub async fn index_directory(
     path: String,
@@ -41,6 +51,13 @@ pub async fn index_directory(
     Ok(format!("Indexing complete for {}", path))
 }
 
+/// Returns the count of indexed images for the current model family.
+///
+/// # Arguments
+/// * `state` - The application state containing the database connection.
+///
+/// # Returns
+/// A `Result` containing the count of indexed images or an error string.
 #[tauri::command]
 pub fn get_indexed_count(state: State<'_, AppState>) -> Result<i64, String> {
     let conn = state.conn.lock().map_err(|e: std::sync::PoisonError<_>| e.to_string())?;
@@ -58,13 +75,21 @@ pub fn get_indexed_count(state: State<'_, AppState>) -> Result<i64, String> {
     Ok(count)
 }
 
+/// Unindexes a folder and its subdirectories, removing all indexed images from the database.
+///
+/// # Arguments
+/// * `path` - The path of the folder to unindex.
+/// * `state` - The application state containing the database connection.
+///
+/// # Returns
+/// A `Result` containing the number of deleted images or an error string.
 #[tauri::command]
 pub fn unindex_folder(path: String, state: State<AppState>) -> Result<i64, String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
- 
+
     let like_pattern = format!("{}%", path.replace('\\', "/"));
     let like_pattern_win = format!("{}%", path);
- 
+
     let deleted: i64 = conn
         .query_row(
             "SELECT COUNT(*) FROM images WHERE path LIKE ?1 OR path LIKE ?2",
@@ -72,18 +97,18 @@ pub fn unindex_folder(path: String, state: State<AppState>) -> Result<i64, Strin
             |r| r.get(0),
         )
         .unwrap_or(0);
- 
+
     conn.execute(
         "DELETE FROM images WHERE path LIKE ?1 OR path LIKE ?2",
         rusqlite::params![like_pattern, like_pattern_win],
     )
     .map_err(|e| e.to_string())?;
- 
+
     conn.execute(
         "DELETE FROM watched_folders WHERE path = ?1",
         rusqlite::params![path],
     )
     .map_err(|e| e.to_string())?;
- 
+
     Ok(deleted)
 }

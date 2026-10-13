@@ -1,8 +1,18 @@
+//! This module contains commands related to folder management,
+//! including saving folders, retrieving watched folders, and getting folder statistics.
+
 use crate::state::AppState;
 use tauri::State;
 use crate::commands::models::FolderInfo;
 
-#[tauri::command]  
+/// Opens the specified folder in the system's file explorer.
+///
+/// # Arguments
+/// * `path` - A string representing the path of the folder to be opened.
+///
+/// # Returns
+/// * `Result<(), String>` - Returns `Ok(())` if the folder was successfully opened, otherwise returns an error message as a `String`.
+#[tauri::command]
 pub fn show_in_folder(path: String) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     std::process::Command::new("explorer")
@@ -12,6 +22,15 @@ pub fn show_in_folder(path: String) -> Result<(), String> {
     Ok(())
 }
 
+/// Saves a folder to the database.
+///
+/// # Arguments
+/// * `path` - A string representing the path of the folder to be saved.
+/// * `auto_index` - A boolean indicating whether the folder should be automatically indexed.
+/// * `state` - A reference to the application state containing the database connection.
+///
+/// # Returns
+/// * `Result<(), String>` - Returns `Ok(())` if the folder was successfully saved, otherwise returns an error message as a `String`.
 #[tauri::command]
 pub fn save_folder(path: String, auto_index: bool, state: State<AppState>) -> Result<(), String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
@@ -23,6 +42,13 @@ pub fn save_folder(path: String, auto_index: bool, state: State<AppState>) -> Re
     Ok(())
 }
 
+/// Retrieves a list of watched folders from the database.
+///
+/// # Arguments
+/// * `state` - A reference to the application state containing the database connection.
+///
+/// # Returns
+/// * `Result<Vec<(String, bool)>, String>` - Returns a vector of tuples containing the folder path and auto_index status if successful, otherwise returns an error message as a `String`.
 #[tauri::command]
 pub fn get_watched_folders(state: State<AppState>) -> Result<Vec<(String, bool)>, String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
@@ -37,6 +63,13 @@ pub fn get_watched_folders(state: State<AppState>) -> Result<Vec<(String, bool)>
     Ok(folders)
 }
 
+/// Retrieves statistics for each watched folder, including the number of images and the last indexed image path.
+///
+/// # Arguments
+/// * `state` - A reference to the application state containing the database connection.
+///
+/// # Returns
+/// * `Result<Vec<FolderInfo>, String>` - Returns a vector of `FolderInfo` structs containing folder statistics if successful, otherwise returns an error message as a `String`.
 #[tauri::command]
 pub fn get_folder_stats(state: State<AppState>) -> Result<Vec<FolderInfo>, String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
@@ -93,6 +126,15 @@ pub fn get_folder_stats(state: State<AppState>) -> Result<Vec<FolderInfo>, Strin
     Ok(result)
 }
 
+/// Updates the auto_index status of a specified folder in the database.
+///
+/// # Arguments
+/// * `path` - A string representing the path of the folder to be updated.
+/// * `auto_index` - A boolean indicating the new auto_index status for the folder.
+/// * `state` - A reference to the application state containing the database connection.
+///
+/// # Returns
+/// * `Result<(), String>` - Returns `Ok(())` if the folder's auto_index status was successfully updated, otherwise returns an error message as a `String`.
 #[tauri::command]
 pub fn set_folder_auto_index(
     path: String,
