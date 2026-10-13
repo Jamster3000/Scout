@@ -5,7 +5,7 @@ mod encode;
 mod query;
 mod similar;
 mod thumbnails;
-mod vector;
+pub mod vector;
 
 use rusqlite::{Connection, Row};
 
@@ -26,7 +26,7 @@ pub type ScoredImage = (String, f32, f32);
 ///
 /// # Returns
 /// * String - The model family name, or `DEFAULT_MODEL_FAMILY` if none is set.
-fn load_model_family(conn: &Connection) -> String {
+pub fn load_model_family(conn: &Connection) -> String {
     conn.query_row(
         "SELECT value FROM settings WHERE key = 'model_family'",
         [],

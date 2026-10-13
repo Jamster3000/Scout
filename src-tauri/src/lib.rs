@@ -9,6 +9,7 @@ mod models;
 mod db;
 mod indexer;
 mod search;
+mod duplicate;
 mod state;
 mod commands;
 mod watcher;

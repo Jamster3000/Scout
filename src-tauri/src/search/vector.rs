@@ -6,7 +6,7 @@
 ///
 /// # Returns
 /// * f32 - The cosine similarity between the two vectors.
-pub(super) fn cosine_similarity(a: &[f32], b: &[f32]) -> f32 {
+pub fn cosine_similarity(a: &[f32], b: &[f32]) -> f32 {
     a.iter().zip(b.iter()).map(|(x, y)| x * y).sum()
 }
 
@@ -18,7 +18,7 @@ pub(super) fn cosine_similarity(a: &[f32], b: &[f32]) -> f32 {
 ///
 /// # Returns
 /// * Vec<f32> - A vector of f32 values converted from the byte slice.
-pub(super) fn bytes_to_embedding(bytes: &[u8]) -> Vec<f32> {
+pub fn bytes_to_embedding(bytes: &[u8]) -> Vec<f32> {
     bytes
         .chunks_exact(4)
         .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
@@ -30,7 +30,7 @@ pub(super) fn bytes_to_embedding(bytes: &[u8]) -> Vec<f32> {
 ///
 /// # Arguments
 /// * `embedding` - A mutable slice of f32 values representing the embedding to normalize.
-pub(super) fn normalize_embedding(embedding: &mut [f32]) {
+pub fn normalize_embedding(embedding: &mut [f32]) {
     let norm: f32 = embedding.iter().map(|x| x * x).sum::<f32>().sqrt();
     if norm > 0.0 {
         for x in embedding.iter_mut() {
