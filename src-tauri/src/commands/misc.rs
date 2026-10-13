@@ -1,9 +1,18 @@
+//! This module contains miscellaneous commands that don't fit into other categories.
+
 use crate::state::AppState;
 use crate::search;
 use serde_json::{json, Value};
 use tauri::{AppHandle, State, Manager, Emitter};
 use crate::commands::models::*;
 
+/// Opens the given path in the system's file explorer. Currently only implemented for Windows.
+///
+/// # Arguments
+/// * `path` - The path to open in the file explorer.
+///
+/// # Returns
+/// * `Ok(())` if the path was successfully opened.
 #[tauri::command]
 pub fn open_path(path: String) -> Result<(), String> {
     #[cfg(target_os = "windows")]
@@ -14,6 +23,14 @@ pub fn open_path(path: String) -> Result<(), String> {
     Ok(())
 }
 
+/// Finds similar images to the given image path using the current model and embeddings.
+///
+/// # Arguments
+/// * `path` - The path of the image to find similar images for.
+/// * `state` - The application state containing the database connection.
+///
+/// # Returns
+/// * `Ok(Vec<(String, f32, f32)>)` - A vector of tuples containing the similar image paths and their similarity scores.
 #[tauri::command]
 pub fn find_similar(path: String, state: State<AppState>) -> Result<Vec<(String, f32, f32)>, String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
@@ -21,6 +38,16 @@ pub fn find_similar(path: String, state: State<AppState>) -> Result<Vec<(String,
     Ok(results)
 }
 
+/// Marks feedback for a given image and query in the database. If feedback already exists, it updates the signal value.
+///
+/// # Arguments
+/// * `path` - The path of the image for which feedback is being provided.
+/// * `query` - The query string associated with the feedback.
+/// * `signal` - The feedback signal value (e.g., positive or negative).
+/// * `state` - The application state containing the database connection.
+///
+/// # Returns
+/// * `Ok(())` if the feedback was successfully marked or updated.
 #[tauri::command]
 pub fn mark_feedback(path: String, query: String, signal: i32, state: State<AppState>) -> Result<(), String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
@@ -32,6 +59,15 @@ pub fn mark_feedback(path: String, query: String, signal: i32, state: State<AppS
     Ok(())
 }
 
+/// Removes feedback for a given image and query from the database.
+///
+/// # Arguments
+/// * `path` - The path of the image for which feedback is being removed.
+/// * `query` - The query string associated with the feedback to be removed.
+/// * `state` - The application state containing the database connection.
+///
+/// # Returns
+/// * `Ok(())` if the feedback was successfully removed.
 #[tauri::command]
 pub fn remove_feedback(path: String, query: String, state: State<AppState>) -> Result<(), String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
@@ -42,6 +78,15 @@ pub fn remove_feedback(path: String, query: String, state: State<AppState>) -> R
     Ok(())
 }
 
+/// Reloads the model sessions based on the current settings in the database.
+///
+/// If embeddings for the current model family do not exist, it re-embeds all images.
+///
+/// # Arguments
+/// * `app` - The Tauri application handle used to access the state and emit events.
+///
+/// # Returns
+/// * `Ok(())` if the model was successfully reloaded and embeddings were processed.
 #[tauri::command]
 pub async fn reload_model(app: AppHandle) -> Result<(), String> {
     tokio::task::spawn_blocking(move || -> Result<(), String> {
@@ -160,6 +205,10 @@ pub async fn reload_model(app: AppHandle) -> Result<(), String> {
     .map_err(|e| e.to_string())?
 }
 
+/// Returns a list of available models with their details.
+///
+/// # Returns
+/// * `Ok(Vec<Value>)` - A vector of JSON objects representing the available models, each containing the model's ID, name, description, and paths to the image and text models.
 #[tauri::command]
 pub fn get_available_models() -> Result<Vec<Value>, String> {
     let models = vec![
