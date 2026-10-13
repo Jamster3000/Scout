@@ -1,5 +1,23 @@
+//! This module provides functions to record and estimate performance metrics for various operations.
+
 use rusqlite::{Connection, params};
 
+/// Writes performance to the database
+///
+/// # Arguments
+/// * `conn` - A reference to the SQLite connection.
+/// * `operation_type` - A string slice representing the type of operation (e.g., "indexing", "searching").
+/// * `file_size` - An integer representing the size of the file involved in the operation.
+/// * `duration_ms` - A 64-bit integer representing the duration of the operation in milliseconds.
+///
+/// # Returns
+/// * `Result<(), rusqlite::Error>` - Returns Ok(()) if the operation was successful, or an error if it failed.
+///
+/// # Example
+/// ```rust
+/// let conn = Connection::open("scout.db")?;
+/// record_performance(&conn, "indexing", 1024, 500)?;
+/// ```
 pub fn record_performance(
     conn: &Connection,
     operation_type: &str,
@@ -14,6 +32,26 @@ pub fn record_performance(
     Ok(())
 }
 
+/// Estimates the time required for an operation based on historical performance data.
+///
+/// # Arguments
+/// * `conn` - A reference to the SQLite connection.
+/// * `operation_type` - A string slice representing the type of operation (e.g., "indexing", "searching").
+/// * `file_size` - An integer representing the size of the file involved in the operation.
+///
+/// # Returns
+/// * `Option<i64>` - Returns Some(estimated_time_in_ms) if an estimate can be made, or None if insufficient data is available.
+///
+/// # Example
+/// ```rust
+/// let conn = Connection::open("scout.db")?;
+/// let estimated_time = estimate_operation_time(&conn, "indexing", 1024);
+/// if let Some(time) = estimated_time {
+///    println!("Estimated time: {} ms", time);
+/// } else {
+///   println!("Insufficient data for estimation.");
+/// }
+/// ```
 pub fn estimate_operation_time(
     conn: &Connection,
     operation_type: &str,
@@ -34,6 +72,7 @@ pub fn estimate_operation_time(
         )
         .ok()?;
 
+    // Get the average duration and average file size
     let (avg_duration, avg_size): (Option<i64>, Option<i64>) = stmt
         .query_row(params![operation_type], |row| {
             Ok((row.get(0)?, row.get(1)?))
@@ -53,6 +92,29 @@ pub fn estimate_operation_time(
     Some((avg_duration as f64 * size_ratio) as i64)
 }
 
+/// Estimates the remaining time for an operation based on historical performance data and current progress.
+///
+/// # Arguments
+/// * `conn` - A reference to the SQLite connection.
+/// * `operation_type` - A string slice representing the type of operation (e.g., "indexing", "searching").
+/// * `total_files` - The total number of files to be processed.
+/// * `avg_file_size` - The average size of the files being processed.
+/// * `done` - The number of files that have already been processed.
+/// * `elapsed_ms` - The elapsed time in milliseconds for the files that have been processed.
+///
+/// # Returns
+/// * `Option<i64>` - Returns Some(estimated_remaining_time_in_ms) if an estimate can be made, or None if insufficient data is available.
+///
+/// # Example
+/// ```rust
+/// let conn = Connection::open("scout.db")?;
+/// let estimated_remaining_time = estimate_remaining_time(&conn, "indexing", 100, 1024, 50, 5000);
+/// if let Some(time) = estimated_remaining_time {
+///   println!("Estimated remaining time: {} ms", time);
+/// } else {
+///  println!("Insufficient data for estimation.");
+/// }
+/// ```
 pub fn estimate_remaining_time(
     conn: &Connection,
     operation_type: &str,
