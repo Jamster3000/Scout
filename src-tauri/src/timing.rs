@@ -28,7 +28,7 @@ macro_rules! time_block {
 		let _t_result = $block;
 		let _elapsed = _t_start.elapsed();
 		let _ms = _elapsed.as_secs_f64() * 1000.0;
-		
+
 		if _ms < 0.01 {
 			eprintln!("[timing] {}: {:?}", $name, _elapsed);
 		} else if _ms >= 1000.0 {
@@ -54,7 +54,7 @@ macro_rules! time_end {
 	($var:ident, $name:expr) => {
 		let _elapsed = $var.elapsed();
 		let _ms = _elapsed.as_secs_f64() * 1000.0;
-		
+
 		if _ms < 0.01 {
 			eprintln!("[timing] {}: {:?}", $name, _elapsed);
 		} else if _ms >= 1000.0 {
@@ -74,13 +74,13 @@ macro_rules! time_block {
         $block
     };
 }
- 
+
 #[cfg(not(debug_assertions))]
 #[macro_export]
 macro_rules! time_start {
     ($var:ident) => {};
 }
- 
+
 #[cfg(not(debug_assertions))]
 #[macro_export]
 macro_rules! time_end {

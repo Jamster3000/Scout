@@ -1,3 +1,7 @@
+//! This module provides functionality for automatically indexing image files in specified folders and watching for file changes to update the database accordingly.
+//!
+//! It includes functions to check if a file is an image, if it is already indexed, and to retrieve folders marked for automatic indexing. The module also handles emitting progress events to the Tauri application during indexing operations.
+
 use tauri::{AppHandle, Emitter};
 use crate::commands::models::IndexProgress;
 use std::path::{Path, PathBuf};
@@ -11,8 +15,8 @@ static EXTENSIONS: &[&str] = &["jpg", "jpeg", "png", "webp", "bmp", "JPG", "JPEG
 
 /// Checks if the given path has an image file extension.
 ///
-/// This function looks at the file extension of the provided path and checks if it matches any of the known 
-/// image extensions defined in the `EXTENSIONS` array. It returns `true` if the extension is recognized 
+/// This function looks at the file extension of the provided path and checks if it matches any of the known
+/// image extensions defined in the `EXTENSIONS` array. It returns `true` if the extension is recognized
 /// as an image format, and `false` otherwise.
 ///
 /// # Arguments
@@ -88,7 +92,7 @@ fn get_db_path(conn: &Arc<Mutex<Connection>>) -> Option<String> {
 /// Starts the automatic indexing process for folders marked with the auto_index flag in the database.
 ///
 /// This function spawns a new thread that waits for a short duration before retrieving the list of folders to index.
-/// It then opens a dedicated database connection and iterates through each folder, indexing its contents and emitting 
+/// It then opens a dedicated database connection and iterates through each folder, indexing its contents and emitting
 /// progress events to the application.
 ///
 /// # Arguments
@@ -130,7 +134,7 @@ pub fn startup_auto_index(
         for folder in folders {
             let app_clone = app.clone();
             let mut session = image_session.lock().unwrap();
-            
+
             // Read thumbnail size from settings
             let thumbnail_size: u32 = index_conn.query_row(
                 "SELECT value FROM settings WHERE key = 'thumbnail_size'",
@@ -198,7 +202,7 @@ pub fn start_watching(
                     Ok(events) => {
                         for event in events {
                             let path: PathBuf = event.path;
-                            
+
                             // Handle file deletion/removal - check if file no longer exists
                             if !path.exists() {
                                 if !is_image(&path, &conn_for_handler.lock().unwrap()) { continue; }
@@ -214,7 +218,7 @@ pub fn start_watching(
                                 let _ = app_for_handler.emit("index-complete", ());
                                 continue;
                             }
-                            
+
                             // Handle file creation/modification
                             if !is_image(&path, &conn_for_handler.lock().unwrap()) { continue; }
                             {
@@ -226,7 +230,7 @@ pub fn start_watching(
                                 .unwrap_or_else(|| path.clone());
                             let mut session = session_for_handler.lock().unwrap();
                             let conn = conn_for_handler.lock().unwrap();
-                            
+
                             // Read thumbnail size from settings
                             let thumbnail_size: u32 = conn.query_row(
                                 "SELECT value FROM settings WHERE key = 'thumbnail_size'",
@@ -235,7 +239,7 @@ pub fn start_watching(
                             ).ok()
                                 .and_then(|v| v.parse().ok())
                                 .unwrap_or(224);
-                            
+
                             let app_clone = app_for_handler.clone();
                             crate::indexer::index_directory(
                                 parent.to_str().unwrap_or(""),
@@ -278,6 +282,15 @@ pub fn start_watching(
     });
 }
 
+/// Retrieves the list of file types that should be excluded from indexing based on the settings in the database.
+///
+/// This function queries the `settings` table in the database for the key `excluded_file_types` and returns a vector of strings representing the file types to be excluded. The file types are expected to be stored as a comma-separated string in the database.
+///
+/// # Arguments
+/// * `conn` - A reference to a `Connection` object that represents the database connection.
+///
+/// # Returns
+/// * `Vec<String>` - A vector of strings, where each string is a file type (extension) that should be excluded from indexing.
 fn get_excluded_file_types(conn: &Connection) -> Vec<String> {
     conn.query_row(
         "SELECT value FROM settings WHERE key = 'excluded_file_types'",
