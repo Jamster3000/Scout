@@ -1,6 +1,15 @@
+//! This module contains commands related to application settings.
+
 use crate::AppState;
 use tauri::State;
 
+/// Retrieves all settings from the database and returns them as a HashMap.
+///
+/// # Arguments
+/// * `state` - The application state containing the database connection.
+///
+/// # Returns
+/// A Result containing a HashMap of settings if successful, or an error message if not.
 #[tauri::command]
 pub fn get_settings(state: State<AppState>) -> Result<std::collections::HashMap<String, String>, String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
@@ -14,6 +23,15 @@ pub fn get_settings(state: State<AppState>) -> Result<std::collections::HashMap<
     Ok(map)
 }
 
+/// Sets a setting in the database. If the key already exists, it updates the value.
+///
+/// # Arguments
+/// * `key` - The key of the setting to set.
+/// * `value` - The value of the setting to set.
+/// * `state` - The application state containing the database connection.
+///
+/// # Returns
+/// A Result indicating success or failure.
 #[tauri::command]
 pub fn set_setting(key: String, value: String, state: State<AppState>) -> Result<(), String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
