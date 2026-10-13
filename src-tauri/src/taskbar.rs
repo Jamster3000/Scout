@@ -1,3 +1,12 @@
+//! This module works on Windows taskbar integration
+//!
+//! Including functionality to set and clear the progress bar that can be used in the app badge in the taskbar
+
+use windows::Win32::UI::Shell::{ITaskbarList3, TBPF_NORMAL, TBPF_INDETERMINATE, TBPF_NOPROGRESS};
+use windows::Win32::Foundation::HWND;
+use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED};
+use windows::core::GUID;
+
 /// Windows taskbar progress integration
 ///
 /// This module provides functions to set and clear progress on the Windows taskbar. It uses the Windows API to interact with the taskbar and update the progress state based on the provided values.
@@ -17,11 +26,6 @@
 /// ```
 #[cfg(target_os = "windows")]
 pub fn set_progress(hwnd: isize, done: usize, total: usize) {
-    use windows::Win32::UI::Shell::{ITaskbarList3, TBPF_NORMAL, TBPF_INDETERMINATE};
-    use windows::Win32::Foundation::HWND;
-    use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED};
-    use windows::core::GUID;
-
     // CLSID_TaskbarList
     const CLSID_TASKBARLIST: GUID = GUID::from_values(
         0x56FDF344, 0xFD6D, 0x11d0,
@@ -62,11 +66,6 @@ pub fn set_progress(hwnd: isize, done: usize, total: usize) {
 /// ```
 #[cfg(target_os = "windows")]
 pub fn clear_progress(hwnd: isize) {
-    use windows::Win32::UI::Shell::{ITaskbarList3, TBPF_NOPROGRESS};
-    use windows::Win32::Foundation::HWND;
-    use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED};
-    use windows::core::GUID;
-
     const CLSID_TASKBARLIST: GUID = GUID::from_values(
         0x56FDF344, 0xFD6D, 0x11d0,
         [0x95, 0x8A, 0x00, 0x60, 0x97, 0xC9, 0xA0, 0x90],
