@@ -13,10 +13,8 @@ mod duplicate;
 mod state;
 mod commands;
 mod watcher;
-mod taskbar;
-mod performance;
-#[macro_use]
-mod timing;
+mod platform;
+mod diagnostics;
 
 pub fn get_setting(conn: &rusqlite::Connection, key: &str, default: &str) -> String {
     conn.query_row(

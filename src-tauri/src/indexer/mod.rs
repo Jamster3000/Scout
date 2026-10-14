@@ -11,6 +11,7 @@ use ort::session::Session;
 use rusqlite::Connection;
 use crate::{time_start, time_end, time_block};
 use resize::NormConfig;
+use crate::diagnostics::performance::{estimate_operation_time, estimate_remaining_time, record_performance};
 
 pub use resize::generate_thumbnail;
 
@@ -215,7 +216,7 @@ pub fn index_directory<F>(
     }
     eprintln!("[timing] index: {} new images to process", total);
 
-    let _db_estimate = crate::performance::estimate_operation_time(conn, "index", avg_file_size);
+    let _db_estimate = estimate_operation_time(conn, "index", avg_file_size);
 
     let (tx, rx) = mpsc::sync_channel::<(usize, Vec<f32>, Vec<u8>, f32, Option<Vec<u8>>, std::time::Instant)>(CHANNEL_BUFFER);
 
@@ -277,7 +278,7 @@ pub fn index_directory<F>(
             }
 
             let elapsed_ms = index_start.elapsed().as_millis() as i64;
-            let estimate = crate::performance::estimate_remaining_time(
+            let estimate = estimate_remaining_time(
                 conn,
                 "index",
                 total,
@@ -300,7 +301,7 @@ pub fn index_directory<F>(
     time_block!("index: DB commit", { conn.execute_batch("COMMIT").unwrap() });
 
     for duration_ms in perf_records {
-        let _ = crate::performance::record_performance(conn, "index", avg_file_size, duration_ms);
+        let _ = record_performance(conn, "index", avg_file_size, duration_ms);
     }
 
     time_end!(t_index, "index: total wall time");

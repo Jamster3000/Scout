@@ -4,6 +4,7 @@ use tauri::{AppHandle, Manager, Emitter, State};
 use crate::state::AppState;
 use crate::indexer;
 use crate::models::index::IndexProgress;
+use crate::platform::taskbar::{clear_progress, set_progress};
 
 /// Indexes a directory and its subdirectories, emitting progress events to the frontend.
 ///
@@ -38,10 +39,10 @@ pub async fn index_directory(
         indexer::index_directory(&path_clone, &mut session, &conn, thumbnail_size, |done, total, estimated_remaining_ms| {
             let _ = app_clone.emit("index-progress", IndexProgress { done, total, estimated_remaining_ms });
             let hwnd = app_clone.state::<AppState>().hwnd_get();
-            crate::taskbar::set_progress(hwnd, done, total);
+            set_progress(hwnd, done, total);
         });
 
-        crate::taskbar::clear_progress(app_clone.state::<AppState>().hwnd_get());
+        clear_progress(app_clone.state::<AppState>().hwnd_get());
 
         let _ = app_clone.emit("index-complete", ());
     })
