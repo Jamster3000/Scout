@@ -1,20 +1,20 @@
-<script>
+<script lang="ts">
   export let indexing = false;
- 
+
   export let onIndexClick = () => {};
   export let onSettingsClick = () => {};
   export let onManageFoldersClick = () => {};
   export let onCollectionsClick = () => {};
 </script>
- 
-<div 
-  class="hamburger-menu" 
-  on:click|stopPropagation 
+
+<div
+  class="hamburger-menu"
+  on:click|stopPropagation
   on:keydown={(e) => {
     if (e.key === 'Escape') {
     }
-  }} 
-  role="menu" 
+  }}
+  role="menu"
   tabindex="-1"
 >
   <button class="hmenu-item" role="menuitem" on:click={onIndexClick} disabled={indexing}>
@@ -35,7 +35,7 @@
     Settings
   </button>
 </div>
- 
+
 <style>
   .hamburger-menu {
 	position: absolute;
@@ -52,7 +52,7 @@
 	gap: 1px;
 	z-index: 150;
 }
- 
+
 .hmenu-item {
 	display: flex;
 	align-items: center;
@@ -68,23 +68,23 @@
 	transition: background 0.15s, color 0.15s;
 	width: 100%;
 }
- 
+
 .hmenu-item:hover:not(:disabled) {
 	background: rgba(124, 58, 237, 0.1);
 	color: var(--text-colour);
 }
- 
+
 .hmenu-item:disabled {
 	opacity: 0.3;
 	cursor: not-allowed;
 }
- 
+
 .hmenu-divider {
 	height: 1px;
 	background: var(--primary-dark);
 	margin: 4px 0;
 }
- 
+
 @media (max-width: 680px) {
 	.hamburger-menu {
 		top: 56px;

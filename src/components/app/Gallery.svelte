@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   import { convertFileSrc } from '@tauri-apps/api/core';
   import { onDestroy } from 'svelte';
 

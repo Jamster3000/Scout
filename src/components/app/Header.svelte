@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
     export let status = "Ready";
     export let count = 0;
     export let indexing = false;

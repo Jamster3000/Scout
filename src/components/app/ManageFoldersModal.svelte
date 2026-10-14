@@ -1,4 +1,4 @@
-﻿<script>
+﻿<script lang="ts">
   export let folders = [];
   export let loading = false;
 
@@ -37,23 +37,23 @@
   }
 </script>
 
-<svelte:window on:keydown={(e) => { 
-  if (e.key === 'Escape') { 
-    if (confirmAction) cancelConfirm(); else onClose(); 
-  } 
+<svelte:window on:keydown={(e) => {
+  if (e.key === 'Escape') {
+    if (confirmAction) cancelConfirm(); else onClose();
+  }
 }} />
 
 <div class="modal-backdrop" style="position: fixed; inset: 0;">
-  <button 
-    type="button" 
-    class="backdrop-trigger" 
-    on:click={onClose} 
+  <button
+    type="button"
+    class="backdrop-trigger"
+    on:click={onClose}
     aria-label="Close dialog"
     style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
   ></button>
 
   <div class="modal manage-modal" role="dialog" aria-modal="true" aria-label="Manage Folders" style="position: relative; z-index: 1;">
- 
+
     <div class="modal-header">
       <div class="header-left">
         <span class="modal-title">Manage Folders</span>
@@ -67,7 +67,7 @@
         <button class="modal-close" on:click={onClose}>✕</button>
       </div>
     </div>
- 
+
     <div class="modal-body">
       {#if loading}
         <div class="empty-state">
@@ -90,7 +90,7 @@
           {#each folders as folder}
             {@const isExpanded = expandedPath === folder.path}
             <div class="folder-card" class:expanded={isExpanded}>
- 
+
               <div class="folder-row">
                 <button
                   class="folder-expand-btn"
@@ -104,23 +104,23 @@
                     fill="none" stroke="currentColor" stroke-width="2.5"
                   ><polyline points="9 18 15 12 9 6"/></svg>
                 </button>
- 
+
                 <div class="folder-icon">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
                 </div>
- 
+
                 <div class="folder-info">
                   <span class="folder-name" title={folder.path}>{basename(folder.path)}</span>
                   <span class="folder-path" title={folder.path}>{folder.path}</span>
                 </div>
- 
+
                 <div class="folder-stats">
                   <span class="stat-pill">
                     <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                     {folder.image_count ?? 0}
                   </span>
                 </div>
- 
+
                 <div class="folder-controls">
                   <label class="auto-index-toggle" title="Auto-index new images">
                     <input
@@ -133,7 +133,7 @@
                     </div>
                     <span class="toggle-label">Auto</span>
                   </label>
- 
+
                   <button
                     class="icon-btn warn"
                     title="Remove all images from index (files stay on disk)"
@@ -141,7 +141,7 @@
                   >
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
                   </button>
- 
+
                   <button
                     class="icon-btn danger"
                     title="Delete all image files from disk permanently"
@@ -151,7 +151,7 @@
                   </button>
                 </div>
               </div>
- 
+
               {#if isExpanded}
                 <div class="folder-details">
                   <div class="detail-row">
@@ -189,13 +189,13 @@
     </div>
   </div>
 </div>
- 
+
 {#if confirmAction}
   <div class="confirm-overlay" style="position: fixed; inset: 0;">
-    <button 
-      type="button" 
-      class="backdrop-trigger" 
-      on:click={cancelConfirm} 
+    <button
+      type="button"
+      class="backdrop-trigger"
+      on:click={cancelConfirm}
       aria-label="Cancel action"
       style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
     ></button>
@@ -208,7 +208,7 @@
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
         {/if}
       </div>
- 
+
       <div class="confirm-content">
         <span class="confirm-title">
           {confirmAction.type === 'delete' ? 'Delete files from system?' : 'Remove from index?'}
@@ -225,7 +225,7 @@
           Affects <strong>{confirmAction.folder.image_count ?? 0}</strong> indexed image{confirmAction.folder.image_count !== 1 ? 's' : ''}
         </div>
       </div>
- 
+
       <div class="confirm-actions">
         <button class="btn btn-primary" on:click={cancelConfirm}>Cancel</button>
         <button
@@ -238,7 +238,7 @@
     </div>
   </div>
 {/if}
- 
+
 <style>
 .confirm-overlay {
 	position: fixed;

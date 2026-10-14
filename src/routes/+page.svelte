@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   import { invoke } from '@tauri-apps/api/core';
   import { convertFileSrc } from '@tauri-apps/api/core';
   import { open, confirm } from '@tauri-apps/plugin-dialog';

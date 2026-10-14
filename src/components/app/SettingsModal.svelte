@@ -1,7 +1,7 @@
-﻿<script>
+﻿<script lang="ts">
   import { invoke } from '@tauri-apps/api/core';
   import { onMount } from 'svelte';
-  
+
   export let settings = {};
 
   export let onImageLayoutChange = () => {};
@@ -42,20 +42,20 @@
 
   async function confirmModelChange() {
     if (!pendingModel) return;
-    
+
     showModelChangeWarning = false;
     const selectedModel = availableModels.find(m => m.id === pendingModel);
     if (selectedModel) {
       // Save the model settings
       await onModelChange(selectedModel);
-      
+
       // Reload the model immediately
       try {
         await invoke('reload_model');
       } catch (e) {
         console.error('Failed to reload model:', e);
       }
-      
+
       currentModel = pendingModel;
     }
     pendingModel = null;
@@ -90,10 +90,10 @@
 }} />
 
 <div class="modal-backdrop" style="position: fixed; inset: 0;">
-  <button 
-    type="button" 
-    class="backdrop-trigger" 
-    on:click={onClose} 
+  <button
+    type="button"
+    class="backdrop-trigger"
+    on:click={onClose}
     aria-label="Close settings"
     style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
   ></button>
@@ -187,7 +187,7 @@
           </div>
           <div class="settings-input-wrap">
             <div class="custom-select" bind:this={selectContainer}>
-              <button 
+              <button
                 class="custom-select-button"
                 on:click={() => showDropdown = !showDropdown}
               >
@@ -325,10 +325,10 @@
 
     {#if showModelChangeWarning}
       <div class="modal-backdrop-overlay" style="position: fixed; inset: 0; z-index: 10;">
-        <button 
-          type="button" 
-          class="backdrop-trigger" 
-          on:click={cancelModelChange} 
+        <button
+          type="button"
+          class="backdrop-trigger"
+          on:click={cancelModelChange}
           aria-label="Cancel model configuration change"
           style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
         ></button>

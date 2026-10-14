@@ -1,22 +1,22 @@
-﻿<script>
+﻿<script lang="ts">
   import { convertFileSrc } from '@tauri-apps/api/core';
   import { onDestroy } from 'svelte';
- 
+
   export let imagePath = '';
   export let score = 0;
   export let zoomLevel = 1;
   export let zoomX = 50;
   export let zoomY = 50;
   export let rawPreview = null;
- 
+
   export let onWheel = () => {};
   export let onMouseMove = () => {};
   export let onClose = () => {};
   export let onResetZoom = () => {};
   export let onAddToCollection = () => {};
- 
+
   let blobUrl = null;
- 
+
   $: {
     if (blobUrl) {
       URL.revokeObjectURL(blobUrl);
@@ -32,18 +32,18 @@
 		);
     }
   }
- 
+
   onDestroy(() => {
     if (blobUrl) URL.revokeObjectURL(blobUrl);
   });
- 
+
   $: displaySrc = blobUrl ?? convertFileSrc(imagePath);
 </script>
- 
+
 <svelte:window on:keydown={(e) => { if (e.key === 'Escape') onClose(); }} />
- 
+
 <div class="modal-backdrop" style="position: fixed; inset: 0; display: grid; place-items: center;">
- 
+
   <div class="lightbox-inner" role="dialog" aria-modal="true" aria-label="Image preview" style="position: relative; z-index: 1;">
     <button
       type="button"
@@ -72,7 +72,7 @@
     <button class="lightbox-close" on:click={onClose}>✕</button>
   </div>
 </div>
- 
+
 <style>
 .lightbox-inner {
 	position: relative;
@@ -83,7 +83,7 @@
 	flex-direction: column;
 	gap: 12px;
 }
- 
+
 .lightbox-img-wrap {
 	overflow: hidden;
 	border-radius: 8px;
@@ -96,7 +96,7 @@
 	padding: 0;
 	width: 100%;
 }
- 
+
 .lightbox-img-wrap img {
 	max-width: 85vw;
 	max-height: 75vh;
@@ -106,7 +106,7 @@
 	pointer-events: none;
 	user-select: none;
 }
- 
+
 .lightbox-meta {
 	display: flex;
 	gap: 16px;
@@ -116,13 +116,13 @@
 	min-width: 100%;
 	flex-wrap: wrap;
 }
- 
+
 .lightbox-name {
 	font-size: 13px;
 	color: var(--primary-very-light);
 	font-weight: 500;
 }
- 
+
 .lightbox-path {
 	font-size: var(--font-very-small);
 	color: var(--primary-very-light);
@@ -132,14 +132,14 @@
 	white-space: nowrap;
 	min-width: 0;
 }
- 
+
 .lightbox-score {
 	font-family: var(--secondary-font);
 	font-size: 14px;
 	font-weight: 600;
 	color: var(--primary-light);
 }
- 
+
 .lightbox-zoom {
 	font-family: var(--secondary-font);
 	font-size: var(--font-small);
@@ -147,7 +147,7 @@
 	min-width: 36px;
 	text-align: right;
 }
- 
+
 .lightbox-close {
 	position: absolute;
 	top: -12px;
@@ -165,21 +165,21 @@
 	justify-content: center;
 	transition: all 0.2s;
 }
- 
+
 .lightbox-close:hover {
 	border-color: var(--primary);
 	color: var(--primary-light);
 }
- 
+
 @media (max-width: 480px) {
 	.lightbox-inner {
 		max-width: 95vw;
 	}
- 
+
 	.lightbox-meta {
 		gap: 8px;
 	}
- 
+
 	.lightbox-path {
 		display: none;
 	}

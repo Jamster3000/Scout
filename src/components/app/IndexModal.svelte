@@ -1,9 +1,9 @@
-﻿<script>
+﻿<script lang="ts">
   export let indexMode = 'folder';
   export let indexPath = '';
   export let indexRecursive = true;
   export let autoIndex = false;
- 
+
   export let onIndexModeChange = () => {};
   export let onPickPath = () => {};
   export let onRecursiveChange = () => {};
@@ -11,18 +11,18 @@
   export let onStartIndexing = () => {};
   export let onClose = () => {};
 </script>
- 
+
 <svelte:window on:keydown={(e) => { if (e.key === 'Escape') onClose(); }} />
- 
+
 <div class="modal-backdrop" style="position: fixed; inset: 0;">
-  <button 
-    type="button" 
-    class="backdrop-trigger" 
-    on:click={onClose} 
+  <button
+    type="button"
+    class="backdrop-trigger"
+    on:click={onClose}
     aria-label="Close indexing dialog"
     style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
   ></button>
- 
+
   <div class="modal index-modal" role="dialog" aria-modal="true" aria-label="Index Images" style="position: relative; z-index: 1;">
     <div class="modal-header">
       <span class="modal-title">Index Images</span>
@@ -39,7 +39,7 @@
           Single File
         </button>
       </div>
- 
+
       <div class="pick-row">
         <div class="picked-path" title={indexPath}>
           {#if indexPath}
@@ -53,12 +53,12 @@
           Browse...
         </button>
       </div>
- 
+
       <div class="drop-zone" role="region" aria-label="Drop zone hint">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
         <span>Or drag and drop anywhere on the app</span>
       </div>
- 
+
       {#if indexMode === 'folder'}
         <div class="options">
           <label class="option-label" for="recursive-check">
@@ -89,7 +89,7 @@
           </label>
         </div>
       {/if}
- 
+
       <div class="modal-footer">
         <button class="btn btn-primary" on:click={onClose}>Cancel</button>
         <button class="btn btn-primary" on:click={onStartIndexing} disabled={!indexPath}>
@@ -100,25 +100,25 @@
     </div>
   </div>
 </div>
- 
+
 <style>
 .toggle-group {
 	display: flex;
 	gap: 8px;
 }
- 
+
 .toggle-btn {
 	flex: 1;
 	justify-content: center;
 }
- 
+
 .pick-row {
 	display: flex;
 	gap: 10px;
 	align-items: center;
 	padding-bottom: 20px;
 }
- 
+
 .picked-path {
 	flex: 1;
 	display: flex;
@@ -131,7 +131,7 @@
 	overflow: hidden;
 	cursor: default;
 }
- 
+
 .path-text {
 	font-size: var(--font-small);
 	color: var(--primary-very-light);
@@ -142,12 +142,12 @@
 	direction: rtl;
 	text-align: left;
 }
- 
+
 .path-placeholder {
 	font-size: var(--font-small);
 	color: var(--primary-very-light);
 }
- 
+
 .drop-zone {
 	border: var(--border-small) dashed var(--primary-dark);
 	border-radius: 8px;
@@ -159,14 +159,14 @@
 	color: var(--primary-light);
 	font-size: var(--font-very-small);
 }
- 
+
 .options {
 	display: flex;
 	flex-direction: column;
 	gap: 14px;
 	padding-top: 20px;
 }
- 
+
 .option-label {
 	display: flex;
 	align-items: flex-start;
@@ -176,24 +176,24 @@
 	cursor: pointer;
 	user-select: none;
 }
- 
+
 .option-label div {
 	display: flex;
 	flex-direction: column;
 	gap: 3px;
 }
- 
+
 .option-hint {
 	font-size: var(--font-very-small);
 	color: var(--primary-very-light);
 }
- 
+
 .custom-checkbox {
 	position: relative;
 	flex-shrink: 0;
 	margin-top: 1px;
 }
- 
+
 .custom-checkbox input {
 	position: absolute;
 	opacity: 0;
@@ -203,7 +203,7 @@
 	margin: 0;
 	z-index: 1;
 }
- 
+
 .checkbox-track {
 	width: 36px;
 	height: 20px;
@@ -215,12 +215,12 @@
 	display: flex;
 	align-items: center;
 }
- 
+
 .custom-checkbox input:checked~.checkbox-track {
 	background: var(--primary);
 	border-color: var(--primary);
 }
- 
+
 .checkbox-thumb {
 	width: 14px;
 	height: 14px;
@@ -231,12 +231,12 @@
 	transition: all 0.55s;
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
- 
+
 .custom-checkbox input:checked~.checkbox-track .checkbox-thumb {
 	transform: translateX(16px);
 	background: white;
 }
- 
+
 .checkbox-check {
 	position: absolute;
 	width: 10px;
@@ -245,11 +245,11 @@
 	opacity: 0 !important;
 	transition: opacity 0.2s;
 }
- 
+
 .custom-checkbox input:checked~.checkbox-track .checkbox-check {
 	opacity: 1;
 }
- 
+
 .modal-footer {
 	display: flex;
 	justify-content: flex-end;
@@ -258,7 +258,7 @@
 	border-top: var(--border-small) solid var(--primary-dark);
 	margin-top: 2px;
 }
- 
+
 @media (max-width: 680px) {
 	.index-modal {
 		width: calc(100vw - 32px);

@@ -1,29 +1,29 @@
-﻿<script>
+﻿<script lang="ts">
   import { convertFileSrc } from '@tauri-apps/api/core';
- 
+
   export let duplicateGroups = [];
   export let settings = {};
- 
+
   export let onRemove = () => {};
   export let onClose = () => {};
 </script>
- 
-<svelte:window on:keydown={(e) => { 
-  if (e.key === 'Escape' && duplicateGroups && duplicateGroups.length > 0) { 
-    onClose(); 
-  } 
+
+<svelte:window on:keydown={(e) => {
+  if (e.key === 'Escape' && duplicateGroups && duplicateGroups.length > 0) {
+    onClose();
+  }
 }} />
- 
+
 {#if duplicateGroups && duplicateGroups.length > 0}
   <div class="modal-backdrop" style="position: fixed; inset: 0;">
-    <button 
-      type="button" 
-      class="backdrop-trigger" 
-      on:click={onClose} 
+    <button
+      type="button"
+      class="backdrop-trigger"
+      on:click={onClose}
       aria-label="Close duplicates dialog"
       style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
     ></button>
- 
+
     <div class="modal duplicates-modal" role="dialog" aria-modal="true" aria-label="Duplicates found" style="position: relative; z-index: 1;">
       <div class="modal-header">
         <span class="modal-title">Duplicates Found</span>
@@ -45,7 +45,7 @@
             {/if}
           </span>
         </div>
- 
+
         <div class="dup-list">
           {#each duplicateGroups.slice(0, 8) as group}
             <div class="dup-group">
@@ -68,7 +68,7 @@
             </p>
           {/if}
         </div>
- 
+
         <div class="modal-footer">
           <button class="btn btn-primary" on:click={onClose}>Cancel</button>
           <button class="btn btn-primary" on:click={onRemove}>Remove from Index</button>
@@ -77,7 +77,7 @@
     </div>
   </div>
 {/if}
- 
+
 <style>
 .dup-summary {
 	display: flex;
@@ -88,12 +88,12 @@
 	border-radius: 8px;
 	border: var(--border-small) solid var(--primary-dark);
 }
- 
+
 .dup-summary-count {
 	font-size: var(--font-small);
 	color: var(--primary-light);
 }
- 
+
 .dup-summary-mode {
 	display: flex;
 	align-items: center;
@@ -101,30 +101,30 @@
 	font-size: var(--font-very-small);
 	color: var(--primary-very-light);
 }
- 
+
 .dup-summary-mode.danger {
 	color: var(--primary-warn);
 }
- 
+
 .dup-list {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
 }
- 
+
 .dup-group {
 	background: var(--background);
 	border: var(--border-small) solid var(--primary-dark);
 	border-radius: 8px;
 	padding: 10px;
 }
- 
+
 .dup-group-images {
 	display: flex;
 	gap: 8px;
 	flex-wrap: wrap;
 }
- 
+
 .dup-img-wrap {
 	position: relative;
 	width: 80px;
@@ -133,23 +133,23 @@
 	overflow: hidden;
 	flex-shrink: 0;
 }
- 
+
 .dup-img-wrap img {
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
 	display: block;
 }
- 
+
 .dup-img-wrap.dup-keep {
 	border: var(--border-medium) solid var(--primary-success);
 }
- 
+
 .dup-img-wrap.dup-remove {
 	border: var(--border-medium) solid var(--primary-danger);
 	opacity: 0.7;
 }
- 
+
 .dup-img-label {
 	position: absolute;
 	bottom: 0;
@@ -163,17 +163,17 @@
 	letter-spacing: 1px;
 	text-transform: uppercase;
 }
- 
+
 .dup-keep .dup-img-label {
 	background: rgba(74, 222, 128, 0.8);
 	color: var(--primary-dark-success);
 }
- 
+
 .dup-remove .dup-img-label {
 	background: rgba(248, 113, 113, 0.8);
 	color: var(--primary-dark-danger);
 }
- 
+
 .modal-footer {
 	display: flex;
 	justify-content: flex-end;
@@ -182,13 +182,13 @@
 	border-top: var(--border-small) solid var(--primary-dark);
 	margin-top: 2px;
 }
- 
+
 .settings-hint {
 	font-size: 11px;
 	color: var(--primary-light);
 	line-height: 1.4;
 }
- 
+
 @media (max-width: 680px) {
 	.duplicates-modal {
 		width: calc(100vw - 32px);

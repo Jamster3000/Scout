@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   export let x = 0;
   export let y = 0;
   export let selectedPaths = new Set();
