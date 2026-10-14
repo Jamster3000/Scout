@@ -10,8 +10,8 @@ use std::time::Duration;
 use notify_debouncer_mini::{new_debouncer, notify::RecursiveMode, DebounceEventResult};
 use ort::session::Session;
 use rusqlite::Connection;
-
-static EXTENSIONS: &[&str] = &["jpg", "jpeg", "png", "webp", "bmp", "JPG", "JPEG", "PNG", "WEBP", "BMP"];
+use crate::config::{EXTENSIONS, DEBOUNCE_TIME};
+use crate::db::open;
 
 /// Checks if the given path has an image file extension.
 ///
@@ -123,7 +123,7 @@ pub fn startup_auto_index(
         if folders.is_empty() { return; }
 
         let db_path = get_db_path(&conn);
-        let index_conn = match db_path.as_deref().and_then(|p| crate::db::open(p).ok()) {
+        let index_conn = match db_path.as_deref().and_then(|p| open(p).ok()) {
             Some(c) => c,
             None => {
                 eprintln!("[watcher] failed to open dedicated DB connection for startup");
@@ -182,7 +182,7 @@ pub fn start_watching(
 ) {
     std::thread::spawn(move || {
         let db_path = get_db_path(&conn);
-        let watch_conn = match db_path.as_deref().and_then(|p| crate::db::open(p).ok()) {
+        let watch_conn = match db_path.as_deref().and_then(|p| open(p).ok()) {
             Some(c) => c,
             None => {
                 return;
@@ -196,7 +196,7 @@ pub fn start_watching(
 
         //debounce/wait seconds before actually triggering event handlers
         let mut debouncer = new_debouncer(
-            Duration::from_secs(2),
+            Duration::from_secs(DEBOUNCE_TIME),
             move |result: DebounceEventResult| {
                 match result {
                     Ok(events) => {

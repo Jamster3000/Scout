@@ -1,5 +1,6 @@
-use std::collections::HashMap;
+//! Retrieves thumbnails and raw previews for a list of image paths from the SQLite database.
 
+use std::collections::HashMap;
 use rusqlite::{params_from_iter, Connection};
 
 /// Retrieves thumbnails and raw previews for a list of image paths.

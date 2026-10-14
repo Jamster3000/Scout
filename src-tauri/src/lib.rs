@@ -4,6 +4,7 @@ use tauri::Manager;
 use tauri::Emitter;
 use crate::state::AppState;
 use instant_clip_tokenizer::Tokenizer;
+use crate::config::DATABASE_FILE_NAME;
 
 mod models;
 mod db;
@@ -15,6 +16,7 @@ mod commands;
 mod watcher;
 mod platform;
 mod diagnostics;
+mod config;
 
 pub fn get_setting(conn: &rusqlite::Connection, key: &str, default: &str) -> String {
     conn.query_row(
@@ -35,9 +37,9 @@ pub fn run() {
     //Ensures the paths are correct for build relesae
     let (models_dir, db_path) = if cfg!(debug_assertions) {
         let root_dir = exe_dir.join("..").join("..").join("..");
-        (root_dir.join("models"), root_dir.join("scout.db"))
+        (root_dir.join("models"), root_dir.join(DATABASE_FILE_NAME))
     } else {
-        (exe_dir.join("_up_").join("models"), exe_dir.join("scout.db"))
+        (exe_dir.join("_up_").join("models"), exe_dir.join(DATABASE_FILE_NAME))
     };
 
     tauri::Builder::default()

@@ -44,7 +44,7 @@ pub fn open(path: &str) -> Result<Connection> {
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL
         );
- 
+
         CREATE TABLE IF NOT EXISTS performance_metrics (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             operation_type TEXT NOT NULL,
@@ -65,7 +65,7 @@ pub fn open(path: &str) -> Result<Connection> {
 
         CREATE TABLE IF NOT EXISTS collection_items (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            collection_id INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE,    
+            collection_id INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
             image_id INTEGER NOT NULL REFERENCES images(id) ON DELETE CASCADE,
             added_at INTEGER NOT NULL DEFAULT (unixepoch()),
             UNIQUE(collection_id, image_id)

@@ -8,12 +8,7 @@ use super::encode::encode_text;
 use super::vector::{bytes_to_embedding, cosine_similarity, normalize_embedding};
 use super::{load_model_family, read_candidate, sort_by_score_desc, ScoredImage};
 use crate::{time_block, time_end, time_start};
-
-/// Weight applied to each negative term when subtracting it from the query embedding.
-const WEIGHT_FACTOR_NEGATIVE_TERMS: f32 = 0.5;
-
-/// Score multiplier for images the user marked as good for this query.
-const FEEDBACK_BOOST: f32 = 1.2;
+use crate::config::{FEEDBACK_BOOST, WEIGHT_FACTOR_NEGATIVE_TERMS};
 
 /// Selects every indexed image's path, embedding, and aspect ratio for the active model family.
 const CANDIDATES_SQL: &str = "SELECT i.path, e.embedding, COALESCE(i.aspect_ratio, 1.0)

@@ -12,16 +12,8 @@ use rusqlite::Connection;
 use crate::{time_start, time_end, time_block};
 use resize::NormConfig;
 use crate::diagnostics::performance::{estimate_operation_time, estimate_remaining_time, record_performance};
-
 pub use resize::generate_thumbnail;
-
-const BATCH_SIZE: usize = 1; //Anything above 1 didn't really provide a smaller wall time
-const CHANNEL_BUFFER: usize = 32;
-const COMMIT_INTERVAL: usize = 500;
-
-pub const ALL_IMAGE_EXTENSIONS: &[&str] = &[
-    "jpg", "jpeg", "png", "webp", "tiff", "bmp", "avif", "heic", "heif", "dds", "exr", "ff", "hrd", "ico", "pnm", "qoi", "tga", "jxl", "svg",
-];
+use crate::config::{BATCH_SIZE, CHANNEL_BUFFER, COMMIT_INTERVAL, ALL_IMAGE_EXTENSIONS, DIR_WALK_DEPTH, DIR_COUNT_CONDITION, FILE_COUNT_CONDITION};
 
 #[inline]
 pub fn is_image(path: &Path) -> bool {
@@ -63,13 +55,13 @@ fn choose_walker(dir: &Path) -> bool {
     let mut dir_count = 0;
     let mut file_count = 0;
     for entry in walkdir::WalkDir::new(dir)
-        .max_depth(2)
+        .max_depth(DIR_WALK_DEPTH)
         .into_iter()
         .filter_map(Result::ok)
     {
         if entry.file_type().is_dir() { dir_count += 1; }
         else if entry.file_type().is_file() { file_count += 1; }
-        if dir_count >= 4 || file_count > 40 { return true; }
+        if dir_count >= DIR_COUNT_CONDITION || file_count > FILE_COUNT_CONDITION { return true; }
     }
     false
 }

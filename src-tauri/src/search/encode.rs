@@ -1,10 +1,7 @@
 use instant_clip_tokenizer::Tokenizer;
 use ort::session::Session;
 use ort::value::Tensor;
-
-/// The context length of the CLIP text encoder. The ONNX model was exported with a
-/// fixed input shape of this length, so every query must be padded or truncated to it.
-const CONTEXT_LENGTH_TOKENS: usize = 77;
+use crate::config::{CONTEXT_LENGTH_TOKENS, STARTING_PADDING};
 
 /// Encodes text into a CLIP text embedding using the ONNX text encoder.
 ///
@@ -25,8 +22,8 @@ pub(super) fn encode_text(query: &str, tokenizer: &Tokenizer, session: &mut Sess
 
     // Padding slots stay 0. The attention mask marks real tokens with 1, so the model ignores padding.
     // Tokens past the context length are dropped, which also drops the end token on very long input.
-    let mut input_ids = vec![0i64; CONTEXT_LENGTH_TOKENS];
-    let mut attention_mask = vec![0i64; CONTEXT_LENGTH_TOKENS];
+    let mut input_ids = vec![STARTING_PADDING; CONTEXT_LENGTH_TOKENS];
+    let mut attention_mask = vec![STARTING_PADDING; CONTEXT_LENGTH_TOKENS];
     for (i, token) in tokens.iter().take(CONTEXT_LENGTH_TOKENS).enumerate() {
         input_ids[i] = token.to_u16() as i64;
         attention_mask[i] = 1;

@@ -6,8 +6,7 @@ use std::collections::HashSet;
 use rusqlite::{params, Connection};
 use crate::search::vector::{bytes_to_embedding, cosine_similarity};
 use crate::search::load_model_family;
-
-const DUPLICATE_THRESHOLD: f32 = 0.99;
+use crate::config::DUPLICATE_THRESHOLD;
 
 pub type Embedded = (String, Vec<f32>);
 

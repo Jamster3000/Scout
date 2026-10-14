@@ -8,13 +8,10 @@ mod thumbnails;
 pub mod vector;
 
 use rusqlite::{Connection, Row};
-
 pub use query::search;
 pub use similar::find_similar;
 pub use thumbnails::get_thumbnails;
-
-/// Model family used when the `settings` table has no `model_family` entry.
-pub const DEFAULT_MODEL_FAMILY: &str = "CLIP ViT-B-16";
+use crate::config::DEFAULT_MODEL_FAMILY;
 
 /// A search hit: (image path, similarity score, aspect ratio).
 pub type ScoredImage = (String, f32, f32);

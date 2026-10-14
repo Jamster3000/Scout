@@ -2,6 +2,7 @@ use std::path::Path;
 use image::{ImageDecoder, ImageReader, DynamicImage};
 use crate::{time_block};
 use super::resize::{self, NormConfig};
+use crate::config::{QUATER_DIM_SCALING, HALF_DIM_SCALING};
 
 pub fn load_image(
     path: &Path,
@@ -66,9 +67,9 @@ fn decode_jpeg(data: &[u8], filename: &str) -> Option<image::RgbImage> {
             let mut decompressor = turbojpeg::Decompressor::new().ok()?;
             let header = decompressor.read_header(data).ok()?;
             let max_dim = header.width.max(header.height);
-            let scaling = if max_dim >= 1344 {
+            let scaling = if max_dim >= QUATER_DIM_SCALING {
                 turbojpeg::ScalingFactor::ONE_QUARTER
-            } else if max_dim >= 672 {
+            } else if max_dim >= HALF_DIM_SCALING {
                 turbojpeg::ScalingFactor::ONE_HALF
             } else {
                 turbojpeg::ScalingFactor::ONE
@@ -158,4 +159,3 @@ pub fn load_image_for_embedding(
     let (w, h) = rgb.dimensions();
     resize::resize_for_embedding_only(rgb, w, h, &filename, norm)
 }
-    

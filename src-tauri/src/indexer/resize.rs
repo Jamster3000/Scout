@@ -1,9 +1,7 @@
 use fast_image_resize::{images::Image, PixelType, Resizer, ResizeOptions, ResizeAlg, FilterType as FirFilter};
 use std::sync::LazyLock;
 use crate::time_block;
-
-const IMAGE_SIZE: u32 = 224;
-const JPEG_QUALITY: u8 = 60;
+use crate::config::{IMAGE_SIZE, JPEG_QUALITY};
 
 static THUMB_RESIZE_OPTS: LazyLock<ResizeOptions> = LazyLock::new(|| {
     ResizeOptions::new().resize_alg(ResizeAlg::Convolution(FirFilter::Box))
@@ -96,7 +94,7 @@ pub fn resize_and_embed(
             let mut resizer = r.borrow_mut();
 
             let src_img = time_block!("prepare src_img", {
-                let pre_scale_limit = (thumbnail_size.max(IMAGE_SIZE) as f32 * 1.5).round() as u32;
+                let pre_scale_limit = (thumbnail_size.max(IMAGE_SIZE as u32) as f32 * 1.5).round() as u32;
 
                 if w > pre_scale_limit || h > pre_scale_limit {
                     let scale = (pre_scale_limit as f32 / w.max(h) as f32).min(1.0);
@@ -139,10 +137,10 @@ pub fn resize_and_embed(
 
             let thumb_raw: Vec<u8> = thumb_dst.into_vec();
 
-            let embed_owned: Option<Vec<u8>> = if thumbnail_size == IMAGE_SIZE {
+            let embed_owned: Option<Vec<u8>> = if thumbnail_size == IMAGE_SIZE as u32 {
                 None
             } else {
-                let mut dst = Image::new(IMAGE_SIZE, IMAGE_SIZE, PixelType::U8x3);
+                let mut dst = Image::new(IMAGE_SIZE as u32, IMAGE_SIZE as u32, PixelType::U8x3);
                 time_block!("resize embedding", {
                     if let Err(e) = resizer.resize(&src_img, &mut dst, &*EMBED_RESIZE_OPTS) {
                         eprintln!("[error] failed to resize embedding image for {:?}: {}", filename, e);
@@ -182,7 +180,7 @@ pub fn encode_thumbnail(raw_pixels: Vec<u8>, w: u32, h: u32, _size: u32) -> Opti
 }
 
 fn normalize_for_model(raw: &[u8], norm: NormConfig) -> Vec<f32> {
-    const PLANAR_STRIDE: usize = 224 * 224;
+    const PLANAR_STRIDE: usize = IMAGE_SIZE * IMAGE_SIZE;
 
     // Precompute: pixel_out = pixel_u8 * (1 / (255 * std)) + (-mean / std)
     let div_factors = [
@@ -253,7 +251,7 @@ pub fn resize_for_embedding_only(
             }
         };
 
-        let mut dst = Image::new(IMAGE_SIZE, IMAGE_SIZE, PixelType::U8x3);
+        let mut dst = Image::new(IMAGE_SIZE as u32, IMAGE_SIZE as u32, PixelType::U8x3);
         if let Err(e) = resizer.resize(&src_img, &mut dst, &*EMBED_RESIZE_OPTS) {
             eprintln!("[error] failed to resize for embedding {:?}: {}", filename, e);
             return None;
