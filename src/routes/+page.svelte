@@ -20,26 +20,28 @@
   import ManageFoldersModal from '$src/components/app/ManageFoldersModal.svelte';
   import CollectionsModal from '$src/components/app/CollectionsModal.svelte';
 
+  type Result = [string, number, number, string | null, string | null];
+
   let query = '';
-  let results = [];
+  let results: Result[] = [];
   let count = 0;
   let status = 'Ready';
   let indexing = false;
   let searching = false;
-  let selectedImage = null;
-  let debounceTimer = null;
+  let selectedImage: Result | null = null;
+  let debounceTimer: ReturnType<typeof setTimeout> | null = null;
   let appDragOver = false;
   let showHamburger = false;
   let selectedPaths = new Set();
-  let lastClickedIndex = null;
+  let lastClickedIndex: number | null = null;
   let feedbackFlash = new Map();
-  let pendingDeletePaths = null;
+  let pendingDeletePaths: Set<string> | null = null;
   let deletingPaths = new Set();
   let thumbnailSizeChanged = false;
-  let selectAllHandler;
+  let selectAllHandler: ((e: KeyboardEvent) => void) | null = null;
   let isReindexing = false;
 
-  let duplicateGroups = [];
+  let duplicateGroups: Result[][] = [];
   let showDuplicatesModal = false;
 
   // Index modal
@@ -57,16 +59,16 @@
   let zoomY = 50;
 
   // Context menu
-  let contextMenu = null;
-  let showDeleteConfirm = null;
-  let pendingDeletePath = null;
+  let contextMenu: HTMLElement | null = null;
+  let showDeleteConfirm: boolean | null = null;
+  let pendingDeletePath: string | null = null;
 
   // Progress
   let indexDone = 0;
   let indexTotal = 0;
 
-  let visibleResults = [];
-  let renderHandle = null;
+  let visibleResults: Result[] = [];
+  let renderHandle: ReturnType<typeof requestAnimationFrame> | null = null;
   let previousPaths = new Set();
 
   // Tracks how many results have had thumbnails fetched already
@@ -106,12 +108,12 @@
 
   //manage folders
   let showManageFolders = false;
-  let managedFolders = [];
+  let managedFolders: string[] = [];
   let foldersLoading = false;
 
   //collections
   let showCollectionsModal = false;
-  let collections = [];
+  let collections: Collection[] = [];
   let imageCollectionsMap = new Map();
   let collectionFlash = new Map();
 
@@ -138,10 +140,10 @@
   }
 
   //estimations
-  let indexEstimatedMs = null;
-  let indexStartTime = null;
+  let indexEstimatedMs: number | null = null;
+  let indexStartTime: number | null = null;
   let indexElapsedMs = 0;
-  let updateInterval = null;
+  let updateInterval: ReturnType<typeof setInterval> | null = null;
 
   //settings
   let settings = {
