@@ -1,14 +1,11 @@
 ﻿<script lang="ts">
 	import { invoke } from "@tauri-apps/api/core";
+	import * as api from "$lib/api/index";
 	import { onMount, untrack } from "svelte";
+	import type { Model } from "$modelStore";
 
 	interface Settings {
 		model_family?: string;
-		[key: string]: any;
-	}
-
-	interface Model {
-		id: string;
 		[key: string]: any;
 	}
 
@@ -56,7 +53,7 @@
 
 	async function loadModels() {
 		try {
-			availableModels = await invoke<Model[]>("get_available_models");
+			availableModels = await api.getAvailableModels();
 		} catch (e) {
 			console.error("Failed to load available models:", e);
 		}
@@ -88,7 +85,7 @@
 
 			// Reload the model immediately
 			try {
-				await invoke("reload_model");
+				await api.reloadModels();
 			} catch (e) {
 				console.error("Failed to reload model:", e);
 			}

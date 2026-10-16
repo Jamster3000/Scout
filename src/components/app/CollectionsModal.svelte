@@ -1,9 +1,9 @@
 ﻿<script lang="ts">
-	import { invoke } from "@tauri-apps/api/core";
 	import { convertFileSrc } from "@tauri-apps/api/core";
 	import Gallery from "./Gallery.svelte";
 	import Lightbox from "./Lightbox.svelte";
 	import type { CollectionItems } from "$collectionsStore";
+	import * as api from "$lib/api/index";
 
 	let {
 		showModal = false,
@@ -57,9 +57,7 @@
 		contextMenu = null;
 
 		try {
-			const items = await invoke<CollectionItems[]>("get_collection_items", {
-				collectionId,
-			});
+			const items = await api.getCollectionItems(collectionId);
 			collectionImages = items.map((item): CollectionImage => [
 				item.path,
 				0,
@@ -91,10 +89,7 @@
 
 		loading = true;
 		try {
-			const id = await invoke("create_collection", {
-				name: newCollectionName,
-				description: newCollectionDescription.trim() || null,
-			});
+			const id = await api.createCollection(newCollectionName, newCollectionDescription.trim() || null);
 			collections = [
 				...collections,
 				{
@@ -142,9 +137,8 @@
 	async function executeDeleteCollection() {
 		if (!confirmAction?.collectionId) return;
 		try {
-			await invoke("delete_collection", {
-				collectionId: confirmAction.collectionId,
-			});
+			await api.deleteCollection(confirmAction.collectionId);
+
 			collections = collections.filter(
 				(c) => c.id !== confirmAction.collectionId,
 			);
@@ -184,6 +178,8 @@
 
 	async function executeRemoveFromCollection() {
 		if (!confirmAction?.imagePath) return;
+		if (!selectedCollectionId) return;
+
 		const imagePath = confirmAction.imagePath;
 		confirmAction = null;
 		try {
@@ -191,10 +187,7 @@
 			deletingPaths = new Set([imagePath]);
 			await new Promise((r) => setTimeout(r, 500));
 
-			await invoke("remove_from_collection", {
-				collectionId: selectedCollectionId,
-				imagePath,
-			});
+			await api.removeFromCollection(selectedCollectionId, imagePath);
 			collectionImages = collectionImages.filter(
 				([p]) => p !== imagePath,
 			);
@@ -221,7 +214,8 @@
 			deletingPaths = new Set([imagePath]);
 			await new Promise((r) => setTimeout(r, 500));
 
-			await invoke("delete_from_db", { path: imagePath });
+			await api.deleteFromDb(imagePath);
+
 			collectionImages = collectionImages.filter(
 				([p]) => p !== imagePath,
 			);
@@ -248,7 +242,8 @@
 			deletingPaths = new Set([imagePath]);
 			await new Promise((r) => setTimeout(r, 500));
 
-			await invoke("delete_from_system", { path: imagePath });
+			await api.deleteFolderFromSystem(imagePath);
+
 			collectionImages = collectionImages.filter(
 				([p]) => p !== imagePath,
 			);
@@ -279,10 +274,7 @@
 			await new Promise((r) => setTimeout(r, 500));
 
 			for (const [path] of collectionImages) {
-				await invoke("remove_from_collection", {
-					collectionId,
-					imagePath: path,
-				});
+				await api.removeFromCollection(collectionId, path);
 			}
 			collectionImages = [];
 			selectedImagePaths = new Set();
@@ -303,10 +295,8 @@
 	async function saveEditCollection() {
 		if (!editingCollectionId) return;
 		try {
-			await invoke("rename_collection", {
-				collectionId: editingCollectionId,
-				newName: editingName,
-			});
+			await api.renameCollection(editingCollectionId, editingName);
+
 			collections = collections.map((c) =>
 				c.id === editingCollectionId
 					? {
