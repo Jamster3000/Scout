@@ -1,245 +1,241 @@
 ﻿<script lang="ts">
-	let {
-		indexMode = "folder",
-		indexPath = "",
-		indexRecursive = true,
-		autoIndex = false,
-		onIndexModeChange = () => {},
-		onPickPath = () => {},
-		onRecursiveChange = () => {},
-		onAutoIndexChange = () => {},
-		onStartIndexing = () => {},
-		onClose = () => {},
-	}: {
-		indexMode: "folder" | "file";
-		indexPath: string;
-		indexRecursive: boolean;
+	import { open } from "@tauri-apps/plugin-dialog";
+	import { modals } from "$modalStore";
+
+	type IndexMode = "folder" | "file";
+	type IndexInit = { mode: IndexMode; path: string };
+	type IndexRequest = {
+		mode: IndexMode;
+		path: string;
+		recursive: boolean;
 		autoIndex: boolean;
-		onIndexModeChange: (mode: "folder" | "file") => void;
-		onPickPath: () => void;
-		onRecursiveChange: (recursive: boolean) => void;
-		onAutoIndexChange: (autoIndex: boolean) => void;
-		onStartIndexing: () => void;
-		onClose: () => void;
-	} = $props();
+	};
+
+	let { onStart }: { onStart: (request: IndexRequest) => void } = $props();
+
+	let mode = $state<IndexMode>("folder");
+	let path = $state("");
+	let recursive = $state(true);
+	let autoIndex = $state(false);
+
+	$effect(() => {
+		if (!$modals.index) return;
+		const init = modals.getData("index") as IndexInit | undefined;
+		mode = init?.mode ?? "folder";
+		path = init?.path ?? "";
+	});
+
+	function close() {
+		modals.close("index");
+	}
+
+	async function pickPath() {
+		try {
+			const selected = await open({
+				directory: mode === "folder",
+				multiple: false,
+				title: mode === "folder" ? "Select Folder" : "Select Image",
+			});
+			if (typeof selected === "string") path = selected;
+		} catch (e) {
+			console.error("Dialog failed:", e);
+		}
+	}
+
+	function start() {
+		close();
+		onStart({ mode, path, recursive, autoIndex });
+	}
 </script>
 
 <svelte:window
-	on:keydown={(e) => {
-		if (e.key === "Escape") onClose();
+	onkeydown={(e: KeyboardEvent) => {
+		if ($modals.index && e.key === "Escape") close();
 	}}
 />
 
-<div class="modal-backdrop" style="position: fixed; inset: 0;">
-	<button
-		type="button"
-		class="backdrop-trigger"
-		onclick={onClose}
-		aria-label="Close indexing dialog"
-		style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
-	></button>
+{#if $modals.index}
+	<div class="modal-backdrop" style="position: fixed; inset: 0;">
+		<button
+			type="button"
+			class="backdrop-trigger"
+			onclick={close}
+			aria-label="Close indexing dialog"
+			style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
+		></button>
 
-	<div
-		class="modal index-modal"
-		role="dialog"
-		aria-modal="true"
-		aria-label="Index Images"
-		style="position: relative; z-index: 1;"
-	>
-		<div class="modal-header">
-			<span class="modal-title">Index Images</span>
-			<button class="modal-close" onclick={onClose}>✕</button>
-		</div>
-		<div class="modal-body">
-			<div class="toggle-group" role="group" aria-label="Index mode">
-				<button
-					class="btn btn-primary toggle-btn {indexMode === 'folder'
-						? 'active'
-						: ''}"
-					onclick={() => onIndexModeChange("folder")}
-				>
-					<svg
-						width="14"
-						height="14"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						><path
-							d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"
-						/></svg
-					>
-					Folder
-				</button>
-				<button
-					class="btn btn-primary toggle-btn {indexMode === 'file'
-						? 'active'
-						: ''}"
-					onclick={() => onIndexModeChange("file")}
-				>
-					<svg
-						width="14"
-						height="14"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						><path
-							d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z"
-						/><polyline points="13 2 13 9 20 9" /></svg
-					>
-					Single File
-				</button>
+		<div
+			class="modal index-modal"
+			role="dialog"
+			aria-modal="true"
+			aria-label="Index Images"
+			style="position: relative; z-index: 1;"
+		>
+			<div class="modal-header">
+				<span class="modal-title">Index Images</span>
+				<button class="modal-close" onclick={close}>✕</button>
 			</div>
-
-			<div class="pick-row">
-				<div class="picked-path" title={indexPath}>
-					{#if indexPath}
-						<span class="path-text">{indexPath}</span>
-					{:else}
-						<span class="path-placeholder"
-							>No {indexMode === "folder" ? "folder" : "file"} selected</span
+			<div class="modal-body">
+				<div class="toggle-group" role="group" aria-label="Index mode">
+					<button
+						class="btn btn-primary toggle-btn {mode === 'folder' ? 'active' : ''}"
+						onclick={() => (mode = "folder")}
+					>
+						<svg
+							width="14"
+							height="14"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							><path
+								d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"
+							/></svg
 						>
-					{/if}
+						Folder
+					</button>
+					<button
+						class="btn btn-primary toggle-btn {mode === 'file' ? 'active' : ''}"
+						onclick={() => (mode = "file")}
+					>
+						<svg
+							width="14"
+							height="14"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							><path
+								d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z"
+							/><polyline points="13 2 13 9 20 9" /></svg
+						>
+						Single File
+					</button>
 				</div>
-				<button class="btn btn-primary" onclick={onPickPath}>
+
+				<div class="pick-row">
+					<div class="picked-path" title={path}>
+						{#if path}
+							<span class="path-text">{path}</span>
+						{:else}
+							<span class="path-placeholder"
+								>No {mode === "folder" ? "folder" : "file"} selected</span
+							>
+						{/if}
+					</div>
+					<button class="btn btn-primary" onclick={pickPath}>
+						<svg
+							width="13"
+							height="13"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							><path
+								d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"
+							/></svg
+						>
+						Browse...
+					</button>
+				</div>
+
+				<div class="drop-zone" role="region" aria-label="Drop zone hint">
 					<svg
-						width="13"
-						height="13"
+						width="18"
+						height="18"
 						viewBox="0 0 24 24"
 						fill="none"
 						stroke="currentColor"
-						stroke-width="2"
-						><path
-							d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"
-						/></svg
+						stroke-width="1.5"
+						><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" /><polyline
+							points="17 8 12 3 7 8"
+						/><line x1="12" y1="3" x2="12" y2="15" /></svg
 					>
-					Browse...
-				</button>
-			</div>
-
-			<div class="drop-zone" role="region" aria-label="Drop zone hint">
-				<svg
-					width="18"
-					height="18"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.5"
-					><path
-						d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"
-					/><polyline points="17 8 12 3 7 8" /><line
-						x1="12"
-						y1="3"
-						x2="12"
-						y2="15"
-					/></svg
-				>
-				<span>Or drag and drop anywhere on the app</span>
-			</div>
-
-			{#if indexMode === "folder"}
-				<div class="options">
-					<label class="option-label" for="recursive-check">
-						<div class="custom-checkbox">
-							<input
-								id="recursive-check"
-								type="checkbox"
-								checked={indexRecursive}
-								onchange={(e: Event) =>
-									onRecursiveChange((e.target as HTMLInputElement).checked)}
-							/>
-							<div class="checkbox-track">
-								<div class="checkbox-thumb"></div>
-								<svg
-									class="checkbox-check"
-									viewBox="0 0 10 8"
-									fill="none"
-									><polyline
-										points="1 4 3.5 6.5 9 1"
-										stroke="white"
-										stroke-width="1.5"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-									/></svg
-								>
-							</div>
-						</div>
-						<div>
-							<span>Include subfolders</span>
-							<span class="option-hint"
-								>Recursively index all images inside nested
-								folders</span
-							>
-						</div>
-					</label>
-					<label class="option-label" for="auto-index-check">
-						<div class="custom-checkbox">
-							<input
-								id="auto-index-check"
-								type="checkbox"
-								checked={autoIndex}
-								onchange={(e: Event) =>
-									onAutoIndexChange((e.target as HTMLInputElement).checked)}
-							/>
-							<div class="checkbox-track">
-								<div class="checkbox-thumb"></div>
-								<svg
-									class="checkbox-check"
-									viewBox="0 0 10 8"
-									fill="none"
-									><polyline
-										points="1 4 3.5 6.5 9 1"
-										stroke="white"
-										stroke-width="1.5"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-									/></svg
-								>
-							</div>
-						</div>
-						<div>
-							<span>Auto-index new images</span>
-							<span class="option-hint"
-								>Automatically index new images found on app
-								start</span
-							>
-						</div>
-					</label>
+					<span>Or drag and drop anywhere on the app</span>
 				</div>
-			{/if}
 
-			<div class="modal-footer">
-				<button class="btn btn-primary" onclick={onClose}
-					>Cancel</button
-				>
-				<button
-					class="btn btn-primary"
-					onclick={onStartIndexing}
-					disabled={!indexPath}
-				>
-					<svg
-						width="13"
-						height="13"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						><path
-							d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"
-						/><polyline points="17 8 12 3 7 8" /><line
-							x1="12"
-							y1="3"
-							x2="12"
-							y2="15"
-						/></svg
-					>
-					Start Indexing
-				</button>
+				{#if mode === "folder"}
+					<div class="options">
+						<label class="option-label" for="recursive-check">
+							<div class="custom-checkbox">
+								<input
+									id="recursive-check"
+									type="checkbox"
+									checked={recursive}
+									onchange={(e) => (recursive = e.currentTarget.checked)}
+								/>
+								<div class="checkbox-track">
+									<div class="checkbox-thumb"></div>
+									<svg class="checkbox-check" viewBox="0 0 10 8" fill="none"
+										><polyline
+											points="1 4 3.5 6.5 9 1"
+											stroke="white"
+											stroke-width="1.5"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+										/></svg
+									>
+								</div>
+							</div>
+							<div>
+								<span>Include subfolders</span>
+								<span class="option-hint"
+									>Recursively index all images inside nested folders</span
+								>
+							</div>
+						</label>
+						<label class="option-label" for="auto-index-check">
+							<div class="custom-checkbox">
+								<input
+									id="auto-index-check"
+									type="checkbox"
+									checked={autoIndex}
+									onchange={(e) => (autoIndex = e.currentTarget.checked)}
+								/>
+								<div class="checkbox-track">
+									<div class="checkbox-thumb"></div>
+									<svg class="checkbox-check" viewBox="0 0 10 8" fill="none"
+										><polyline
+											points="1 4 3.5 6.5 9 1"
+											stroke="white"
+											stroke-width="1.5"
+											stroke-linecap="round"
+											stroke-linejoin="round"
+										/></svg
+									>
+								</div>
+							</div>
+							<div>
+								<span>Auto-index new images</span>
+								<span class="option-hint"
+									>Automatically index new images found on app start</span
+								>
+							</div>
+						</label>
+					</div>
+				{/if}
+
+				<div class="modal-footer">
+					<button class="btn btn-primary" onclick={close}>Cancel</button>
+					<button class="btn btn-primary" onclick={start} disabled={!path}>
+						<svg
+							width="13"
+							height="13"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" /><polyline
+								points="17 8 12 3 7 8"
+							/><line x1="12" y1="3" x2="12" y2="15" /></svg
+						>
+						Start Indexing
+					</button>
+				</div>
 			</div>
 		</div>
 	</div>
-</div>
+{/if}
 
 <style>
 	.toggle-group {

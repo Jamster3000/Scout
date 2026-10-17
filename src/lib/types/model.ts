@@ -1,4 +1,7 @@
-interface Model {
+export interface Model {
 	id: string;
-	[key: string]: any;
+	name: string;
+	description: string;
+	image_model: string;
+	text_model: string;
 }

@@ -1,33 +1,41 @@
 ﻿<script lang="ts">
-	let {
-		deleteType = null,
-		pendingDeletePath = "",
-		pendingDeletePaths = [],
-		onConfirm = () => {},
-		onCancel = () => {},
-	}: {
-		deleteType: "system" | "db" | null;
-		pendingDeletePath: string;
-		pendingDeletePaths: string[];
-		onConfirm: () => void;
-		onCancel: () => void;
-	} = $props();
+	import { modals } from "$modalStore";
+
+	type PendingDelete = { type: "db" | "system"; paths: string[] };
+
+	let { onConfirm }: { onConfirm: () => void } = $props();
+
+	let pending = $derived(
+		$modals.deleteConfirmation
+			? (modals.getData("deleteConfirmation") as PendingDelete | undefined)
+			: undefined,
+	);
+	let deleteType = $derived(pending?.type ?? null);
+	let paths = $derived(pending?.paths ?? []);
+	let firstPath = $derived(paths[0] ?? "");
+
+	function close() {
+		modals.close("deleteConfirmation");
+	}
+
+	function handleConfirm() {
+		close();
+		onConfirm();
+	}
 </script>
 
 <svelte:window
-	on:keydown={(e) => {
-		if (e.key === "Escape" && deleteType && pendingDeletePath) {
-			onCancel();
-		}
+	onkeydown={(e: KeyboardEvent) => {
+		if (pending && e.key === "Escape") close();
 	}}
 />
 
-{#if deleteType && pendingDeletePath}
+{#if pending}
 	<div class="modal-backdrop" style="position: fixed; inset: 0;">
 		<button
 			type="button"
 			class="backdrop-trigger"
-			onclick={onCancel}
+			onclick={close}
 			aria-label="Close confirmation dialog"
 			style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
 		></button>
@@ -45,7 +53,7 @@
 						? "Delete from system"
 						: "Delete from database"}
 				</span>
-				<button class="modal-close" onclick={onCancel}>✕</button>
+				<button class="modal-close" onclick={close}>✕</button>
 			</div>
 			<div class="modal-body">
 				<p class="confirm-text">
@@ -58,17 +66,15 @@
 					{/if}
 				</p>
 				<p class="confirm-path">
-					{#if pendingDeletePaths && pendingDeletePaths.length > 1}
-						{pendingDeletePaths.length} files selected
+					{#if paths.length > 1}
+						{paths.length} files selected
 					{:else}
-						{pendingDeletePath}
+						{firstPath}
 					{/if}
 				</p>
 				<div class="modal-footer">
-					<button class="btn btn-primary" onclick={onCancel}
-						>Cancel</button
-					>
-					<button class="btn btn-primary danger" onclick={onConfirm}>
+					<button class="btn btn-primary" onclick={close}>Cancel</button>
+					<button class="btn btn-primary danger" onclick={handleConfirm}>
 						{deleteType === "system"
 							? "Delete file"
 							: "Remove from index"}
@@ -78,7 +84,6 @@
 		</div>
 	</div>
 {/if}
-
 <style>
 	.confirm-text {
 		font-size: 13px;

@@ -1,37 +1,44 @@
 ﻿<script lang="ts">
 	import { convertFileSrc } from "@tauri-apps/api/core";
+	import { modals } from "$modalStore";
 
-	let {
-		duplicateGroups = [],
-		settings = { deduplicate_mode: "index" },
-		onRemove = () => {},
-		onClose = () => {},
-	}: {
-		duplicateGroups: string[][];
-		settings: { deduplicate_mode: "system" | "index" };
-		onRemove: () => void;
-		onClose: () => void;
-	} = $props();
+	type DuplicatesData = { groups: string[][]; mode: "system" | "db" };
+
+	let { onRemove }: { onRemove: () => void } = $props();
+
+	let data = $derived(
+		$modals.duplicates
+			? (modals.getData("duplicates") as DuplicatesData | undefined)
+			: undefined,
+	);
+	let groups = $derived(data?.groups ?? []);
+	let isSystemMode = $derived(data?.mode === "system");
+	let removeCount = $derived(
+		groups.reduce((a, g) => a + g.length - 1, 0),
+	);
+
+	function close() {
+		modals.close("duplicates");
+	}
+
+	function handleRemove() {
+		close();
+		onRemove();
+	}
 </script>
 
 <svelte:window
-	on:keydown={(e) => {
-		if (
-			e.key === "Escape" &&
-			duplicateGroups &&
-			duplicateGroups.length > 0
-		) {
-			onClose();
-		}
+	onkeydown={(e: KeyboardEvent) => {
+		if (groups.length > 0 && e.key === "Escape") close();
 	}}
 />
 
-{#if duplicateGroups && duplicateGroups.length > 0}
+{#if groups.length > 0}
 	<div class="modal-backdrop" style="position: fixed; inset: 0;">
 		<button
 			type="button"
 			class="backdrop-trigger"
-			onclick={onClose}
+			onclick={close}
 			aria-label="Close duplicates dialog"
 			style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
 		></button>
@@ -45,26 +52,16 @@
 		>
 			<div class="modal-header">
 				<span class="modal-title">Duplicates Found</span>
-				<button class="modal-close" onclick={onClose}>✕</button>
+				<button class="modal-close" onclick={close}>✕</button>
 			</div>
 			<div class="modal-body">
 				<div class="dup-summary">
 					<span class="dup-summary-count">
-						{duplicateGroups.length} group{duplicateGroups.length !==
-						1
-							? "s"
-							: ""} found — {duplicateGroups.reduce(
-							(a, g) => a + g.length - 1,
-							0,
-						)} images will be removed
+						{groups.length} group{groups.length !== 1 ? "s" : ""} found —
+						{removeCount} images will be removed
 					</span>
-					<span
-						class="dup-summary-mode {settings.deduplicate_mode ===
-						'system'
-							? 'danger'
-							: ''}"
-					>
-						{#if settings.deduplicate_mode === "system"}
+					<span class="dup-summary-mode {isSystemMode ? 'danger' : ''}">
+						{#if isSystemMode}
 							<svg
 								width="12"
 								height="12"
@@ -85,9 +82,7 @@
 								fill="none"
 								stroke="currentColor"
 								stroke-width="2"
-								><path
-									d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"
-								/></svg
+								><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg
 							>
 							Will remove from index only — files stay on your system
 						{/if}
@@ -95,46 +90,33 @@
 				</div>
 
 				<div class="dup-list">
-					{#each duplicateGroups.slice(0, 8) as group}
+					{#each groups.slice(0, 8) as group}
 						<div class="dup-group">
 							<div class="dup-group-images">
 								{#each group as path, gi}
-									<div
-										class="dup-img-wrap {gi === 0
-											? 'dup-keep'
-											: 'dup-remove'}"
-									>
+									<div class="dup-img-wrap {gi === 0 ? 'dup-keep' : 'dup-remove'}">
 										<img
 											src={convertFileSrc(path)}
 											alt={path.split("\\").pop()}
 										/>
-										<span class="dup-img-label"
-											>{gi === 0
-												? "Keep"
-												: "Remove"}</span
-										>
+										<span class="dup-img-label">{gi === 0 ? "Keep" : "Remove"}</span>
 									</div>
 								{/each}
 							</div>
 						</div>
 					{/each}
-					{#if duplicateGroups.length > 8}
-						<p
-							class="settings-hint"
-							style="padding: 8px 0; text-align:center"
-						>
-							...and {duplicateGroups.length - 8} more groups not shown
+					{#if groups.length > 8}
+						<p class="settings-hint" style="padding: 8px 0; text-align:center">
+							...and {groups.length - 8} more groups not shown
 						</p>
 					{/if}
 				</div>
 
 				<div class="modal-footer">
-					<button class="btn btn-primary" onclick={onClose}
-						>Cancel</button
-					>
-					<button class="btn btn-primary" onclick={onRemove}
-						>Remove from Index</button
-					>
+					<button class="btn btn-primary" onclick={close}>Cancel</button>
+					<button class="btn btn-primary" onclick={handleRemove}>
+						Remove from Index
+					</button>
 				</div>
 			</div>
 		</div>

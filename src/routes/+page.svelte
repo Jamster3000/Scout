@@ -2,7 +2,7 @@
 	import { onMount } from "svelte";
 	import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 	import { getCurrentWindow } from "@tauri-apps/api/window";
-	import { open, confirm } from "@tauri-apps/plugin-dialog";
+	import { confirm } from "@tauri-apps/plugin-dialog";
 	import {
 		isPermissionGranted,
 		requestPermission,
@@ -12,7 +12,6 @@
 	import { clearThumbUrls } from "$lib/thumbs";
 	import type { AppSettings } from "$types/settings";
 	import type { Collection } from "$types/collection";
-	import type { Folder } from "$types/folder";
 	import type { Model } from "$types/model";
 	import type { Hit, ScoredHit } from "$types/search";
 	import Header from "$src/components/app/Header.svelte";
@@ -26,6 +25,7 @@
 	import DuplicatesModal from "$src/components/app/DuplicatesModal.svelte";
 	import ManageFoldersModal from "$src/components/app/ManageFoldersModal.svelte";
 	import CollectionsModal from "$src/components/app/CollectionsModal.svelte";
+	import { modals } from "$modalStore";
 
 	type Flash = "correct" | "incorrect" | "collection";
 	type PendingDelete = { type: "db" | "system"; paths: string[] };
@@ -78,24 +78,9 @@
 	let feedbackFlash = $state<Map<string, Flash>>(new Map());
 	let contextMenu = $state<MenuState | null>(null);
 	let selectedImage = $state<SelectedImage | null>(null);
-	let pendingDelete = $state<PendingDelete | null>(null);
 	let lastClickedIndex: number | null = null;
 
-	// Index modal
-	let showIndexModal = $state(false);
-	let indexMode = $state<"folder" | "file">("folder");
-	let indexPath = $state("");
-	let indexRecursive = $state(true);
-	let autoIndex = $state(false);
-
 	// Other modals
-	let showSettingsModal = $state(false);
-	let showDuplicatesModal = $state(false);
-	let duplicateGroups = $state<string[][]>([]);
-	let showManageFolders = $state(false);
-	let managedFolders = $state<Folder[]>([]);
-	let foldersLoading = $state(false);
-	let showCollectionsModal = $state(false);
 	let collections = $state<Collection[]>([]);
 	let imageCollectionsMap = $state<Map<string, Set<number>>>(new Map());
 
@@ -118,19 +103,17 @@
 	}
 
 	function openIndexModal() {
-		indexPath = "";
-		showIndexModal = true;
-	}
-
-	function openCollections() {
-		contextMenu = null;
-		loadCollections();
-		showCollectionsModal = true;
+		modals.open("index", { mode: "folder", path: "" });
 	}
 
 	function openManageFolders() {
-		showManageFolders = true;
-		loadFolders();
+		modals.open("manageFolders");
+	}
+
+	async function foldersChanged(message: string) {
+		await getCount();
+		await refreshResults();
+		status = message;
 	}
 
 	function notifyEnabled() {
@@ -167,39 +150,22 @@
 		}
 	}
 
-	async function saveSetting(key: keyof AppSettings, value: string) {
-		try {
-			await api.setSettings(key, value);
-			settings = { ...settings, [key]: value };
-		} catch (e) {
-			console.error("Failed to save setting:", e);
-		}
-	}
+	function handleModelChanged(modelName: string) {
+		results = [];
+		visibleResults = [];
+		selectedPaths = new Set();
+		query = "";
+		clearThumbUrls();
 
-	async function handleModelChange(model: Model) {
-		try {
-			await saveSetting("model_family", model.id);
-			await saveSetting("image_model", model.image_model);
-			await saveSetting("text_model", model.text_model);
-			await api.reloadModel();
-
-			results = [];
-			visibleResults = [];
-			selectedPaths = new Set();
-			query = "";
-			clearThumbUrls();
-
-			status = `Model changed to ${model.name}`;
-			if (notifyEnabled())
-				await notify("Scout", `Model changed to ${model.name}`);
-		} catch (e) {
-			console.error("Failed to change model:", e);
-			status = "Failed to change model";
+		status = `Model changed to ${modelName}`;
+		if (notifyEnabled()) {
+			notify("Scout", `Model changed to ${modelName}`).catch((e) =>
+				console.error(e),
+			);
 		}
 	}
 
 	async function regenThumbnails() {
-		showSettingsModal = false;
 		status = "Regenerating thumbnails...";
 		indexing = true;
 
@@ -220,7 +186,6 @@
 	}
 
 	async function clearDatabase() {
-		showSettingsModal = false;
 		const confirmed = await confirm(
 			"This will delete ALL indexed images, embeddings, thumbnails, and feedback from the database. Files on disk are not affected. This cannot be undone.",
 			{ title: "Clear Database", kind: "warning" },
@@ -241,16 +206,18 @@
 	}
 
 	async function runDuplicateFind() {
-		showSettingsModal = false;
 		status = "Finding duplicates...";
 		indexing = true;
 		try {
-			duplicateGroups = await api.findDuplicates();
-			if (duplicateGroups.length === 0) {
+			const groups = await api.findDuplicates();
+			if (groups.length === 0) {
 				status = "No duplicates found";
 			} else {
-				showDuplicatesModal = true;
-				status = `Found ${duplicateGroups.length} duplicate groups`;
+				modals.open("duplicates", {
+					groups,
+					mode: settings.deduplicate_mode,
+				});
+				status = `Found ${groups.length} duplicate groups`;
 			}
 		} catch (e) {
 			status = "Failed to find duplicates";
@@ -265,7 +232,6 @@
 			const removed = await api.removeDuplicates(
 				settings.deduplicate_mode,
 			);
-			showDuplicatesModal = false;
 			await getCount();
 			status = `Removed ${removed} duplicate${plural(removed)}`;
 		} catch (e) {
@@ -496,19 +462,15 @@
 				? settings.prompt_delete_system === "1"
 				: settings.prompt_delete_db === "1";
 
-		if (shouldPrompt) pendingDelete = { type, paths };
+		if (shouldPrompt) modals.open("deleteConfirmation", { type, paths });
 		else removePaths(type, paths);
 	}
 
 	function confirmDelete() {
-		if (!pendingDelete) return;
-		const { type, paths } = pendingDelete;
-		pendingDelete = null;
-		removePaths(type, paths);
-	}
-
-	function cancelDelete() {
-		pendingDelete = null;
+		const pending = modals.getData("deleteConfirmation") as
+			| PendingDelete
+			| undefined;
+		if (pending) removePaths(pending.type, pending.paths);
 	}
 
 	async function removePaths(type: "db" | "system", paths: string[]) {
@@ -611,76 +573,25 @@
 		};
 	}
 
-	// Folders
-
-	async function loadFolders() {
-		foldersLoading = true;
-		try {
-			managedFolders = await api.getWatchedFolders();
-		} catch (e) {
-			console.error("Failed to load folders:", e);
-		}
-		foldersLoading = false;
-	}
-
-	async function toggleFolderAutoIndex(path: string, enabled: boolean) {
-		try {
-			await api.setFolderAutoIndex(path, enabled);
-			managedFolders = managedFolders.map((f) =>
-				f.path === path ? { ...f, auto_index: enabled } : f,
-			);
-		} catch (e) {
-			console.error(e);
-		}
-	}
-
-	async function removeFolder(path: string, action: "unindex" | "delete") {
-		try {
-			const removed =
-				action === "delete"
-					? await api.deleteFolderFromSystem(path)
-					: await api.unindexFolder(path);
-			managedFolders = managedFolders.filter((f) => f.path !== path);
-			await getCount();
-			await refreshResults();
-			status =
-				action === "delete"
-					? `Deleted ${removed} file${plural(removed)} from disk`
-					: `Removed ${removed} image${plural(removed)} from index`;
-		} catch (e) {
-			console.error(e);
-			status = "Failed to remove folder";
-		}
-	}
-
 	// Indexing
 
-	async function pickPath() {
-		try {
-			const selected = await open({
-				directory: indexMode === "folder",
-				multiple: false,
-				title:
-					indexMode === "folder" ? "Select Folder" : "Select Image",
-			});
-			if (typeof selected === "string") indexPath = selected;
-		} catch (e) {
-			console.error("Dialog failed:", e);
-		}
-	}
-
-	async function startIndexing() {
-		if (!indexPath.trim()) return;
-		const path = indexPath;
-
-		showIndexModal = false;
+	async function startIndexing({
+		mode,
+		path,
+		autoIndex,
+	}: {
+		mode: "folder" | "file";
+		path: string;
+		autoIndex: boolean;
+	}) {
+		if (!path.trim()) return;
 		indexing = true;
 		indexDone = 0;
 		indexTotal = 0;
 		status = "Indexing...";
 
 		try {
-			if (indexMode === "folder") await api.saveFolder(path, autoIndex);
+			if (mode === "folder") await api.saveFolder(path, autoIndex);
 			await api.indexDirectory(path, notifyEnabled());
 			await getCount();
 			status = "Indexing complete";
@@ -689,7 +600,6 @@
 			console.error(e);
 		} finally {
 			indexing = false;
-			indexPath = "";
 		}
 	}
 
@@ -703,8 +613,6 @@
 
 	// Window and keyboard
 
-	function addCurrentImageToCollectionFromKey() {}
-
 	function handleKeydown(e: KeyboardEvent) {
 		const inTextField =
 			e.target instanceof HTMLInputElement ||
@@ -717,13 +625,8 @@
 		}
 
 		if (e.key !== "Escape") return;
-		if (pendingDelete) {
-			pendingDelete = null;
-			return;
-		}
+
 		selectedImage = null;
-		showIndexModal = false;
-		showSettingsModal = false;
 		contextMenu = null;
 	}
 
@@ -740,9 +643,10 @@
 				const path = event.payload.paths[0];
 				if (!path) return;
 				const hasExtension = path.includes(".") && !/[\\/]$/.test(path);
-				indexPath = path;
-				indexMode = hasExtension ? "file" : "folder";
-				showIndexModal = true;
+				modals.open("index", {
+					mode: hasExtension ? "file" : "folder",
+					path,
+				});
 			}),
 			listen("tauri://drag-enter", () => {
 				appDragOver = true;
@@ -798,6 +702,20 @@
 
 <svelte:window onkeydown={handleKeydown} onclick={handleWindowClick} />
 
+<CollectionsModal bind:collections />
+<DeleteConfirmModal onConfirm={confirmDelete} />
+<DuplicatesModal onRemove={runRemoveDuplicates} />
+<IndexModal onStart={startIndexing} />
+<ManageFoldersModal onChanged={foldersChanged} />
+<SettingsModal
+	{settings}
+	onSettingsChanged={loadSettings}
+	onModelChanged={handleModelChanged}
+	onRegenThumbnails={regenThumbnails}
+	onDuplicateFind={runDuplicateFind}
+	onClearDatabase={clearDatabase}
+/>
+
 <div class="app">
 	{#if appDragOver}
 		<div class="app-drop-overlay" role="status" aria-live="polite">
@@ -834,14 +752,14 @@
 		{query}
 		{showHamburger}
 		onIndexClick={openIndexModal}
-		onSettingsClick={() => (showSettingsModal = true)}
+		onSettingsClick={() => modals.open("settings")}
 		onQueryInput={(e) => {
 			query = (e.target as HTMLInputElement).value;
 			scheduleSearch();
 		}}
 		onHamburgerToggle={() => (showHamburger = !showHamburger)}
 		onManageFoldersClick={openManageFolders}
-		onCollectionsClick={openCollections}
+		onCollectionsClick={() => modals.open("collection")}
 	/>
 
 	{#if showHamburger}
@@ -849,9 +767,9 @@
 			{indexing}
 			onClose={() => (showHamburger = false)}
 			onIndexClick={() => fromMenu(openIndexModal)}
-			onSettingsClick={() => fromMenu(() => (showSettingsModal = true))}
+			onSettingsClick={() => fromMenu(() => modals.open("settings"))}
 			onManageFoldersClick={() => fromMenu(openManageFolders)}
-			onCollectionsClick={() => fromMenu(openCollections)}
+			onCollectionsClick={() => fromMenu(() => modals.open("collection"))}
 		/>
 	{/if}
 
@@ -885,57 +803,11 @@
 			onCopyPath={() => copyPath(menu.path)}
 			onAddToCollection={addToCollection}
 			onRemoveFromCollection={removeFromCollection}
-			onOpenCollectionsModal={openCollections}
+			onOpenCollectionsModal={() => modals.open("collection")}
 			onMarkCorrect={() => markFeedback(1)}
 			onMarkIncorrect={() => markFeedback(-1)}
 			onDeleteFromDb={() => deleteSelected("db")}
 			onDeleteFromSystem={() => deleteSelected("system")}
-		/>
-	{/if}
-
-	{#if pendingDelete}
-		<DeleteConfirmModal
-			deleteType={pendingDelete.type}
-			pendingDeletePath={pendingDelete.paths[0]}
-			pendingDeletePaths={pendingDelete.paths}
-			onConfirm={confirmDelete}
-			onCancel={cancelDelete}
-		/>
-	{/if}
-
-	{#if showIndexModal}
-		<IndexModal
-			{indexMode}
-			{indexPath}
-			{indexRecursive}
-			{autoIndex}
-			onIndexModeChange={(mode: "folder" | "file") => (indexMode = mode)}
-			onPickPath={pickPath}
-			onRecursiveChange={(val: boolean) => (indexRecursive = val)}
-			onAutoIndexChange={(val: boolean) => (autoIndex = val)}
-			onStartIndexing={startIndexing}
-			onClose={() => (showIndexModal = false)}
-		/>
-	{/if}
-
-	{#if showSettingsModal}
-		<SettingsModal
-			{settings}
-			onSave={saveSetting}
-			onModelChange={handleModelChange}
-			onRegenThumbnails={regenThumbnails}
-			onDuplicateFind={runDuplicateFind}
-			onClearDatabase={clearDatabase}
-			onClose={() => (showSettingsModal = false)}
-		/>
-	{/if}
-
-	{#if showDuplicatesModal}
-		<DuplicatesModal
-			{duplicateGroups}
-			{settings}
-			onRemove={runRemoveDuplicates}
-			onClose={() => (showDuplicatesModal = false)}
 		/>
 	{/if}
 
@@ -946,28 +818,6 @@
 			rawPreview={selectedImage.rawPreview}
 			onClose={() => (selectedImage = null)}
 			onAddToCollection={addCurrentImageToCollection}
-		/>
-	{/if}
-
-	{#if showManageFolders}
-		<ManageFoldersModal
-			folders={managedFolders}
-			loading={foldersLoading}
-			onToggleAutoIndex={toggleFolderAutoIndex}
-			onUnindexFolder={(path) => removeFolder(path, "unindex")}
-			onDeleteFromSystem={(path) => removeFolder(path, "delete")}
-			onAddFolder={() => {
-				showManageFolders = false;
-				openIndexModal();
-			}}
-			onClose={() => (showManageFolders = false)}
-		/>
-	{/if}
-
-	{#if showCollectionsModal}
-		<CollectionsModal
-			bind:showModal={showCollectionsModal}
-			bind:collections
 		/>
 	{/if}
 </div>

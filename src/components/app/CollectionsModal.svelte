@@ -3,12 +3,11 @@
 	import Lightbox from "./Lightbox.svelte";
 	import type { Collection } from "$types/collection";
 	import * as api from "$lib/api/index";
+	import { modals } from "$modalStore";
 
 	let {
-		showModal = $bindable(false),
 		collections = $bindable([]),
 	}: {
-		showModal: boolean;
 		collections: Collection[];
 	} = $props();
 
@@ -39,6 +38,16 @@
 	let selectedImage: SelectedImage | null = $state(null);
 	let editing: { id: number; name: string; description: string } | null =
 		$state(null);
+
+	let collectionIsOpen = $derived($modals.collection);
+
+	$effect(() => {
+		if (!collectionIsOpen) return;
+		api
+			.getCollections()
+			.then((list) => (collections = list))
+			.catch((e) => console.error("Failed to load collections:", e));
+	});
 
 	function showError(message: string, duration: number) {
 		error = message;
@@ -284,17 +293,23 @@
 	}
 </script>
 
-{#if showModal}
+<svelte:window
+	onkeydown={(e: KeyboardEvent) => {
+		if (collectionIsOpen && e.key === "Escape") modals.close("collection");
+	}}
+/>
+
+{#if collectionIsOpen}
 	<div
 		class="modal-backdrop"
 		role="button"
 		tabindex="0"
 		aria-label="Close Collections Modal"
 		onclick={(e: MouseEvent) => {
-			if (e.target === e.currentTarget) showModal = false;
+			if (e.target === e.currentTarget) modals.close("collection");
 		}}
 		onkeydown={(e: KeyboardEvent) => {
-			if (e.key === "Enter" || e.key === " ") showModal = false;
+			if (e.key === "Enter" || e.key === " ") modals.close("collection");
 		}}
 	>
 		<div class="collections-modal-content">
@@ -303,7 +318,7 @@
 				<button
 					class="modal-close"
 					type="button"
-					onclick={() => (showModal = false)}
+					onclick={() => (modals.close("collection"))}
 					aria-label="Close modal"
 				>
 					<svg

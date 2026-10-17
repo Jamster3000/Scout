@@ -1,25 +1,24 @@
 ﻿<script lang="ts">
 	import { onMount } from "svelte";
 	import * as api from "$lib/api/index";
+	import { modals } from "$modalStore";
 	import type { Model } from "$types/model";
 	import type { AppSettings } from "$types/settings";
 
 	let {
 		settings,
-		onSave,
-		onModelChange,
+		onSettingsChanged,
+		onModelChanged,
 		onRegenThumbnails,
 		onDuplicateFind,
 		onClearDatabase,
-		onClose,
 	}: {
 		settings: AppSettings;
-		onSave: (key: keyof AppSettings, value: string) => void;
-		onModelChange: (model: Model) => void | Promise<void>;
+		onSettingsChanged: () => void;
+		onModelChanged: (modelName: string) => void;
 		onRegenThumbnails: () => void;
 		onDuplicateFind: () => void;
 		onClearDatabase: () => void;
-		onClose: () => void;
 	} = $props();
 
 	let availableModels: Model[] = $state([]);
@@ -28,26 +27,65 @@
 	let thumbnailSizeChanged = $state(false);
 	let selectContainer: HTMLElement | undefined = $state();
 
+	function close() {
+		pendingModel = null;
+		showDropdown = false;
+		modals.close("settings");
+	}
+
+	async function onSave(key: keyof AppSettings, value: string) {
+		try {
+			await api.setSettings(key, value);
+			onSettingsChanged();
+		} catch (e) {
+			console.error("Failed to save setting:", e);
+		}
+	}
+
 	function selectModel(model: Model) {
 		showDropdown = false;
 		if (model.id !== settings.model_family) pendingModel = model;
-	}
-
-	async function confirmModelChange() {
-		if (!pendingModel) return;
-		const model = pendingModel;
-		pendingModel = null;
-		await onModelChange(model);
 	}
 
 	function cancelModelChange() {
 		pendingModel = null;
 	}
 
+	async function confirmModelChange() {
+		if (!pendingModel) return;
+		const model = pendingModel;
+		pendingModel = null;
+		try {
+			await api.setSettings("model_family", model.id);
+			await api.setSettings("image_model", model.image_model);
+			await api.setSettings("text_model", model.text_model);
+			await api.reloadModel();
+			onSettingsChanged();
+			onModelChanged(model.name);
+		} catch (e) {
+			console.error("Failed to change model:", e);
+		}
+	}
+
+	function runRegen() {
+		close();
+		onRegenThumbnails();
+	}
+
+	function runDuplicateFind() {
+		close();
+		onDuplicateFind();
+	}
+
+	function runClearDatabase() {
+		close();
+		onClearDatabase();
+	}
+
 	function handleKeydown(e: KeyboardEvent) {
-		if (e.key !== "Escape") return;
+		if (!$modals.settings || e.key !== "Escape") return;
 		if (pendingModel) cancelModelChange();
-		else onClose();
+		else close();
 	}
 
 	function handleWindowClick(e: MouseEvent) {
@@ -93,11 +131,12 @@
 
 <svelte:window onkeydown={handleKeydown} onclick={handleWindowClick} />
 
+{#if $modals.settings}
 <div class="modal-backdrop" style="position: fixed; inset: 0;">
 	<button
 		type="button"
 		class="backdrop-trigger"
-		onclick={onClose}
+		onclick={close}
 		aria-label="Close settings"
 		style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
 	></button>
@@ -111,7 +150,7 @@
 	>
 		<div class="modal-header">
 			<span class="modal-title">Settings</span>
-			<button class="modal-close" onclick={onClose}>✕</button>
+			<button class="modal-close" onclick={close}>✕</button>
 		</div>
 		<div class="modal-body">
 			<div class="settings-section">
@@ -199,7 +238,7 @@
 						/>
 						<span class="settings-unit">px</span>
 						{#if thumbnailSizeChanged}
-							<button class="btn btn-primary" onclick={onRegenThumbnails}>
+							<button class="btn btn-primary" onclick={runRegen}>
 								Regen
 							</button>
 						{/if}
@@ -338,7 +377,7 @@
 							>Scan the current index for duplicate images and remove them</span
 						>
 					</div>
-					<button class="btn btn-primary" onclick={onDuplicateFind}>
+					<button class="btn btn-primary" onclick={runDuplicateFind}>
 						Run now
 					</button>
 				</div>
@@ -357,7 +396,7 @@
 							from the database. Files on disk are not deleted.</span
 						>
 					</div>
-					<button class="btn btn-primary danger" onclick={onClearDatabase}>
+					<button class="btn btn-primary danger" onclick={runClearDatabase}>
 						Clear Database
 					</button>
 				</div>
@@ -404,6 +443,7 @@
 		{/if}
 	</div>
 </div>
+{/if}
 
 <style>
 	.modal {
