@@ -24,25 +24,26 @@
 		| { type: "deleteFromSystem"; imagePath: string };
 
 	let selectedCollectionId: number | null = $state(null);
+	let selectedCollection = $derived(
+		collections.find((c) => c.id === selectedCollectionId) ?? null,
+	);
 	let collectionImages: CollectionImage[] = $state([]);
-	let selectedCollectionName: string = $state("");
-	let selectedCollectionDescription: string = $state("");
 	let selectedImagePaths: Set<string> = $state(new Set());
 	let contextMenu: { x: number; y: number; path: string } | null =
 		$state(null);
-	let newCollectionName: string = $state("");
-	let newCollectionDescription: string = $state("");
-	let showNewForm: boolean = $state(false);
-	let loading: boolean = $state(false);
-	let collectionFlash: Map<string, boolean> = $state(new Map());
+	let newForm = $state({ open: false, name: "", description: "" });
+	let loading = $state(false);
 	let deletingPaths: Set<string> = $state(new Set());
-	let errorMessage: string = $state("");
-	let showError: boolean = $state(false);
+	let error: string | null = $state(null);
 	let confirmAction: ConfirmAction | null = $state(null);
 	let selectedImage: SelectedImage | null = $state(null);
-	let editingCollectionId: number | null = $state(null);
-	let editingName: string = $state("");
-	let editingDescription: string = $state("");
+	let editing: { id: number; name: string; description: string } | null =
+		$state(null);
+
+	function showError(message: string, duration: number) {
+		error = message;
+		setTimeout(() => (error = null), duration);
+	}
 
 	function dropFromSelection(imagePath: string) {
 		selectedImagePaths = new Set(
@@ -50,14 +51,8 @@
 		);
 	}
 
-	async function selectCollection(
-		collectionId: number,
-		name: string,
-		description: string | null,
-	) {
+	async function selectCollection(collectionId: number) {
 		selectedCollectionId = collectionId;
-		selectedCollectionName = name;
-		selectedCollectionDescription = description ?? "";
 		selectedImagePaths = new Set();
 		contextMenu = null;
 
@@ -77,58 +72,41 @@
 	}
 
 	async function createCollection() {
-		if (!newCollectionName.trim()) return;
+		const name = newForm.name.trim();
+		if (!name) return;
 
-		if (
-			collections.some(
-				(c) => c.name.toLowerCase() === newCollectionName.toLowerCase(),
-			)
-		) {
-			errorMessage = "A collection with this name already exists";
-			showError = true;
-			setTimeout(() => {
-				showError = false;
-			}, 3000);
+		if (collections.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
+			showError("A collection with this name already exists", 3000);
 			return;
 		}
 
 		loading = true;
+		const description = newForm.description.trim() || null;
 		try {
-			const id = await api.createCollection(
-				newCollectionName,
-				newCollectionDescription.trim() || null,
-			);
+			const id = await api.createCollection(name, description);
 			collections = [
 				...collections,
 				{
 					id,
-					name: newCollectionName,
-					description: newCollectionDescription.trim() || null,
+					name,
+					description,
 					created_at: Date.now(),
 					updated_at: Date.now(),
 				},
 			];
-
-			newCollectionName = "";
-			newCollectionDescription = "";
-			showNewForm = false;
-			errorMessage = "";
+			newForm = { open: false, name: "", description: "" };
+			error = null;
 		} catch (e) {
 			console.error("Failed to create collection:", e);
-			const errorStr = String(e);
+			const message = String(e);
 
-			if (errorStr.includes("UNIQUE constraint")) {
-				errorMessage = "A collection with this name already exists";
-			} else if (errorStr.includes("database is locked")) {
-				errorMessage = "Database is busy, please try again";
+			if (message.includes("UNIQUE constraint")) {
+				showError("A collection with this name already exists", 4000);
+			} else if (message.includes("database is locked")) {
+				showError("Database is busy, please try again", 4000);
 			} else {
-				errorMessage = `Error: ${e}`;
+				showError(`Error: ${e}`, 4000);
 			}
-
-			showError = true;
-			setTimeout(() => {
-				showError = false;
-			}, 4000);
 		} finally {
 			loading = false;
 		}
@@ -149,14 +127,11 @@
 			await api.deleteCollection(collectionId);
 			collections = collections.filter((c) => c.id !== collectionId);
 			selectedCollectionId = null;
-			selectedCollectionName = "";
-			selectedCollectionDescription = "";
 			collectionImages = [];
-			confirmAction = null;
 		} catch (e) {
 			console.error("Failed to delete collection:", e);
-			confirmAction = null;
 		}
+		confirmAction = null;
 	}
 
 	function cancelConfirm() {
@@ -171,7 +146,7 @@
 		contextMenu = null;
 	}
 
-	async function removeFromCollection(imagePath: string) {
+	function removeFromCollection(imagePath: string) {
 		if (!selectedCollectionId) return;
 		confirmAction = { type: "removeFromCollection", imagePath };
 		contextMenu = null;
@@ -190,14 +165,13 @@
 			await api.removeFromCollection(selectedCollectionId, imagePath);
 			collectionImages = collectionImages.filter(([p]) => p !== imagePath);
 			dropFromSelection(imagePath);
-			deletingPaths = new Set();
 		} catch (e) {
 			console.error("Failed to remove from collection:", e);
-			deletingPaths = new Set();
 		}
+		deletingPaths = new Set();
 	}
 
-	async function deleteImageFromDb(imagePath: string) {
+	function deleteImageFromDb(imagePath: string) {
 		if (!selectedCollectionId) return;
 		confirmAction = { type: "deleteFromDb", imagePath };
 		contextMenu = null;
@@ -214,14 +188,13 @@
 			await api.deleteFromDb(imagePath);
 			collectionImages = collectionImages.filter(([p]) => p !== imagePath);
 			dropFromSelection(imagePath);
-			deletingPaths = new Set();
 		} catch (e) {
 			console.error("Failed to delete from database:", e);
-			deletingPaths = new Set();
 		}
+		deletingPaths = new Set();
 	}
 
-	async function deleteImageFromSystem(imagePath: string) {
+	function deleteImageFromSystem(imagePath: string) {
 		if (!selectedCollectionId) return;
 		confirmAction = { type: "deleteFromSystem", imagePath };
 		contextMenu = null;
@@ -238,11 +211,10 @@
 			await api.deleteFromSystem(imagePath);
 			collectionImages = collectionImages.filter(([p]) => p !== imagePath);
 			dropFromSelection(imagePath);
-			deletingPaths = new Set();
 		} catch (e) {
 			console.error("Failed to delete from system:", e);
-			deletingPaths = new Set();
 		}
+		deletingPaths = new Set();
 	}
 
 	function clearCollectionImages() {
@@ -266,44 +238,39 @@
 			}
 			collectionImages = [];
 			selectedImagePaths = new Set();
-			deletingPaths = new Set();
 		} catch (e) {
 			console.error("Failed to clear collection:", e);
-			deletingPaths = new Set();
 		}
+		deletingPaths = new Set();
 	}
 
 	function editCollection() {
-		if (!selectedCollectionId) return;
-		editingCollectionId = selectedCollectionId;
-		editingName = selectedCollectionName;
-		editingDescription = selectedCollectionDescription || "";
+		if (!selectedCollection) return;
+		editing = {
+			id: selectedCollection.id,
+			name: selectedCollection.name,
+			description: selectedCollection.description ?? "",
+		};
 	}
 
 	async function saveEditCollection() {
-		if (!editingCollectionId) return;
+		if (!editing) return;
+		const { id, name, description } = editing;
 		try {
-			await api.renameCollection(editingCollectionId, editingName);
-
+			await api.renameCollection(id, name);
 			collections = collections.map((c) =>
-				c.id === editingCollectionId
-					? {
-							...c,
-							name: editingName,
-							description: editingDescription,
-						}
+				c.id === id
+					? { ...c, name, description: description.trim() || null }
 					: c,
 			);
-			selectedCollectionName = editingName;
-			selectedCollectionDescription = editingDescription;
-			editingCollectionId = null;
+			editing = null;
 		} catch (e) {
 			console.error("Failed to edit collection:", e);
 		}
 	}
 
 	function cancelEditCollection() {
-		editingCollectionId = null;
+		editing = null;
 	}
 </script>
 
@@ -316,8 +283,9 @@
 		onclick={(e: MouseEvent) => {
 			if (e.target === e.currentTarget) showModal = false;
 		}}
-		onkeydown={(e) =>
-			(e.key === "Enter" || e.key === " ") && (showModal = false)}
+		onkeydown={(e: KeyboardEvent) => {
+			if (e.key === "Enter" || e.key === " ") showModal = false;
+		}}
 	>
 		<div class="collections-modal-content">
 			<div class="collections-modal-header">
@@ -325,9 +293,7 @@
 				<button
 					class="modal-close"
 					type="button"
-					onclick={(e: MouseEvent) => {
-						showModal = false
-					}}
+					onclick={() => (showModal = false)}
 					aria-label="Close modal"
 				>
 					<svg
@@ -354,9 +320,7 @@
 						<button
 							class="btn btn-secondary"
 							type="button"
-							onclick={(e: MouseEvent) => {
-								showNewForm = !showNewForm;
-							}}
+							onclick={() => (newForm.open = !newForm.open)}
 							title="New collection"
 						>
 							<svg
@@ -376,30 +340,30 @@
 						</button>
 					</div>
 
-					{#if showNewForm}
+					{#if newForm.open}
 						<div class="new-form">
-							{#if showError}
+							{#if error}
 								<div class="error-message" role="alert">
-									{errorMessage}
+									{error}
 								</div>
 							{/if}
 							<input
 								type="text"
 								placeholder="Collection name"
-								bind:value={newCollectionName}
+								bind:value={newForm.name}
 								onkeydown={(e: KeyboardEvent) =>
 									e.key === "Enter" && createCollection()}
 							/>
 							<textarea
 								placeholder="Description (optional)"
-								bind:value={newCollectionDescription}
+								bind:value={newForm.description}
 								rows="2"
 							></textarea>
 							<button
 								class="btn-create"
 								type="button"
 								onclick={createCollection}
-								disabled={loading || !newCollectionName.trim()}
+								disabled={loading || !newForm.name.trim()}
 							>
 								Create
 							</button>
@@ -411,31 +375,23 @@
 							<button
 								class="collection-item"
 								type="button"
-								class:active={selectedCollectionId ===
-									collection.id}
-								onclick={() =>
-									selectCollection(
-										collection.id,
-										collection.name,
-										collection.description,
-									)}
+								class:active={selectedCollectionId === collection.id}
+								onclick={() => selectCollection(collection.id)}
 							>
-								<span class="collection-item-name"
-									>{collection.name}</span
-								>
+								<span class="collection-item-name">{collection.name}</span>
 							</button>
 						{/each}
 					</div>
 				</div>
 
 				<div class="collections-content">
-					{#if selectedCollectionId}
+					{#if selectedCollection}
 						<div class="content-header">
 							<div class="header-title">
-								<h3>{selectedCollectionName}</h3>
-								{#if selectedCollectionDescription}
+								<h3>{selectedCollection.name}</h3>
+								{#if selectedCollection.description}
 									<p class="header-description">
-										{selectedCollectionDescription}
+										{selectedCollection.description}
 									</p>
 								{/if}
 							</div>
@@ -493,9 +449,7 @@
 										stroke-width="2"
 										><polyline points="3 6 5 6 21 6" /><path
 											d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"
-										/><path d="M10 11v6" /><path
-											d="M14 11v6"
-										/></svg
+										/><path d="M10 11v6" /><path d="M14 11v6" /></svg
 									>
 								</button>
 							</div>
@@ -507,57 +461,34 @@
 									results={collectionImages}
 									count={collectionImages.length}
 									selectedPaths={selectedImagePaths}
-									feedbackFlash={collectionFlash}
+									feedbackFlash={new Map()}
 									{deletingPaths}
 									previousPaths={new Set()}
 									settings={{ image_layout: "grid" }}
-									onCardClick={(
-										e,
-										path,
-										index,
-										rawPreview,
-									) => {
+									onCardClick={(e, path) => {
 										if (e.ctrlKey || e.metaKey) {
-											const newSet = new Set(
-												selectedImagePaths,
-											);
-											if (newSet.has(path))
-												newSet.delete(path);
+											const newSet = new Set(selectedImagePaths);
+											if (newSet.has(path)) newSet.delete(path);
 											else newSet.add(path);
 											selectedImagePaths = newSet;
 										} else {
-											selectedImagePaths = new Set([
-												path,
-											]);
+											selectedImagePaths = new Set([path]);
 											openLightbox(path);
 										}
 									}}
-									onCardRightClick={(
-										e,
-										path,
-										score,
-										index,
-										rawPreview,
-									) => {
+									onCardRightClick={(e, path) => {
 										e.preventDefault();
 										if (!selectedImagePaths.has(path)) {
-											selectedImagePaths = new Set([
-												path,
-											]);
+											selectedImagePaths = new Set([path]);
 										}
 										const menuW = 200;
-										const menuH =
-											selectedImagePaths.size > 1
-												? 140
-												: 160;
+										const menuH = selectedImagePaths.size > 1 ? 140 : 160;
 										const x =
-											e.clientX + menuW >
-											window.innerWidth
+											e.clientX + menuW > window.innerWidth
 												? e.clientX - menuW
 												: e.clientX;
 										const y =
-											e.clientY + menuH >
-											window.innerHeight
+											e.clientY + menuH > window.innerHeight
 												? e.clientY - menuH
 												: e.clientY;
 										contextMenu = { x, y, path };
@@ -587,9 +518,7 @@
 								{/if}
 								<button
 									type="button"
-									onclick={() => {
-										openLightbox(contextMenu.path);
-									}}
+									onclick={() => openLightbox(contextMenu!.path)}
 									class="menu-item"
 								>
 									<svg
@@ -605,11 +534,7 @@
 											width="18"
 											height="18"
 											rx="2"
-										/><circle
-											cx="8.5"
-											cy="8.5"
-											r="1.5"
-										/><polyline
+										/><circle cx="8.5" cy="8.5" r="1.5" /><polyline
 											points="21 15 16 10 5 21"
 										/></svg
 									>
@@ -617,8 +542,7 @@
 								</button>
 								<button
 									type="button"
-									onclick={() =>
-										removeFromCollection(contextMenu.path)}
+									onclick={() => removeFromCollection(contextMenu!.path)}
 									class="menu-item"
 								>
 									<svg
@@ -636,8 +560,7 @@
 								</button>
 								<button
 									type="button"
-									onclick={() =>
-										deleteImageFromDb(contextMenu.path)}
+									onclick={() => deleteImageFromDb(contextMenu!.path)}
 									class="menu-item menu-warn"
 								>
 									<svg
@@ -655,8 +578,7 @@
 								</button>
 								<button
 									type="button"
-									onclick={() =>
-										deleteImageFromSystem(contextMenu.path)}
+									onclick={() => deleteImageFromSystem(contextMenu!.path)}
 									class="menu-item menu-danger"
 								>
 									<svg
@@ -695,30 +617,29 @@
 		onWheel={() => {}}
 		onMouseMove={() => {}}
 		onAddToCollection={() => {}}
-		onClose={() => {
-			selectedImage = null;
-		}}
+		onClose={() => (selectedImage = null)}
 		onResetZoom={() => {}}
 	/>
 {/if}
 
-{#if editingCollectionId}
+{#if editing}
 	<div
 		class="modal-overlay"
 		role="button"
 		tabindex="0"
 		aria-label="Cancel editing"
-		onclick={cancelEditCollection}
-		on:keydown={(e) =>
-			(e.key === "Enter" || e.key === " ") && cancelEditCollection()}
+		onclick={(e: MouseEvent) => {
+			if (e.target === e.currentTarget) cancelEditCollection();
+		}}
+		onkeydown={(e: KeyboardEvent) => {
+			if (e.key === "Enter" || e.key === " ") cancelEditCollection();
+		}}
 	>
 		<div class="edit-modal">
 			<div class="edit-header">
 				<h3>Edit Collection</h3>
-				<button
-					class="close-btn"
-					type="button"
-					onclick={cancelEditCollection}>✕</button
+				<button class="close-btn" type="button" onclick={cancelEditCollection}
+					>✕</button
 				>
 			</div>
 			<div class="edit-body">
@@ -727,7 +648,7 @@
 					<input
 						id="edit-name-input"
 						type="text"
-						bind:value={editingName}
+						bind:value={editing.name}
 						placeholder="Collection name"
 					/>
 				</div>
@@ -735,21 +656,17 @@
 					<label for="edit-desc-input">Description</label>
 					<textarea
 						id="edit-desc-input"
-						bind:value={editingDescription}
+						bind:value={editing.description}
 						placeholder="Description (optional)"
 						rows="3"
 					></textarea>
 				</div>
 				<div class="edit-actions">
-					<button
-						class="btn btn-primary"
-						type="button"
-						onclick={cancelEditCollection}>Cancel</button
+					<button class="btn btn-primary" type="button" onclick={cancelEditCollection}
+						>Cancel</button
 					>
-					<button
-						class="btn btn-primary"
-						type="button"
-						onclick={saveEditCollection}>Save</button
+					<button class="btn btn-primary" type="button" onclick={saveEditCollection}
+						>Save</button
 					>
 				</div>
 			</div>
@@ -757,15 +674,18 @@
 	</div>
 {/if}
 
-{#if confirmAction && confirmAction.type === "deleteCollection"}
+{#if confirmAction?.type === "deleteCollection"}
 	<div
 		class="modal-overlay"
 		role="button"
 		tabindex="0"
 		aria-label="Cancel confirmation"
-		onclick={cancelConfirm}
-		on:keydown={(e) =>
-			(e.key === "Enter" || e.key === " ") && cancelConfirm()}
+		onclick={(e: MouseEvent) => {
+			if (e.target === e.currentTarget) cancelConfirm();
+		}}
+		onkeydown={(e: KeyboardEvent) => {
+			if (e.key === "Enter" || e.key === " ") cancelConfirm();
+		}}
 	>
 		<div class="confirm-box">
 			<div class="confirm-icon danger">
@@ -784,14 +704,12 @@
 			<span class="confirm-title">Delete this collection?</span>
 			<p class="confirm-desc">
 				This will permanently delete the collection "<strong
-					>{selectedCollectionName}</strong
+					>{selectedCollection?.name}</strong
 				>". Images will remain on disk and in the database.
 			</p>
 			<div class="confirm-actions">
-				<button
-					class="btn btn-primary"
-					type="button"
-					onclick={cancelConfirm}>Cancel</button
+				<button class="btn btn-primary" type="button" onclick={cancelConfirm}
+					>Cancel</button
 				>
 				<button
 					class="btn btn-primary danger"
@@ -803,15 +721,18 @@
 	</div>
 {/if}
 
-{#if confirmAction && confirmAction.type === "clearCollection"}
+{#if confirmAction?.type === "clearCollection"}
 	<div
 		class="modal-overlay"
 		role="button"
 		tabindex="0"
 		aria-label="Cancel confirmation"
-		onclick={cancelConfirm}
-		on:keydown={(e) =>
-			(e.key === "Enter" || e.key === " ") && cancelConfirm()}
+		onclick={(e: MouseEvent) => {
+			if (e.target === e.currentTarget) cancelConfirm();
+		}}
+		onkeydown={(e: KeyboardEvent) => {
+			if (e.key === "Enter" || e.key === " ") cancelConfirm();
+		}}
 	>
 		<div class="confirm-box">
 			<div class="confirm-icon warn">
@@ -834,10 +755,8 @@
 				Images will not be deleted from the database or system.
 			</p>
 			<div class="confirm-actions">
-				<button
-					class="btn btn-primary"
-					type="button"
-					onclick={cancelConfirm}>Cancel</button
+				<button class="btn btn-primary" type="button" onclick={cancelConfirm}
+					>Cancel</button
 				>
 				<button
 					class="btn btn-primary warn"
@@ -849,15 +768,18 @@
 	</div>
 {/if}
 
-{#if confirmAction && confirmAction.type === "removeFromCollection"}
+{#if confirmAction?.type === "removeFromCollection"}
 	<div
 		class="modal-overlay"
 		role="button"
 		tabindex="0"
 		aria-label="Cancel confirmation"
-		onclick={cancelConfirm}
-		on:keydown={(e) =>
-			(e.key === "Enter" || e.key === " ") && cancelConfirm()}
+		onclick={(e: MouseEvent) => {
+			if (e.target === e.currentTarget) cancelConfirm();
+		}}
+		onkeydown={(e: KeyboardEvent) => {
+			if (e.key === "Enter" || e.key === " ") cancelConfirm();
+		}}
 	>
 		<div class="confirm-box">
 			<div class="confirm-icon warn">
@@ -879,10 +801,8 @@
 				remain in the database and on your system.
 			</p>
 			<div class="confirm-actions">
-				<button
-					class="btn btn-primary"
-					type="button"
-					onclick={cancelConfirm}>Cancel</button
+				<button class="btn btn-primary" type="button" onclick={cancelConfirm}
+					>Cancel</button
 				>
 				<button
 					class="btn btn-primary warn"
@@ -894,15 +814,18 @@
 	</div>
 {/if}
 
-{#if confirmAction && confirmAction.type === "deleteFromDb"}
+{#if confirmAction?.type === "deleteFromDb"}
 	<div
 		class="modal-overlay"
 		role="button"
 		tabindex="0"
 		aria-label="Cancel confirmation"
-		onclick={cancelConfirm}
-		on:keydown={(e) =>
-			(e.key === "Enter" || e.key === " ") && cancelConfirm()}
+		onclick={(e: MouseEvent) => {
+			if (e.target === e.currentTarget) cancelConfirm();
+		}}
+		onkeydown={(e: KeyboardEvent) => {
+			if (e.key === "Enter" || e.key === " ") cancelConfirm();
+		}}
 	>
 		<div class="confirm-box">
 			<div class="confirm-icon warn">
@@ -924,31 +847,31 @@
 				will remain on your system.
 			</p>
 			<div class="confirm-actions">
-				<button
-					class="btn btn-primary"
-					type="button"
-					onclick={cancelConfirm}>Cancel</button
+				<button class="btn btn-primary" type="button" onclick={cancelConfirm}
+					>Cancel</button
 				>
 				<button
 					class="btn btn-primary warn"
 					type="button"
-					onclick={executeDeleteImageFromDb}
-					>Delete from index</button
+					onclick={executeDeleteImageFromDb}>Delete from index</button
 				>
 			</div>
 		</div>
 	</div>
 {/if}
 
-{#if confirmAction && confirmAction.type === "deleteFromSystem"}
+{#if confirmAction?.type === "deleteFromSystem"}
 	<div
 		class="modal-overlay"
 		role="button"
 		tabindex="0"
 		aria-label="Cancel confirmation"
-		onclick={cancelConfirm}
-		on:keydown={(e) =>
-			(e.key === "Enter" || e.key === " ") && cancelConfirm()}
+		onclick={(e: MouseEvent) => {
+			if (e.target === e.currentTarget) cancelConfirm();
+		}}
+		onkeydown={(e: KeyboardEvent) => {
+			if (e.key === "Enter" || e.key === " ") cancelConfirm();
+		}}
 	>
 		<div class="confirm-box">
 			<div class="confirm-icon danger">
@@ -972,10 +895,8 @@
 				> This action cannot be undone.
 			</p>
 			<div class="confirm-actions">
-				<button
-					class="btn btn-primary"
-					type="button"
-					onclick={cancelConfirm}>Cancel</button
+				<button class="btn btn-primary" type="button" onclick={cancelConfirm}
+					>Cancel</button
 				>
 				<button
 					class="btn btn-primary danger"
