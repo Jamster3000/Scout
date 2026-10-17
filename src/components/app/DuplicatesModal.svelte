@@ -31,7 +31,7 @@
 		<button
 			type="button"
 			class="backdrop-trigger"
-			on:click={onClose}
+			onclick={onClose}
 			aria-label="Close duplicates dialog"
 			style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
 		></button>
@@ -45,7 +45,7 @@
 		>
 			<div class="modal-header">
 				<span class="modal-title">Duplicates Found</span>
-				<button class="modal-close" on:click={onClose}>✕</button>
+				<button class="modal-close" onclick={onClose}>✕</button>
 			</div>
 			<div class="modal-body">
 				<div class="dup-summary">
@@ -129,10 +129,10 @@
 				</div>
 
 				<div class="modal-footer">
-					<button class="btn btn-primary" on:click={onClose}
+					<button class="btn btn-primary" onclick={onClose}
 						>Cancel</button
 					>
-					<button class="btn btn-primary" on:click={onRemove}
+					<button class="btn btn-primary" onclick={onRemove}
 						>Remove from Index</button
 					>
 				</div>
