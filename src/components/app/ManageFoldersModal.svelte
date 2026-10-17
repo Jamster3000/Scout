@@ -1,93 +1,79 @@
 ﻿<script lang="ts">
-  interface Folder {
-    path: string;
-    auto_index: boolean;
-    last_indexed: number | null;
-    image_count: number | null;
-    last_image_path: string | null;
-  }
+	import type { Folder } from "$types/folder";
 
-  type ConfirmType = "unindex" | "delete";
+	type ConfirmAction = { type: "unindex" | "delete"; folder: Folder };
 
-  interface ConfirmAction {
-    type: ConfirmType;
-    folder: Folder;
-  }
+	let {
+		folders,
+		loading,
+		onToggleAutoIndex,
+		onUnindexFolder,
+		onDeleteFromSystem,
+		onAddFolder,
+		onClose,
+	}: {
+		folders: Folder[];
+		loading: boolean;
+		onToggleAutoIndex: (path: string, enabled: boolean) => void;
+		onUnindexFolder: (path: string) => void;
+		onDeleteFromSystem: (path: string) => void;
+		onAddFolder: () => void;
+		onClose: () => void;
+	} = $props();
 
-  let {
-    folders = [],
-    loading = false,
-    onToggleAutoIndex = () => {},
-    onUnindexFolder = () => {},
-    onDeleteFromSystem = () => {},
-    onAddFolder = () => {},
-    onClose = () => {},
-  }: {
-    folders?: Folder[];
-    loading?: boolean;
-    onToggleAutoIndex?: (path: string) => void;
-    onUnindexFolder?: (path: string) => void;
-    onDeleteFromSystem?: (path: string) => void;
-    onAddFolder?: () => void;
-    onClose?: () => void;
-  } = $props();
+	let confirmAction: ConfirmAction | null = $state(null);
+	let expandedPath: string | null = $state(null);
+	let isDelete = $derived(confirmAction?.type === "delete");
 
-  let confirmAction = $state<ConfirmAction | null>(null);
-  let expandedPath = $state<string | null>(null);
+	function plural(n: number, word: string): string {
+		return n === 1 ? word : `${word}s`;
+	}
 
-  function formatDate(unix: number | null): string {
-    if (!unix) return "Never";
+	function formatDate(unix: number | null): string {
+		if (!unix) return "Never";
+		return new Date(unix * 1000).toLocaleDateString(undefined, {
+			year: "numeric",
+			month: "short",
+			day: "numeric",
+			hour: "2-digit",
+			minute: "2-digit",
+		});
+	}
 
-    const d = new Date(unix * 1000);
+	function basename(path: string): string {
+		return path.replace(/\\/g, "/").split("/").pop() || path;
+	}
 
-    return d.toLocaleDateString(undefined, {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  }
+	function requestConfirm(type: ConfirmAction["type"], folder: Folder) {
+		confirmAction = { type, folder };
+	}
 
-  function basename(path: string): string {
-    return path.replace(/\\/g, "/").split("/").pop() || path;
-  }
+	function cancelConfirm() {
+		confirmAction = null;
+	}
 
-  function requestConfirm(type: ConfirmType, folder: Folder): void {
-    confirmAction = { type, folder };
-  }
+	function executeConfirm() {
+		if (!confirmAction) return;
+		const { type, folder } = confirmAction;
+		if (type === "unindex") onUnindexFolder(folder.path);
+		else onDeleteFromSystem(folder.path);
+		confirmAction = null;
+	}
 
-  function cancelConfirm(): void {
-    confirmAction = null;
-  }
-
-  function executeConfirm(): void {
-    if (!confirmAction) return;
-
-    if (confirmAction.type === "unindex") {
-      onUnindexFolder(confirmAction.folder.path);
-    } else if (confirmAction.type === "delete") {
-      onDeleteFromSystem(confirmAction.folder.path);
-    }
-
-    confirmAction = null;
-  }
+	function handleKeydown(e: KeyboardEvent) {
+		if (e.key !== "Escape") return;
+		if (confirmAction) cancelConfirm();
+		else onClose();
+	}
 </script>
 
-<svelte:window
-	on:keydown={(e) => {
-		if (e.key === "Escape") {
-			if (confirmAction) cancelConfirm();
-			else onClose();
-		}
-	}}
-/>
+<svelte:window onkeydown={handleKeydown} />
 
 <div class="modal-backdrop" style="position: fixed; inset: 0;">
 	<button
 		type="button"
 		class="backdrop-trigger"
-		on:click={onClose}
+		onclick={onClose}
 		aria-label="Close dialog"
 		style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
 	></button>
@@ -103,13 +89,11 @@
 			<div class="header-left">
 				<span class="modal-title">Manage Folders</span>
 				<span class="folder-count"
-					>{folders.length} folder{folders.length !== 1
-						? "s"
-						: ""}</span
+					>{folders.length} {plural(folders.length, "folder")}</span
 				>
 			</div>
 			<div class="header-actions">
-				<button class="btn btn-primary" on:click={onAddFolder}>
+				<button class="btn btn-primary" onclick={onAddFolder}>
 					<svg
 						width="12"
 						height="12"
@@ -126,7 +110,7 @@
 					>
 					Add Folder
 				</button>
-				<button class="modal-close" on:click={onClose}>✕</button>
+				<button class="modal-close" onclick={onClose}>✕</button>
 			</div>
 		</div>
 
@@ -163,19 +147,16 @@
 				</div>
 			{:else}
 				<div class="folder-list">
-					{#each folders as folder}
+					{#each folders as folder (folder.path)}
 						{@const isExpanded = expandedPath === folder.path}
+						{@const count = folder.image_count ?? 0}
 						<div class="folder-card" class:expanded={isExpanded}>
 							<div class="folder-row">
 								<button
 									class="folder-expand-btn"
-									aria-label={isExpanded
-										? "Collapse"
-										: "Expand"}
-									on:click={() =>
-										(expandedPath = isExpanded
-											? null
-											: folder.path)}
+									aria-label={isExpanded ? "Collapse" : "Expand"}
+									onclick={() =>
+										(expandedPath = isExpanded ? null : folder.path)}
 								>
 									<svg
 										class="chevron"
@@ -186,9 +167,7 @@
 										fill="none"
 										stroke="currentColor"
 										stroke-width="2.5"
-										><polyline
-											points="9 18 15 12 9 6"
-										/></svg
+										><polyline points="9 18 15 12 9 6" /></svg
 									>
 								</button>
 
@@ -207,14 +186,11 @@
 								</div>
 
 								<div class="folder-info">
-									<span
-										class="folder-name"
-										title={folder.path}
+									<span class="folder-name" title={folder.path}
 										>{basename(folder.path)}</span
 									>
-									<span
-										class="folder-path"
-										title={folder.path}>{folder.path}</span
+									<span class="folder-path" title={folder.path}
+										>{folder.path}</span
 									>
 								</div>
 
@@ -233,15 +209,11 @@
 												width="18"
 												height="18"
 												rx="2"
-											/><circle
-												cx="8.5"
-												cy="8.5"
-												r="1.5"
-											/><polyline
+											/><circle cx="8.5" cy="8.5" r="1.5" /><polyline
 												points="21 15 16 10 5 21"
 											/></svg
 										>
-										{folder.image_count ?? 0}
+										{count}
 									</span>
 								</div>
 
@@ -253,10 +225,10 @@
 										<input
 											type="checkbox"
 											checked={folder.auto_index}
-											on:change={(e) =>
+											onchange={(e) =>
 												onToggleAutoIndex(
 													folder.path,
-													e.target.checked,
+													e.currentTarget.checked,
 												)}
 										/>
 										<div class="toggle-track">
@@ -268,8 +240,7 @@
 									<button
 										class="icon-btn warn"
 										title="Remove all images from index (files stay on disk)"
-										on:click={() =>
-											requestConfirm("unindex", folder)}
+										onclick={() => requestConfirm("unindex", folder)}
 									>
 										<svg
 											width="13"
@@ -278,9 +249,7 @@
 											fill="none"
 											stroke="currentColor"
 											stroke-width="2"
-											><polyline
-												points="3 6 5 6 21 6"
-											/><path
+											><polyline points="3 6 5 6 21 6" /><path
 												d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"
 											/></svg
 										>
@@ -289,8 +258,7 @@
 									<button
 										class="icon-btn danger"
 										title="Delete all image files from disk permanently"
-										on:click={() =>
-											requestConfirm("delete", folder)}
+										onclick={() => requestConfirm("delete", folder)}
 									>
 										<svg
 											width="13"
@@ -299,9 +267,7 @@
 											fill="none"
 											stroke="currentColor"
 											stroke-width="2"
-											><polyline
-												points="3 6 5 6 21 6"
-											/><path
+											><polyline points="3 6 5 6 21 6" /><path
 												d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"
 											/><path d="M9 6V4h6v2" /></svg
 										>
@@ -312,32 +278,19 @@
 							{#if isExpanded}
 								<div class="folder-details">
 									<div class="detail-row">
-										<span class="detail-label"
-											>Full path</span
-										>
-										<span class="detail-value monospace"
-											>{folder.path}</span
-										>
+										<span class="detail-label">Full path</span>
+										<span class="detail-value monospace">{folder.path}</span>
 									</div>
 									<div class="detail-row">
-										<span class="detail-label"
-											>Last indexed</span
-										>
+										<span class="detail-label">Last indexed</span>
 										<span class="detail-value"
-											>{formatDate(
-												folder.last_indexed,
-											)}</span
+											>{formatDate(folder.last_indexed)}</span
 										>
 									</div>
 									<div class="detail-row">
-										<span class="detail-label"
-											>Images indexed</span
-										>
+										<span class="detail-label">Images indexed</span>
 										<span class="detail-value accent"
-											>{folder.image_count ?? 0} image{folder.image_count !==
-											1
-												? "s"
-												: ""}</span
+											>{count} {plural(count, "image")}</span
 										>
 									</div>
 									{#if folder.last_image_path}
@@ -348,22 +301,14 @@
 											<span
 												class="detail-value monospace dim"
 												title={folder.last_image_path}
+												>{basename(folder.last_image_path)}</span
 											>
-												{folder.last_image_path
-													.replace(/\\/g, "/")
-													.split("/")
-													.pop()}
-											</span>
 										</div>
 									{/if}
 									<div class="detail-row">
-										<span class="detail-label"
-											>Auto-index</span
-										>
+										<span class="detail-label">Auto-index</span>
 										<span
-											class="detail-value {folder.auto_index
-												? 'green'
-												: 'dim'}"
+											class="detail-value {folder.auto_index ? 'green' : 'dim'}"
 										>
 											{folder.auto_index
 												? "Enabled — watching for new images"
@@ -385,7 +330,7 @@
 		<button
 			type="button"
 			class="backdrop-trigger"
-			on:click={cancelConfirm}
+			onclick={cancelConfirm}
 			aria-label="Cancel action"
 			style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
 		></button>
@@ -397,12 +342,8 @@
 			aria-label="Confirm action"
 			style="position: relative; z-index: 1;"
 		>
-			<div
-				class="confirm-icon {confirmAction.type === 'delete'
-					? 'danger'
-					: 'warn'}"
-			>
-				{#if confirmAction.type === "delete"}
+			<div class="confirm-icon {isDelete ? 'danger' : 'warn'}">
+				{#if isDelete}
 					<svg
 						width="22"
 						height="22"
@@ -431,46 +372,32 @@
 
 			<div class="confirm-content">
 				<span class="confirm-title">
-					{confirmAction.type === "delete"
-						? "Delete files from system?"
-						: "Remove from index?"}
+					{isDelete ? "Delete files from system?" : "Remove from index?"}
 				</span>
 				<p class="confirm-desc">
-					{#if confirmAction.type === "delete"}
-						This will <strong
-							>permanently delete all image files</strong
-						>
+					{#if isDelete}
+						This will <strong>permanently delete all image files</strong>
 						inside this folder from your disk and remove them from the
 						index. <strong>This cannot be undone.</strong>
 					{:else}
-						This will remove all images inside this folder from
-						Scout's index. The files will remain on your disk.
+						This will remove all images inside this folder from Scout's
+						index. The files will remain on your disk.
 					{/if}
 				</p>
 				<div class="confirm-path">{confirmAction.folder.path}</div>
 				<div class="confirm-count">
-					Affects <strong
-						>{confirmAction.folder.image_count ?? 0}</strong
-					>
-					indexed image{confirmAction.folder.image_count !== 1
-						? "s"
-						: ""}
+					Affects <strong>{confirmAction.folder.image_count ?? 0}</strong>
+					{plural(confirmAction.folder.image_count ?? 0, "indexed image")}
 				</div>
 			</div>
 
 			<div class="confirm-actions">
-				<button class="btn btn-primary" on:click={cancelConfirm}
-					>Cancel</button
-				>
+				<button class="btn btn-primary" onclick={cancelConfirm}>Cancel</button>
 				<button
-					class="btn {confirmAction.type === 'delete'
-						? 'danger'
-						: 'warn'}"
-					on:click={executeConfirm}
+					class="btn {isDelete ? 'danger' : 'warn'}"
+					onclick={executeConfirm}
 				>
-					{confirmAction.type === "delete"
-						? "Delete files"
-						: "Remove from index"}
+					{isDelete ? "Delete files" : "Remove from index"}
 				</button>
 			</div>
 		</div>
