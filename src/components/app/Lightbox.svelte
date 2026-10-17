@@ -1,67 +1,64 @@
 ﻿<script lang="ts">
-  import { convertFileSrc } from "@tauri-apps/api/core";
+	import { convertFileSrc } from "@tauri-apps/api/core";
 
-  let {
-    imagePath = "",
-    score = 0,
-    zoomLevel = 1,
-    zoomX = 50,
-    zoomY = 50,
-    rawPreview = null,
-    onWheel = () => {},
-    onMouseMove = () => {},
-    onClose = () => {},
-    onResetZoom = () => {},
-    onAddToCollection = () => {},
-  }: {
-    imagePath: string;
-    score: number;
-    zoomLevel: number;
-    zoomX: number;
-    zoomY: number;
-    rawPreview: Uint8Array | Record<string, number> | null;
-    onWheel: (event: WheelEvent) => void;
-    onMouseMove: (event: MouseEvent) => void;
-    onClose: () => void;
-    onResetZoom: () => void;
-    onAddToCollection: () => void;
-  } = $props();
+	let {
+		imagePath,
+		score,
+		rawPreview = null,
+		onClose,
+		onAddToCollection,
+	}: {
+		imagePath: string;
+		score: number;
+		rawPreview?: number[] | null;
+		onClose: () => void;
+		onAddToCollection?: () => void;
+	} = $props();
 
-  let blobUrl = $state<string | null>(null);
+	let zoomLevel = $state(1);
+	let zoomX = $state(50);
+	let zoomY = $state(50);
+	let blobUrl: string | null = $state(null);
 
-  $effect(() => {
-    console.log(rawPreview);
+	const fileName = $derived(imagePath.split("\\").pop());
+	const displaySrc = $derived(blobUrl ?? convertFileSrc(imagePath));
 
-    const bytes =
-      rawPreview === null
-        ? null
-        : new Uint8Array(
-            rawPreview instanceof Uint8Array
-              ? rawPreview
-              : Object.values(rawPreview),
-          );
+	$effect(() => {
+		if (!rawPreview || rawPreview.length === 0) {
+			blobUrl = null;
+			return;
+		}
+		const url = URL.createObjectURL(
+			new Blob([new Uint8Array(rawPreview)], { type: "image/jpeg" }),
+		);
+		blobUrl = url;
+		return () => URL.revokeObjectURL(url);
+	});
 
-    if (!bytes || bytes.length === 0) {
-      blobUrl = null;
-      return;
-    }
+	function handleWheel(e: WheelEvent) {
+		e.preventDefault();
+		const delta = e.deltaY > 0 ? -0.2 : 0.2;
+		zoomLevel = Math.max(1, Math.min(5, zoomLevel + delta));
+	}
 
-    const url = URL.createObjectURL(
-      new Blob([bytes], { type: "image/jpeg" }),
-    );
+	function handleMouseMove(e: MouseEvent & { currentTarget: HTMLElement }) {
+		if (zoomLevel <= 1) return;
+		const rect = e.currentTarget.getBoundingClientRect();
+		zoomX = ((e.clientX - rect.left) / rect.width) * 100;
+		zoomY = ((e.clientY - rect.top) / rect.height) * 100;
+	}
 
-    blobUrl = url;
-
-    return () => {
-      URL.revokeObjectURL(url);
-    };
-  });
-
-  let displaySrc = $derived(blobUrl ?? convertFileSrc(imagePath));
+	function resetZoom() {
+		if (zoomLevel > 1) {
+			zoomLevel = 1;
+			zoomX = 50;
+			zoomY = 50;
+		}
+	}
 </script>
 
 <svelte:window
-	on:keydown={(e) => {
+	onkeydown={(e: KeyboardEvent) => {
 		if (e.key === "Escape") onClose();
 	}}
 />
@@ -80,48 +77,46 @@
 		<button
 			type="button"
 			class="lightbox-img-wrap"
-			on:wheel|preventDefault={onWheel}
-			on:mousemove={onMouseMove}
+			onwheel={handleWheel}
+			onmousemove={handleMouseMove}
+			onclick={resetZoom}
 			style="cursor: {zoomLevel > 1
 				? 'zoom-out'
 				: 'zoom-in'}; background: transparent; border: none; padding: 0;"
 			aria-label="Zoomable image, click to reset zoom"
-			on:click={() => {
-				if (zoomLevel > 1) onResetZoom();
-			}}
 		>
 			<img
 				src={displaySrc}
-				alt={imagePath.split("\\").pop()}
+				alt={fileName}
 				style="transform: scale({zoomLevel}); transform-origin: {zoomX}% {zoomY}%; display: block;"
 			/>
 		</button>
 		<div class="lightbox-meta">
-			<span class="lightbox-name">{imagePath.split("\\").pop()}</span>
+			<span class="lightbox-name">{fileName}</span>
 			<span class="lightbox-path">{imagePath}</span>
-			<span class="lightbox-score"
-				>Match: {(score * 100).toFixed(1)}%</span
-			>
+			<span class="lightbox-score">Match: {(score * 100).toFixed(1)}%</span>
 			<span class="lightbox-zoom">{Math.round(zoomLevel * 100)}%</span>
-			<button
-				class="btn btn-secondary"
-				on:click={onAddToCollection}
-				title="Add to collection"
-			>
-				<svg
-					width="14"
-					height="14"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					><path
-						d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"
-					/><path d="M7 10h10M7 14h10M7 7h10" /></svg
+			{#if onAddToCollection}
+				<button
+					class="btn btn-secondary"
+					onclick={onAddToCollection}
+					title="Add to collection"
 				>
-			</button>
+					<svg
+						width="14"
+						height="14"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						><path
+							d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"
+						/><path d="M7 10h10M7 14h10M7 7h10" /></svg
+					>
+				</button>
+			{/if}
 		</div>
-		<button class="lightbox-close" on:click={onClose}>✕</button>
+		<button class="lightbox-close" onclick={onClose}>✕</button>
 	</div>
 </div>
 

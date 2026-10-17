@@ -647,14 +647,7 @@
 	<Lightbox
 		imagePath={selectedImage.path}
 		score={selectedImage.score}
-		zoomLevel={1}
-		zoomX={50}
-		zoomY={50}
-		onWheel={() => {}}
-		onMouseMove={() => {}}
-		onAddToCollection={() => {}}
 		onClose={() => (selectedImage = null)}
-		onResetZoom={() => {}}
 	/>
 {/if}
 
