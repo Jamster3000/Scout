@@ -9,8 +9,7 @@ const config = {
     }),
       alias: {
           $src: 'src',
-          $collectionsStore: path.resolve('./src/lib/stores/collectionsStore.ts'),
-          $modelStore: path.resolve('./src/lib/stores/modelStore.ts'),
+          $types: 'src/lib/types',
       }
   },
 };

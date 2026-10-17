@@ -1,32 +1,35 @@
 ﻿<script lang="ts">
-	import { convertFileSrc } from "@tauri-apps/api/core";
 	import Gallery from "./Gallery.svelte";
 	import Lightbox from "./Lightbox.svelte";
-	import type { CollectionItems } from "$collectionsStore";
+	import type { Collection } from "$types/collection";
 	import * as api from "$lib/api/index";
 
 	let {
-		showModal = false,
-		collections = [],
+		showModal = $bindable(false),
+		collections = $bindable([]),
 	}: {
 		showModal: boolean;
-		collections: {
-			id: number;
-			name: string;
-			description?: string;
-			created_at: number;
-			updated_at: number;
-		}[];
+		collections: Collection[];
 	} = $props();
 
-	type CollectionImage = [string, number, number, Uint8Array, null];
+	type CollectionImage = [string, number, number, number[] | null, null];
+
+	type SelectedImage = { path: string; score: number };
+
+	type ConfirmAction =
+		| { type: "deleteCollection"; collectionId: number }
+		| { type: "clearCollection"; collectionId: number }
+		| { type: "removeFromCollection"; imagePath: string }
+		| { type: "deleteFromDb"; imagePath: string }
+		| { type: "deleteFromSystem"; imagePath: string };
 
 	let selectedCollectionId: number | null = $state(null);
 	let collectionImages: CollectionImage[] = $state([]);
 	let selectedCollectionName: string = $state("");
 	let selectedCollectionDescription: string = $state("");
 	let selectedImagePaths: Set<string> = $state(new Set());
-	let contextMenu: { x: number; y: number } | null = $state(null);
+	let contextMenu: { x: number; y: number; path: string } | null =
+		$state(null);
 	let newCollectionName: string = $state("");
 	let newCollectionDescription: string = $state("");
 	let showNewForm: boolean = $state(false);
@@ -35,24 +38,26 @@
 	let deletingPaths: Set<string> = $state(new Set());
 	let errorMessage: string = $state("");
 	let showError: boolean = $state(false);
-	let confirmAction: {
-		type: "deleteCollection";
-		collectionId: number;
-	} | null = $state(null);
-	let selectedImage: {
-		path: string;
-		score: number;
-		thumb: string;
-		ratio: string;
-	} | null = $state(null);
+	let confirmAction: ConfirmAction | null = $state(null);
+	let selectedImage: SelectedImage | null = $state(null);
 	let editingCollectionId: number | null = $state(null);
 	let editingName: string = $state("");
 	let editingDescription: string = $state("");
 
-	async function selectCollection(collectionId: number, name: string, description = "") {
+	function dropFromSelection(imagePath: string) {
+		selectedImagePaths = new Set(
+			[...selectedImagePaths].filter((p) => p !== imagePath),
+		);
+	}
+
+	async function selectCollection(
+		collectionId: number,
+		name: string,
+		description: string | null,
+	) {
 		selectedCollectionId = collectionId;
 		selectedCollectionName = name;
-		selectedCollectionDescription = description;
+		selectedCollectionDescription = description ?? "";
 		selectedImagePaths = new Set();
 		contextMenu = null;
 
@@ -89,7 +94,10 @@
 
 		loading = true;
 		try {
-			const id = await api.createCollection(newCollectionName, newCollectionDescription.trim() || null);
+			const id = await api.createCollection(
+				newCollectionName,
+				newCollectionDescription.trim() || null,
+			);
 			collections = [
 				...collections,
 				{
@@ -135,13 +143,11 @@
 	}
 
 	async function executeDeleteCollection() {
-		if (!confirmAction?.collectionId) return;
+		if (confirmAction?.type !== "deleteCollection") return;
+		const collectionId = confirmAction.collectionId;
 		try {
-			await api.deleteCollection(confirmAction.collectionId);
-
-			collections = collections.filter(
-				(c) => c.id !== confirmAction.collectionId,
-			);
+			await api.deleteCollection(collectionId);
+			collections = collections.filter((c) => c.id !== collectionId);
 			selectedCollectionId = null;
 			selectedCollectionName = "";
 			selectedCollectionDescription = "";
@@ -157,42 +163,33 @@
 		confirmAction = null;
 	}
 
-	function openLightbox(path) {
+	function openLightbox(path: string) {
 		const imageData = collectionImages.find(([p]) => p === path);
 		if (imageData) {
-			selectedImage = {
-				path: imageData[0],
-				score: 0,
-				thumb: imageData[2],
-				ratio: imageData[3],
-			};
+			selectedImage = { path: imageData[0], score: imageData[1] };
 		}
 		contextMenu = null;
 	}
 
-	async function removeFromCollection(imagePath) {
+	async function removeFromCollection(imagePath: string) {
 		if (!selectedCollectionId) return;
 		confirmAction = { type: "removeFromCollection", imagePath };
 		contextMenu = null;
 	}
 
 	async function executeRemoveFromCollection() {
-		if (!confirmAction?.imagePath) return;
+		if (confirmAction?.type !== "removeFromCollection") return;
 		if (!selectedCollectionId) return;
 
 		const imagePath = confirmAction.imagePath;
 		confirmAction = null;
 		try {
-			// Trigger delete animation first
 			deletingPaths = new Set([imagePath]);
 			await new Promise((r) => setTimeout(r, 500));
 
 			await api.removeFromCollection(selectedCollectionId, imagePath);
-			collectionImages = collectionImages.filter(
-				([p]) => p !== imagePath,
-			);
-			selectedImagePaths.delete(imagePath);
-			selectedImagePaths = selectedImagePaths;
+			collectionImages = collectionImages.filter(([p]) => p !== imagePath);
+			dropFromSelection(imagePath);
 			deletingPaths = new Set();
 		} catch (e) {
 			console.error("Failed to remove from collection:", e);
@@ -200,14 +197,14 @@
 		}
 	}
 
-	async function deleteImageFromDb(imagePath) {
+	async function deleteImageFromDb(imagePath: string) {
 		if (!selectedCollectionId) return;
 		confirmAction = { type: "deleteFromDb", imagePath };
 		contextMenu = null;
 	}
 
 	async function executeDeleteImageFromDb() {
-		if (!confirmAction?.imagePath) return;
+		if (confirmAction?.type !== "deleteFromDb") return;
 		const imagePath = confirmAction.imagePath;
 		confirmAction = null;
 		try {
@@ -215,12 +212,8 @@
 			await new Promise((r) => setTimeout(r, 500));
 
 			await api.deleteFromDb(imagePath);
-
-			collectionImages = collectionImages.filter(
-				([p]) => p !== imagePath,
-			);
-			selectedImagePaths.delete(imagePath);
-			selectedImagePaths = selectedImagePaths;
+			collectionImages = collectionImages.filter(([p]) => p !== imagePath);
+			dropFromSelection(imagePath);
 			deletingPaths = new Set();
 		} catch (e) {
 			console.error("Failed to delete from database:", e);
@@ -228,27 +221,23 @@
 		}
 	}
 
-	async function deleteImageFromSystem(imagePath) {
+	async function deleteImageFromSystem(imagePath: string) {
 		if (!selectedCollectionId) return;
 		confirmAction = { type: "deleteFromSystem", imagePath };
 		contextMenu = null;
 	}
 
 	async function executeDeleteImageFromSystem() {
-		if (!confirmAction?.imagePath) return;
+		if (confirmAction?.type !== "deleteFromSystem") return;
 		const imagePath = confirmAction.imagePath;
 		confirmAction = null;
 		try {
 			deletingPaths = new Set([imagePath]);
 			await new Promise((r) => setTimeout(r, 500));
 
-			await api.deleteFolderFromSystem(imagePath);
-
-			collectionImages = collectionImages.filter(
-				([p]) => p !== imagePath,
-			);
-			selectedImagePaths.delete(imagePath);
-			selectedImagePaths = selectedImagePaths;
+			await api.deleteFromSystem(imagePath);
+			collectionImages = collectionImages.filter(([p]) => p !== imagePath);
+			dropFromSelection(imagePath);
 			deletingPaths = new Set();
 		} catch (e) {
 			console.error("Failed to delete from system:", e);
@@ -265,11 +254,10 @@
 	}
 
 	async function executeClearCollection() {
-		if (!confirmAction?.collectionId) return;
+		if (confirmAction?.type !== "clearCollection") return;
 		const collectionId = confirmAction.collectionId;
 		confirmAction = null;
 		try {
-			// Animate all cards out
 			deletingPaths = new Set(collectionImages.map(([p]) => p));
 			await new Promise((r) => setTimeout(r, 500));
 

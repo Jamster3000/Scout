@@ -2,7 +2,7 @@
 	import { invoke } from "@tauri-apps/api/core";
 	import * as api from "$lib/api/index";
 	import { onMount, untrack } from "svelte";
-	import type { Model } from "$modelStore";
+	import type { Model } from "$types/model";
 
 	interface Settings {
 		model_family?: string;

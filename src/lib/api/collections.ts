@@ -1,15 +1,15 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { CollectionItems } from "$collectionsStore";
+import type { CollectionItem, Collection } from "$types/collection";
 
 export async function getImageCollections(imagePath: string): Promise<string[]> {
     return await invoke("get_image_collections", { imagePath });
 }
 
-export async function getCollections(): Promise<string[]> {
+export async function getCollections(): Promise<Collection[]> {
     return await invoke("get_collections");
 }
 
-export async function addToCollection(collectionId: string, imagePath: string): Promise<void> {
+export async function addToCollection(collectionId: number, imagePath: string): Promise<void> {
     await invoke("add_to_collection", { collectionId, imagePath });
 }
 
@@ -17,7 +17,7 @@ export async function removeFromCollection(collectionId: number, imagePath: stri
     await invoke("remove_from_collection", { collectionId, imagePath });
 }
 
-export async function getCollectionItems(collectionId: number): Promise<CollectionItems[]> {
+export async function getCollectionItems(collectionId: number): Promise<CollectionItem[]> {
     return await invoke("get_collection_items", { collectionId });
 }
 

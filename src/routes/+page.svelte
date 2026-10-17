@@ -1298,7 +1298,6 @@
 	{#if showCollectionsModal}
 		<CollectionsModal
 			bind:showModal={showCollectionsModal}
-			{selectedImage}
 			{collections}
 		/>
 	{/if}
