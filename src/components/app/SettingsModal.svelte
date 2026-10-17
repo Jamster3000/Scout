@@ -1,118 +1,56 @@
 ﻿<script lang="ts">
-	import { invoke } from "@tauri-apps/api/core";
+	import { onMount } from "svelte";
 	import * as api from "$lib/api/index";
-	import { onMount, untrack } from "svelte";
 	import type { Model } from "$types/model";
-
-	interface Settings {
-		model_family?: string;
-		[key: string]: any;
-	}
-
-	type ChangeHandler = (...args: any[]) => void | Promise<void>;
-
-	interface Props {
-		settings?: Settings;
-		onImageLayoutChange?: ChangeHandler;
-		onThumbnailSizeChange?: ChangeHandler;
-		onNotifyChange?: ChangeHandler;
-		onExcludedFileTypesChange?: (value: string) => void;
-		onPromptDbChange?: ChangeHandler;
-		onPromptSystemChange?: ChangeHandler;
-		onRegenThumbnails?: ChangeHandler;
-		onDuplicateFind?: ChangeHandler;
-		onClearDatabase?: ChangeHandler;
-		onModelChange?: (model: Model) => void | Promise<void>;
-		onClose?: () => void;
-	}
+	import type { AppSettings } from "$types/settings";
 
 	let {
-		settings = {},
-		onImageLayoutChange = () => {},
-		onThumbnailSizeChange = () => {},
-		onNotifyChange = () => {},
-		onExcludedFileTypesChange = () => {},
-		onPromptDbChange = () => {},
-		onPromptSystemChange = () => {},
-		onRegenThumbnails = () => {},
-		onDuplicateFind = () => {},
-		onClearDatabase = () => {},
-		onModelChange = () => {},
-		onClose = () => {},
-	}: Props = $props();
+		settings,
+		onSave,
+		onModelChange,
+		onRegenThumbnails,
+		onDuplicateFind,
+		onClearDatabase,
+		onClose,
+	}: {
+		settings: AppSettings;
+		onSave: (key: keyof AppSettings, value: string) => void;
+		onModelChange: (model: Model) => void | Promise<void>;
+		onRegenThumbnails: () => void;
+		onDuplicateFind: () => void;
+		onClearDatabase: () => void;
+		onClose: () => void;
+	} = $props();
 
-	let thumbnailSizeChanged = $state(false);
-	let availableModels = $state<Model[]>([]);
-	let currentModel = $state(
-		untrack(() => settings.model_family || "CLIP ViT-B-16"),
-	);
-	let showModelChangeWarning = $state(false);
-	let pendingModel = $state<string | null>(null);
+	let availableModels: Model[] = $state([]);
+	let pendingModel: Model | null = $state(null);
 	let showDropdown = $state(false);
-	let selectContainer = $state<HTMLElement | undefined>(undefined);
+	let thumbnailSizeChanged = $state(false);
+	let selectContainer: HTMLElement | undefined = $state();
 
-	async function loadModels() {
-		try {
-			availableModels = await api.getAvailableModels();
-		} catch (e) {
-			console.error("Failed to load available models:", e);
-		}
-	}
-
-	function handleModelChange(e: Event) {
-		const target = e.target;
-		if (!(target instanceof HTMLSelectElement)) return;
-
-		const newModel = target.value;
-
-		if (newModel !== currentModel) {
-			pendingModel = newModel;
-			showModelChangeWarning = true;
-		}
+	function selectModel(model: Model) {
+		showDropdown = false;
+		if (model.id !== settings.model_family) pendingModel = model;
 	}
 
 	async function confirmModelChange() {
 		if (!pendingModel) return;
-
-		const modelId = pendingModel;
-		showModelChangeWarning = false;
-
-		const selectedModel = availableModels.find((m) => m.id === modelId);
-
-		if (selectedModel) {
-			// Save the model settings
-			await onModelChange(selectedModel);
-
-			// Reload the model immediately
-			try {
-				await api.reloadModels();
-			} catch (e) {
-				console.error("Failed to reload model:", e);
-			}
-
-			currentModel = modelId;
-		}
-
+		const model = pendingModel;
 		pendingModel = null;
+		await onModelChange(model);
 	}
 
 	function cancelModelChange() {
-		showModelChangeWarning = false;
 		pendingModel = null;
 	}
 
-	function handleExcludedFileTypesInput(e: Event) {
-		const target = e.target;
-
-		if (
-			target instanceof HTMLInputElement ||
-			target instanceof HTMLTextAreaElement
-		) {
-			onExcludedFileTypesChange(target.value);
-		}
+	function handleKeydown(e: KeyboardEvent) {
+		if (e.key !== "Escape") return;
+		if (pendingModel) cancelModelChange();
+		else onClose();
 	}
 
-	function handleClickOutside(e: MouseEvent) {
+	function handleWindowClick(e: MouseEvent) {
 		if (
 			selectContainer &&
 			e.target instanceof Node &&
@@ -122,31 +60,44 @@
 		}
 	}
 
-	onMount(() => {
-		void loadModels();
-
-		window.addEventListener("click", handleClickOutside);
-
-		return () => {
-			window.removeEventListener("click", handleClickOutside);
-		};
+	onMount(async () => {
+		try {
+			availableModels = await api.getAvailableModels();
+		} catch (e) {
+			console.error("Failed to load available models:", e);
+		}
 	});
 </script>
 
-<svelte:window
-	on:keydown={(e) => {
-		if (e.key === "Escape") {
-			if (showModelChangeWarning) cancelModelChange();
-			else onClose();
-		}
-	}}
-/>
+{#snippet toggle(checked: boolean, onToggle: (on: boolean) => void)}
+	<label class="custom-checkbox">
+		<input
+			type="checkbox"
+			{checked}
+			onchange={(e) => onToggle(e.currentTarget.checked)}
+		/>
+		<div class="checkbox-track">
+			<div class="checkbox-thumb"></div>
+			<svg class="checkbox-check" viewBox="0 0 10 8" fill="none"
+				><polyline
+					points="1 4 3.5 6.5 9 1"
+					stroke="white"
+					stroke-width="1.5"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+				/></svg
+			>
+		</div>
+	</label>
+{/snippet}
+
+<svelte:window onkeydown={handleKeydown} onclick={handleWindowClick} />
 
 <div class="modal-backdrop" style="position: fixed; inset: 0;">
 	<button
 		type="button"
 		class="backdrop-trigger"
-		on:click={onClose}
+		onclick={onClose}
 		aria-label="Close settings"
 		style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
 	></button>
@@ -160,7 +111,7 @@
 	>
 		<div class="modal-header">
 			<span class="modal-title">Settings</span>
-			<button class="modal-close" on:click={onClose}>✕</button>
+			<button class="modal-close" onclick={onClose}>✕</button>
 		</div>
 		<div class="modal-body">
 			<div class="settings-section">
@@ -169,16 +120,12 @@
 				<div class="settings-row">
 					<div class="settings-label">
 						<span>Image layout</span>
-						<span class="settings-hint"
-							>How search results are displayed</span
-						>
+						<span class="settings-hint">How search results are displayed</span>
 					</div>
 					<div class="toggle-group small">
 						<button
-							class="toggle-btn {settings.image_layout === 'grid'
-								? 'active'
-								: ''}"
-							on:click={() => onImageLayoutChange("grid")}
+							class="toggle-btn {settings.image_layout === 'grid' ? 'active' : ''}"
+							onclick={() => onSave("image_layout", "grid")}
 						>
 							<svg
 								width="13"
@@ -192,12 +139,7 @@
 									y="3"
 									width="7"
 									height="7"
-								/><rect
-									x="3"
-									y="14"
-									width="7"
-									height="7"
-								/><rect
+								/><rect x="3" y="14" width="7" height="7" /><rect
 									x="14"
 									y="14"
 									width="7"
@@ -207,11 +149,8 @@
 							Grid
 						</button>
 						<button
-							class="toggle-btn {settings.image_layout ===
-							'masonry'
-								? 'active'
-								: ''}"
-							on:click={() => onImageLayoutChange("masonry")}
+							class="toggle-btn {settings.image_layout === 'masonry' ? 'active' : ''}"
+							onclick={() => onSave("image_layout", "masonry")}
 						>
 							<svg
 								width="13"
@@ -225,12 +164,7 @@
 									y="3"
 									width="7"
 									height="6"
-								/><rect
-									x="3"
-									y="16"
-									width="7"
-									height="5"
-								/><rect
+								/><rect x="3" y="16" width="7" height="5" /><rect
 									x="14"
 									y="12"
 									width="7"
@@ -246,8 +180,8 @@
 					<div class="settings-label">
 						<span>Thumbnail size</span>
 						<span class="settings-hint"
-							>Stored thumbnail resolution in pixels — changing
-							requires re-indexing</span
+							>Stored thumbnail resolution in pixels — changing requires
+							re-indexing</span
 						>
 					</div>
 					<div class="settings-input-wrap">
@@ -258,17 +192,14 @@
 							max="512"
 							step="32"
 							value={settings.thumbnail_size}
-							on:input={(e) => {
-								onThumbnailSizeChange(e.target.value);
+							oninput={(e) => {
+								onSave("thumbnail_size", e.currentTarget.value);
 								thumbnailSizeChanged = true;
 							}}
 						/>
 						<span class="settings-unit">px</span>
 						{#if thumbnailSizeChanged}
-							<button
-								class="btn btn-primary"
-								on:click={onRegenThumbnails}
-							>
+							<button class="btn btn-primary" onclick={onRegenThumbnails}>
 								Regen
 							</button>
 						{/if}
@@ -288,7 +219,8 @@
 							class="input setting-input"
 							value={settings.excluded_file_types || ""}
 							placeholder="gif,tiff,svg"
-							on:input={handleExcludedFileTypesInput}
+							oninput={(e) =>
+								onSave("excluded_file_types", e.currentTarget.value)}
 						/>
 					</div>
 				</div>
@@ -303,20 +235,18 @@
 					<div class="settings-label">
 						<span>Embedding model</span>
 						<span class="settings-hint"
-							>Changes take effect after app restart. Requires
-							re-indexing.</span
+							>Changes take effect after app restart. Requires re-indexing.</span
 						>
 					</div>
 					<div class="settings-input-wrap">
 						<div class="custom-select" bind:this={selectContainer}>
 							<button
 								class="custom-select-button"
-								on:click={() => (showDropdown = !showDropdown)}
+								onclick={() => (showDropdown = !showDropdown)}
 							>
 								<span class="selected-text">
-									{availableModels.find(
-										(m) => m.id === currentModel,
-									)?.name || "Select model"}
+									{availableModels.find((m) => m.id === settings.model_family)?.name ??
+										"Select model"}
 								</span>
 								<svg
 									width="12"
@@ -325,34 +255,19 @@
 									fill="none"
 									stroke="currentColor"
 									stroke-width="2"
+									><polyline points="6 9 12 15 18 9"></polyline></svg
 								>
-									<polyline points="6 9 12 15 18 9"
-									></polyline>
-								</svg>
 							</button>
 
 							{#if showDropdown}
 								<div class="custom-select-dropdown">
-									{#each availableModels as model}
+									{#each availableModels as model (model.id)}
 										<button
-											class="custom-select-option {currentModel ===
-											model.id
-												? 'selected'
-												: ''}"
-											on:click={() => {
-												pendingModel = model.id;
-												if (model.id !== currentModel) {
-													showModelChangeWarning = true;
-												}
-												showDropdown = false;
-											}}
+											class="custom-select-option {settings.model_family === model.id ? 'selected' : ''}"
+											onclick={() => selectModel(model)}
 										>
-											<div class="option-name">
-												{model.name}
-											</div>
-											<div class="option-description">
-												{model.description}
-											</div>
+											<div class="option-name">{model.name}</div>
+											<div class="option-description">{model.description}</div>
 										</button>
 									{/each}
 								</div>
@@ -374,29 +289,9 @@
 							>Show a system notification when indexing finishes</span
 						>
 					</div>
-					<label class="custom-checkbox">
-						<input
-							type="checkbox"
-							checked={settings.notify_on_complete === "1"}
-							on:change={(e) =>
-								onNotifyChange(e.target.checked ? "1" : "0")}
-						/>
-						<div class="checkbox-track">
-							<div class="checkbox-thumb"></div>
-							<svg
-								class="checkbox-check"
-								viewBox="0 0 10 8"
-								fill="none"
-								><polyline
-									points="1 4 3.5 6.5 9 1"
-									stroke="white"
-									stroke-width="1.5"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-								/></svg
-							>
-						</div>
-					</label>
+					{@render toggle(settings.notify_on_complete === "1", (on) =>
+						onSave("notify_on_complete", on ? "1" : "0"),
+					)}
 				</div>
 			</div>
 
@@ -409,68 +304,25 @@
 					<div class="settings-label">
 						<span>Prompt before removing from database</span>
 						<span class="settings-hint"
-							>Show confirmation dialog before removing an image
-							from the index</span
+							>Show confirmation dialog before removing an image from the
+							index</span
 						>
 					</div>
-					<label class="custom-checkbox">
-						<input
-							type="checkbox"
-							checked={settings.prompt_delete_db === "1"}
-							on:change={(e) =>
-								onPromptDbChange(e.target.checked ? "1" : "0")}
-						/>
-						<div class="checkbox-track">
-							<div class="checkbox-thumb"></div>
-							<svg
-								class="checkbox-check"
-								viewBox="0 0 10 8"
-								fill="none"
-								><polyline
-									points="1 4 3.5 6.5 9 1"
-									stroke="white"
-									stroke-width="1.5"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-								/></svg
-							>
-						</div>
-					</label>
+					{@render toggle(settings.prompt_delete_db === "1", (on) =>
+						onSave("prompt_delete_db", on ? "1" : "0"),
+					)}
 				</div>
 
 				<div class="settings-row">
 					<div class="settings-label">
 						<span>Prompt before deleting from system</span>
 						<span class="settings-hint"
-							>Show confirmation dialog before permanently
-							deleting a file</span
+							>Show confirmation dialog before permanently deleting a file</span
 						>
 					</div>
-					<label class="custom-checkbox">
-						<input
-							type="checkbox"
-							checked={settings.prompt_delete_system === "1"}
-							on:change={(e) =>
-								onPromptSystemChange(
-									e.target.checked ? "1" : "0",
-								)}
-						/>
-						<div class="checkbox-track">
-							<div class="checkbox-thumb"></div>
-							<svg
-								class="checkbox-check"
-								viewBox="0 0 10 8"
-								fill="none"
-								><polyline
-									points="1 4 3.5 6.5 9 1"
-									stroke="white"
-									stroke-width="1.5"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-								/></svg
-							>
-						</div>
-					</label>
+					{@render toggle(settings.prompt_delete_system === "1", (on) =>
+						onSave("prompt_delete_system", on ? "1" : "0"),
+					)}
 				</div>
 			</div>
 
@@ -483,11 +335,10 @@
 					<div class="settings-label">
 						<span>Find &amp; remove duplicates now</span>
 						<span class="settings-hint"
-							>Scan the current index for duplicate images and
-							remove them</span
+							>Scan the current index for duplicate images and remove them</span
 						>
 					</div>
-					<button class="btn btn-primary" on:click={onDuplicateFind}>
+					<button class="btn btn-primary" onclick={onDuplicateFind}>
 						Run now
 					</button>
 				</div>
@@ -502,30 +353,23 @@
 					<div class="settings-label">
 						<span>Clear entire database</span>
 						<span class="settings-hint"
-							>Remove all indexed images, embeddings, thumbnails,
-							and feedback from the database. Files on disk are
-							not deleted.</span
+							>Remove all indexed images, embeddings, thumbnails, and feedback
+							from the database. Files on disk are not deleted.</span
 						>
 					</div>
-					<button
-						class="btn btn-primary danger"
-						on:click={onClearDatabase}
-					>
+					<button class="btn btn-primary danger" onclick={onClearDatabase}>
 						Clear Database
 					</button>
 				</div>
 			</div>
 		</div>
 
-		{#if showModelChangeWarning}
-			<div
-				class="modal-backdrop-overlay"
-				style="position: fixed; inset: 0; z-index: 10;"
-			>
+		{#if pendingModel}
+			<div class="modal-backdrop-overlay" style="position: fixed; inset: 0; z-index: 10;">
 				<button
 					type="button"
 					class="backdrop-trigger"
-					on:click={cancelModelChange}
+					onclick={cancelModelChange}
 					aria-label="Cancel model configuration change"
 					style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
 				></button>
@@ -542,23 +386,16 @@
 					</div>
 					<div class="warning-body">
 						<p>
-							Switching models may require Scout to re-analyse
-							your images — but if you've used this model before,
-							it'll switch instantly.
+							Switching models may require Scout to re-analyse your images —
+							but if you've used this model before, it'll switch instantly.
 						</p>
 						<p>Your folders and collections won't be affected.</p>
 					</div>
 					<div class="warning-actions">
-						<button
-							class="btn btn-primary"
-							on:click={cancelModelChange}
-						>
+						<button class="btn btn-primary" onclick={cancelModelChange}>
 							Cancel
 						</button>
-						<button
-							class="btn btn-primary danger"
-							on:click={confirmModelChange}
-						>
+						<button class="btn btn-primary danger" onclick={confirmModelChange}>
 							Switch Model
 						</button>
 					</div>

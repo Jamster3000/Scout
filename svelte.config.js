@@ -3,15 +3,15 @@ import path from "path";
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
-  kit: {
-    adapter: adapter({
-      fallback: "index.html",
-    }),
-      alias: {
-          $src: 'src',
-          $types: 'src/lib/types',
-      }
-  },
+    kit: {
+        adapter: adapter({
+            fallback: "index.html",
+        }),
+        alias: {
+            $src: path.resolve("./src"),
+            $types: path.resolve("./src/lib/types"),
+        },
+    },
 };
 
 export default config;
