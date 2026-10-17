@@ -1163,20 +1163,20 @@
 	/>
 
 	{#if contextMenu}
+		{@const menu = contextMenu}
 		<ContextMenu
-			x={contextMenu.x}
-			y={contextMenu.y}
+			x={menu.x}
+			y={menu.y}
 			{selectedPaths}
-			contextMenuPath={contextMenu.path}
+			contextMenuPath={menu.path}
 			{collections}
 			{imageCollectionsMap}
-			onOpen={() => openImage(contextMenu.path)}
-			onShowInFolder={() => showInFolder(contextMenu.path)}
-			onFindSimilar={() => findSimilar(contextMenu.path)}
-			onCopyPath={() => copyPath(contextMenu.path)}
-			onAddToCollection={(collectionId) => addToCollection(collectionId)}
-			onRemoveFromCollection={(collectionId) =>
-				removeFromCollection(collectionId)}
+			onOpen={() => openImage(menu.path)}
+			onShowInFolder={() => showInFolder(menu.path)}
+			onFindSimilar={() => findSimilar(menu.path)}
+			onCopyPath={() => copyPath(menu.path)}
+			onAddToCollection={addToCollection}
+			onRemoveFromCollection={removeFromCollection}
 			onOpenCollectionsModal={() => {
 				loadCollections();
 				showCollectionsModal = true;

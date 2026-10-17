@@ -27,7 +27,7 @@
 		<button
 			type="button"
 			class="backdrop-trigger"
-			on:click={onClose}
+			onclick={onCancel}
 			aria-label="Close confirmation dialog"
 			style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
 		></button>
@@ -45,7 +45,7 @@
 						? "Delete from system"
 						: "Delete from database"}
 				</span>
-				<button class="modal-close" on:click={onCancel}>✕</button>
+				<button class="modal-close" onclick={onCancel}>✕</button>
 			</div>
 			<div class="modal-body">
 				<p class="confirm-text">
@@ -65,10 +65,10 @@
 					{/if}
 				</p>
 				<div class="modal-footer">
-					<button class="btn btn-primary" on:click={onCancel}
+					<button class="btn btn-primary" onclick={onCancel}
 						>Cancel</button
 					>
-					<button class="btn btn-primary danger" on:click={onConfirm}>
+					<button class="btn btn-primary danger" onclick={onConfirm}>
 						{deleteType === "system"
 							? "Delete file"
 							: "Remove from index"}
