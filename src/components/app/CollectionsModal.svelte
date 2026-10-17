@@ -313,17 +313,21 @@
 		role="button"
 		tabindex="0"
 		aria-label="Close Collections Modal"
-		on:click|self={() => (showModal = false)}
-		on:keydown={(e) =>
+		onclick={(e: MouseEvent) => {
+			if (e.target === e.currentTarget) showModal = false;
+		}}
+		onkeydown={(e) =>
 			(e.key === "Enter" || e.key === " ") && (showModal = false)}
 	>
 		<div class="collections-modal-content">
 			<div class="collections-modal-header">
-				<h2>Legal/Saved Collections</h2>
+				<h2>Collections</h2>
 				<button
 					class="modal-close"
 					type="button"
-					on:click={() => (showModal = false)}
+					onclick={(e: MouseEvent) => {
+						showModal = false
+					}}
 					aria-label="Close modal"
 				>
 					<svg
@@ -350,7 +354,9 @@
 						<button
 							class="btn btn-secondary"
 							type="button"
-							on:click={() => (showNewForm = !showNewForm)}
+							onclick={(e: MouseEvent) => {
+								showNewForm = !showNewForm;
+							}}
 							title="New collection"
 						>
 							<svg
@@ -381,7 +387,7 @@
 								type="text"
 								placeholder="Collection name"
 								bind:value={newCollectionName}
-								on:keydown={(e) =>
+								onkeydown={(e: KeyboardEvent) =>
 									e.key === "Enter" && createCollection()}
 							/>
 							<textarea
@@ -392,7 +398,7 @@
 							<button
 								class="btn-create"
 								type="button"
-								on:click={createCollection}
+								onclick={createCollection}
 								disabled={loading || !newCollectionName.trim()}
 							>
 								Create
@@ -407,7 +413,7 @@
 								type="button"
 								class:active={selectedCollectionId ===
 									collection.id}
-								on:click={() =>
+								onclick={() =>
 									selectCollection(
 										collection.id,
 										collection.name,
@@ -437,7 +443,7 @@
 								<button
 									class="btn-action"
 									type="button"
-									on:click={editCollection}
+									onclick={editCollection}
 									title="Edit collection name and description"
 								>
 									<svg
@@ -457,7 +463,7 @@
 								<button
 									class="btn-action"
 									type="button"
-									on:click={clearCollectionImages}
+									onclick={clearCollectionImages}
 									title="Remove all images from collection"
 								>
 									<svg
@@ -475,7 +481,7 @@
 								<button
 									class="btn-delete"
 									type="button"
-									on:click={deleteCollection}
+									onclick={deleteCollection}
 									title="Delete collection"
 								>
 									<svg
@@ -581,7 +587,7 @@
 								{/if}
 								<button
 									type="button"
-									on:click={() => {
+									onclick={() => {
 										openLightbox(contextMenu.path);
 									}}
 									class="menu-item"
@@ -611,7 +617,7 @@
 								</button>
 								<button
 									type="button"
-									on:click={() =>
+									onclick={() =>
 										removeFromCollection(contextMenu.path)}
 									class="menu-item"
 								>
@@ -630,7 +636,7 @@
 								</button>
 								<button
 									type="button"
-									on:click={() =>
+									onclick={() =>
 										deleteImageFromDb(contextMenu.path)}
 									class="menu-item menu-warn"
 								>
@@ -649,7 +655,7 @@
 								</button>
 								<button
 									type="button"
-									on:click={() =>
+									onclick={() =>
 										deleteImageFromSystem(contextMenu.path)}
 									class="menu-item menu-danger"
 								>
@@ -702,7 +708,7 @@
 		role="button"
 		tabindex="0"
 		aria-label="Cancel editing"
-		on:click|self={cancelEditCollection}
+		onclick={cancelEditCollection}
 		on:keydown={(e) =>
 			(e.key === "Enter" || e.key === " ") && cancelEditCollection()}
 	>
@@ -712,7 +718,7 @@
 				<button
 					class="close-btn"
 					type="button"
-					on:click={cancelEditCollection}>✕</button
+					onclick={cancelEditCollection}>✕</button
 				>
 			</div>
 			<div class="edit-body">
@@ -738,12 +744,12 @@
 					<button
 						class="btn btn-primary"
 						type="button"
-						on:click={cancelEditCollection}>Cancel</button
+						onclick={cancelEditCollection}>Cancel</button
 					>
 					<button
 						class="btn btn-primary"
 						type="button"
-						on:click={saveEditCollection}>Save</button
+						onclick={saveEditCollection}>Save</button
 					>
 				</div>
 			</div>
@@ -757,7 +763,7 @@
 		role="button"
 		tabindex="0"
 		aria-label="Cancel confirmation"
-		on:click|self={cancelConfirm}
+		onclick={cancelConfirm}
 		on:keydown={(e) =>
 			(e.key === "Enter" || e.key === " ") && cancelConfirm()}
 	>
@@ -785,12 +791,12 @@
 				<button
 					class="btn btn-primary"
 					type="button"
-					on:click={cancelConfirm}>Cancel</button
+					onclick={cancelConfirm}>Cancel</button
 				>
 				<button
 					class="btn btn-primary danger"
 					type="button"
-					on:click={executeDeleteCollection}>Delete Collection</button
+					onclick={executeDeleteCollection}>Delete Collection</button
 				>
 			</div>
 		</div>
@@ -803,7 +809,7 @@
 		role="button"
 		tabindex="0"
 		aria-label="Cancel confirmation"
-		on:click|self={cancelConfirm}
+		onclick={cancelConfirm}
 		on:keydown={(e) =>
 			(e.key === "Enter" || e.key === " ") && cancelConfirm()}
 	>
@@ -831,12 +837,12 @@
 				<button
 					class="btn btn-primary"
 					type="button"
-					on:click={cancelConfirm}>Cancel</button
+					onclick={cancelConfirm}>Cancel</button
 				>
 				<button
 					class="btn btn-primary warn"
 					type="button"
-					on:click={executeClearCollection}>Remove All</button
+					onclick={executeClearCollection}>Remove All</button
 				>
 			</div>
 		</div>
@@ -849,7 +855,7 @@
 		role="button"
 		tabindex="0"
 		aria-label="Cancel confirmation"
-		on:click|self={cancelConfirm}
+		onclick={cancelConfirm}
 		on:keydown={(e) =>
 			(e.key === "Enter" || e.key === " ") && cancelConfirm()}
 	>
@@ -876,12 +882,12 @@
 				<button
 					class="btn btn-primary"
 					type="button"
-					on:click={cancelConfirm}>Cancel</button
+					onclick={cancelConfirm}>Cancel</button
 				>
 				<button
 					class="btn btn-primary warn"
 					type="button"
-					on:click={executeRemoveFromCollection}>Remove</button
+					onclick={executeRemoveFromCollection}>Remove</button
 				>
 			</div>
 		</div>
@@ -894,7 +900,7 @@
 		role="button"
 		tabindex="0"
 		aria-label="Cancel confirmation"
-		on:click|self={cancelConfirm}
+		onclick={cancelConfirm}
 		on:keydown={(e) =>
 			(e.key === "Enter" || e.key === " ") && cancelConfirm()}
 	>
@@ -921,12 +927,12 @@
 				<button
 					class="btn btn-primary"
 					type="button"
-					on:click={cancelConfirm}>Cancel</button
+					onclick={cancelConfirm}>Cancel</button
 				>
 				<button
 					class="btn btn-primary warn"
 					type="button"
-					on:click={executeDeleteImageFromDb}
+					onclick={executeDeleteImageFromDb}
 					>Delete from index</button
 				>
 			</div>
@@ -940,7 +946,7 @@
 		role="button"
 		tabindex="0"
 		aria-label="Cancel confirmation"
-		on:click|self={cancelConfirm}
+		onclick={cancelConfirm}
 		on:keydown={(e) =>
 			(e.key === "Enter" || e.key === " ") && cancelConfirm()}
 	>
@@ -969,12 +975,12 @@
 				<button
 					class="btn btn-primary"
 					type="button"
-					on:click={cancelConfirm}>Cancel</button
+					onclick={cancelConfirm}>Cancel</button
 				>
 				<button
 					class="btn btn-primary danger"
 					type="button"
-					on:click={executeDeleteImageFromSystem}>Delete file</button
+					onclick={executeDeleteImageFromSystem}>Delete file</button
 				>
 			</div>
 		</div>
