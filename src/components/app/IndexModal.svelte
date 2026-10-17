@@ -34,7 +34,7 @@
 	<button
 		type="button"
 		class="backdrop-trigger"
-		on:click={onClose}
+		onclick={onClose}
 		aria-label="Close indexing dialog"
 		style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
 	></button>
@@ -48,7 +48,7 @@
 	>
 		<div class="modal-header">
 			<span class="modal-title">Index Images</span>
-			<button class="modal-close" on:click={onClose}>✕</button>
+			<button class="modal-close" onclick={onClose}>✕</button>
 		</div>
 		<div class="modal-body">
 			<div class="toggle-group" role="group" aria-label="Index mode">
@@ -56,7 +56,7 @@
 					class="btn btn-primary toggle-btn {indexMode === 'folder'
 						? 'active'
 						: ''}"
-					on:click={() => onIndexModeChange("folder")}
+					onclick={() => onIndexModeChange("folder")}
 				>
 					<svg
 						width="14"
@@ -75,7 +75,7 @@
 					class="btn btn-primary toggle-btn {indexMode === 'file'
 						? 'active'
 						: ''}"
-					on:click={() => onIndexModeChange("file")}
+					onclick={() => onIndexModeChange("file")}
 				>
 					<svg
 						width="14"
@@ -102,7 +102,7 @@
 						>
 					{/if}
 				</div>
-				<button class="btn btn-primary" on:click={onPickPath}>
+				<button class="btn btn-primary" onclick={onPickPath}>
 					<svg
 						width="13"
 						height="13"
@@ -146,8 +146,8 @@
 								id="recursive-check"
 								type="checkbox"
 								checked={indexRecursive}
-								on:change={(e) =>
-									onRecursiveChange(e.target.checked)}
+								onchange={(e: Event) =>
+									onRecursiveChange((e.target as HTMLInputElement).checked)}
 							/>
 							<div class="checkbox-track">
 								<div class="checkbox-thumb"></div>
@@ -179,8 +179,8 @@
 								id="auto-index-check"
 								type="checkbox"
 								checked={autoIndex}
-								on:change={(e) =>
-									onAutoIndexChange(e.target.checked)}
+								onchange={(e: Event) =>
+									onAutoIndexChange((e.target as HTMLInputElement).checked)}
 							/>
 							<div class="checkbox-track">
 								<div class="checkbox-thumb"></div>
@@ -210,12 +210,12 @@
 			{/if}
 
 			<div class="modal-footer">
-				<button class="btn btn-primary" on:click={onClose}
+				<button class="btn btn-primary" onclick={onClose}
 					>Cancel</button
 				>
 				<button
 					class="btn btn-primary"
-					on:click={onStartIndexing}
+					onclick={onStartIndexing}
 					disabled={!indexPath}
 				>
 					<svg
