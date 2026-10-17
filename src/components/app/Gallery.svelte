@@ -1,132 +1,117 @@
 <script lang="ts">
-  import { convertFileSrc } from "@tauri-apps/api/core";
-  import { onDestroy } from "svelte";
+	import { convertFileSrc } from "@tauri-apps/api/core";
+	import { thumbUrl } from "$lib/thumbs";
 
-  let {
-    results = [],
-    count = 0,
-    selectedPaths = new Set<string>(),
-    feedbackFlash = new Map<string, "correct" | "incorrect" | "collection">(),
-    deletingPaths = new Set<string>(),
-    contextMenuPath = null,
-    settings = {},
-    getThumbUrl = (path, bytes) => null,
-    onCardClick = () => {},
-    onCardRightClick = () => {},
-    onScroll = () => {},
-    onGridClick = () => {},
-  }: {
-    results: [string, number, number, Uint8Array | null, Uint8Array | null][];
-    count: number;
-    selectedPaths: Set<string>;
-    feedbackFlash: Map<string, "correct" | "incorrect" | "collection">;
-    deletingPaths: Set<string>;
-    contextMenuPath: string | null;
-    settings: Record<string, any>;
-    getThumbUrl: (path: string, bytes: Uint8Array | null) => string | null;
-    onCardClick: (e: MouseEvent) => void;
-    onCardRightClick: (e: MouseEvent) => void;
-    onScroll: (e: Event) => void;
-    onGridClick: (e: MouseEvent) => void;
-  } = $props();
+	type Hit = [string, number, number, number[] | null, number[] | null];
+	type Flash = "correct" | "incorrect" | "collection";
 
-  let gridEl = $state<HTMLDivElement | null>(null);
-  let resizeObserver: ResizeObserver | null = null;
+	let {
+		results,
+		count,
+		selectedPaths,
+		feedbackFlash,
+		deletingPaths,
+		contextMenuPath = null,
+		layout,
+		onCardClick,
+		onCardRightClick,
+		onScroll = () => {},
+		onGridClick,
+	}: {
+		results: Hit[];
+		count: number;
+		selectedPaths: Set<string>;
+		feedbackFlash: Map<string, Flash>;
+		deletingPaths: Set<string>;
+		contextMenuPath?: string | null;
+		layout: "grid" | "masonry";
+		onCardClick: (
+			e: MouseEvent,
+			path: string,
+			index: number,
+			rawPreview: number[] | null,
+		) => void;
+		onCardRightClick: (
+			e: MouseEvent,
+			path: string,
+			score: number,
+			index: number,
+			rawPreview: number[] | null,
+		) => void;
+		onScroll?: (e: Event) => void;
+		onGridClick: (e: MouseEvent) => void;
+	} = $props();
 
-  function layoutMasonry() {
-    if (!gridEl || settings.image_layout !== "masonry") return;
+	const GAP = 12;
+	const MIN_COL_WIDTH = 200;
 
-    const containerWidth = gridEl.clientWidth;
-    const gap = 12;
-    const minColWidth = 200;
-    const colCount = Math.max(
-      1,
-      Math.floor((containerWidth + gap) / (minColWidth + gap)),
-    );
-    const colWidth = (containerWidth - gap * (colCount - 1)) / colCount;
+	let gridEl: HTMLDivElement | null = $state(null);
 
-    const colHeights = new Array(colCount).fill(0);
-    const cards = gridEl.querySelectorAll<HTMLElement>(".card");
+	function clearMasonryStyles() {
+		if (!gridEl) return;
+		gridEl.style.height = "";
+		gridEl.querySelectorAll<HTMLElement>(".card").forEach((card) => {
+			card.style.position = "";
+			card.style.left = "";
+			card.style.top = "";
+			card.style.width = "";
+			card.style.height = "";
+			card.style.aspectRatio = "";
+		});
+	}
 
-    cards.forEach((card, i) => {
-      const ratio = results[i] ? (results[i][2] ?? 1) : 1;
-      const cardHeight = colWidth / ratio;
+	function layoutMasonry() {
+		if (!gridEl || layout !== "masonry") return;
 
-      // Find shortest column
-      const shortestCol = colHeights.indexOf(Math.min(...colHeights));
-      const x = shortestCol * (colWidth + gap);
-      const y = colHeights[shortestCol];
+		const containerWidth = gridEl.clientWidth;
+		const colCount = Math.max(
+			1,
+			Math.floor((containerWidth + GAP) / (MIN_COL_WIDTH + GAP)),
+		);
+		const colWidth = (containerWidth - GAP * (colCount - 1)) / colCount;
+		const colHeights: number[] = new Array(colCount).fill(0);
 
-      card.style.position = "absolute";
-      card.style.left = `${x}px`;
-      card.style.top = `${y}px`;
-      card.style.width = `${colWidth}px`;
-      card.style.height = `${cardHeight}px`;
-      card.style.aspectRatio = "unset";
+		gridEl.querySelectorAll<HTMLElement>(".card").forEach((card, i) => {
+			const ratio = results[i]?.[2] ?? 1;
+			const cardHeight = colWidth / ratio;
+			const col = colHeights.indexOf(Math.min(...colHeights));
 
-      colHeights[shortestCol] += cardHeight + gap;
-    });
+			card.style.position = "absolute";
+			card.style.left = `${col * (colWidth + GAP)}px`;
+			card.style.top = `${colHeights[col]}px`;
+			card.style.width = `${colWidth}px`;
+			card.style.height = `${cardHeight}px`;
+			card.style.aspectRatio = "unset";
 
-    // Set grid container height to tallest column
-    gridEl.style.height = `${Math.max(...colHeights)}px`;
-  }
+			colHeights[col] += cardHeight + GAP;
+		});
 
-  function setupObserver() {
-    if (!gridEl) return;
-    resizeObserver = new ResizeObserver(() => {
-      if (settings.image_layout === "masonry") layoutMasonry();
-    });
-    resizeObserver.observe(gridEl);
-  }
+		gridEl.style.height = `${Math.max(...colHeights)}px`;
+	}
 
-  function teardownObserver() {
-    if (resizeObserver) {
-      resizeObserver.disconnect();
-      resizeObserver = null;
-    }
-  }
+	// Re-layout when the results or layout change; clear styles otherwise.
+	$effect(() => {
+		if (layout !== "masonry" || !gridEl || results.length === 0) {
+			clearMasonryStyles();
+			return;
+		}
+		// Wait a tick so the new cards are in the DOM before measuring
+		const id = setTimeout(layoutMasonry, 0);
+		return () => clearTimeout(id);
+	});
 
-  // Re-layout when results or layout setting changes
-  $effect(() => {
-    if (
-      gridEl &&
-      settings.image_layout === "masonry" &&
-      results.length > 0
-    ) {
-      // Wait a tick for the DOM to update with new cards
-      setTimeout(layoutMasonry, 0);
-    }
-  });
-
-  // Clean up grid styles when switching back to grid layout
-  $effect(() => {
-    if (settings.image_layout !== "masonry" && gridEl) {
-      const cards = gridEl.querySelectorAll(".card");
-      cards.forEach((card) => {
-        card.style.position = "";
-        card.style.left = "";
-        card.style.top = "";
-        card.style.width = "";
-        card.style.height = "";
-        card.style.aspectRatio = "";
-      });
-      gridEl.style.height = "";
-    }
-  });
-
-  // Set up and tear down the ResizeObserver with the grid element
-  $effect(() => {
-    setupObserver();
-
-    return () => {
-      teardownObserver();
-    };
-  });
-
-  onDestroy(teardownObserver);
+	// Re-layout on resize while in masonry mode
+	$effect(() => {
+		if (!gridEl) return;
+		const observer = new ResizeObserver(() => {
+			if (layout === "masonry") layoutMasonry();
+		});
+		observer.observe(gridEl);
+		return () => observer.disconnect();
+	});
 </script>
 
-<main on:scroll={onScroll}>
+<main onscroll={onScroll}>
 	<div class="count-bar">
 		<span>{count} images indexed</span>
 		{#if results.length > 0}
@@ -150,41 +135,39 @@
 	{:else}
 		<div
 			class="grid"
-			class:masonry={settings.image_layout === "masonry"}
-			on:click={onGridClick}
+			class:masonry={layout === "masonry"}
+			onclick={onGridClick}
 			role="presentation"
 			bind:this={gridEl}
-			use:setupObserver
 		>
-			{#each results as [path, score, ratio, thumb, rawWebp], i (path)}
-				{@const isSelected = selectedPaths.has(path)}
+			{#each results as [path, score, , thumb, rawWebp], i (path)}
 				{@const flash = feedbackFlash.get(path)}
-				{@const isRightClicked = contextMenuPath === path}
+				{@const name = path.split("\\").pop()}
 				<button
 					class="card"
-					class:selected={isSelected || isRightClicked}
+					class:selected={selectedPaths.has(path) || contextMenuPath === path}
 					class:flash-correct={flash === "correct"}
 					class:flash-incorrect={flash === "incorrect"}
 					class:flash-collection={flash === "collection"}
 					class:deleting={deletingPaths.has(path)}
 					style="--i: {Math.min(i, 40)}"
-					on:click|stopPropagation={(e) =>
-						onCardClick(e, path, i, rawWebp)}
-					on:contextmenu={(e) =>
+					onclick={(e: MouseEvent) => {
+						e.stopPropagation();
+						onCardClick(e, path, i, rawWebp);
+					}}
+					oncontextmenu={(e: MouseEvent) =>
 						onCardRightClick(e, path, score, i, rawWebp)}
 				>
 					<img
-						src={getThumbUrl(path, thumb) ?? convertFileSrc(path)}
-						alt={path.split("\\").pop()}
+						src={thumbUrl(path, thumb) ?? convertFileSrc(path)}
+						alt={name}
 						loading="lazy"
 						decoding="async"
 						fetchpriority={i < 12 ? "high" : "auto"}
 					/>
 					<div class="card-overlay">
-						<span class="card-name">{path.split("\\").pop()}</span>
-						<span class="card-score"
-							>{(score * 100).toFixed(1)}%</span
-						>
+						<span class="card-name">{name}</span>
+						<span class="card-score">{(score * 100).toFixed(1)}%</span>
 					</div>
 				</button>
 			{/each}

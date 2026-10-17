@@ -58,13 +58,15 @@
 
 		try {
 			const items = await api.getCollectionItems(collectionId);
-			collectionImages = items.map((item): CollectionImage => [
-				item.path,
-				0,
-				item.aspect_ratio,
-				item.thumbnail,
-				null,
-			]);
+			collectionImages = items.map(
+				(item): CollectionImage => [
+					item.path,
+					0,
+					item.aspect_ratio,
+					item.thumbnail,
+					null,
+				],
+			);
 		} catch (e) {
 			console.error("Failed to load collection items:", e);
 			collectionImages = [];
@@ -75,7 +77,9 @@
 		const name = newForm.name.trim();
 		if (!name) return;
 
-		if (collections.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
+		if (
+			collections.some((c) => c.name.toLowerCase() === name.toLowerCase())
+		) {
 			showError("A collection with this name already exists", 3000);
 			return;
 		}
@@ -163,7 +167,9 @@
 			await new Promise((r) => setTimeout(r, 500));
 
 			await api.removeFromCollection(selectedCollectionId, imagePath);
-			collectionImages = collectionImages.filter(([p]) => p !== imagePath);
+			collectionImages = collectionImages.filter(
+				([p]) => p !== imagePath,
+			);
 			dropFromSelection(imagePath);
 		} catch (e) {
 			console.error("Failed to remove from collection:", e);
@@ -186,7 +192,9 @@
 			await new Promise((r) => setTimeout(r, 500));
 
 			await api.deleteFromDb(imagePath);
-			collectionImages = collectionImages.filter(([p]) => p !== imagePath);
+			collectionImages = collectionImages.filter(
+				([p]) => p !== imagePath,
+			);
 			dropFromSelection(imagePath);
 		} catch (e) {
 			console.error("Failed to delete from database:", e);
@@ -209,7 +217,9 @@
 			await new Promise((r) => setTimeout(r, 500));
 
 			await api.deleteFromSystem(imagePath);
-			collectionImages = collectionImages.filter(([p]) => p !== imagePath);
+			collectionImages = collectionImages.filter(
+				([p]) => p !== imagePath,
+			);
 			dropFromSelection(imagePath);
 		} catch (e) {
 			console.error("Failed to delete from system:", e);
@@ -375,10 +385,13 @@
 							<button
 								class="collection-item"
 								type="button"
-								class:active={selectedCollectionId === collection.id}
+								class:active={selectedCollectionId ===
+									collection.id}
 								onclick={() => selectCollection(collection.id)}
 							>
-								<span class="collection-item-name">{collection.name}</span>
+								<span class="collection-item-name"
+									>{collection.name}</span
+								>
 							</button>
 						{/each}
 					</div>
@@ -449,7 +462,9 @@
 										stroke-width="2"
 										><polyline points="3 6 5 6 21 6" /><path
 											d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"
-										/><path d="M10 11v6" /><path d="M14 11v6" /></svg
+										/><path d="M10 11v6" /><path
+											d="M14 11v6"
+										/></svg
 									>
 								</button>
 							</div>
@@ -463,32 +478,43 @@
 									selectedPaths={selectedImagePaths}
 									feedbackFlash={new Map()}
 									{deletingPaths}
-									previousPaths={new Set()}
-									settings={{ image_layout: "grid" }}
+									layout="grid"
 									onCardClick={(e, path) => {
 										if (e.ctrlKey || e.metaKey) {
-											const newSet = new Set(selectedImagePaths);
-											if (newSet.has(path)) newSet.delete(path);
+											const newSet = new Set(
+												selectedImagePaths,
+											);
+											if (newSet.has(path))
+												newSet.delete(path);
 											else newSet.add(path);
 											selectedImagePaths = newSet;
 										} else {
-											selectedImagePaths = new Set([path]);
+											selectedImagePaths = new Set([
+												path,
+											]);
 											openLightbox(path);
 										}
 									}}
-									onCardRightClick={(e, path) => {
+									onCardRightClick={(e, path, score) => {
 										e.preventDefault();
 										if (!selectedImagePaths.has(path)) {
-											selectedImagePaths = new Set([path]);
+											selectedImagePaths = new Set([
+												path,
+											]);
 										}
 										const menuW = 200;
-										const menuH = selectedImagePaths.size > 1 ? 140 : 160;
+										const menuH =
+											selectedImagePaths.size > 1
+												? 140
+												: 160;
 										const x =
-											e.clientX + menuW > window.innerWidth
+											e.clientX + menuW >
+											window.innerWidth
 												? e.clientX - menuW
 												: e.clientX;
 										const y =
-											e.clientY + menuH > window.innerHeight
+											e.clientY + menuH >
+											window.innerHeight
 												? e.clientY - menuH
 												: e.clientY;
 										contextMenu = { x, y, path };
@@ -518,7 +544,8 @@
 								{/if}
 								<button
 									type="button"
-									onclick={() => openLightbox(contextMenu!.path)}
+									onclick={() =>
+										openLightbox(contextMenu!.path)}
 									class="menu-item"
 								>
 									<svg
@@ -534,7 +561,11 @@
 											width="18"
 											height="18"
 											rx="2"
-										/><circle cx="8.5" cy="8.5" r="1.5" /><polyline
+										/><circle
+											cx="8.5"
+											cy="8.5"
+											r="1.5"
+										/><polyline
 											points="21 15 16 10 5 21"
 										/></svg
 									>
@@ -542,7 +573,8 @@
 								</button>
 								<button
 									type="button"
-									onclick={() => removeFromCollection(contextMenu!.path)}
+									onclick={() =>
+										removeFromCollection(contextMenu!.path)}
 									class="menu-item"
 								>
 									<svg
@@ -560,7 +592,8 @@
 								</button>
 								<button
 									type="button"
-									onclick={() => deleteImageFromDb(contextMenu!.path)}
+									onclick={() =>
+										deleteImageFromDb(contextMenu!.path)}
 									class="menu-item menu-warn"
 								>
 									<svg
@@ -578,7 +611,10 @@
 								</button>
 								<button
 									type="button"
-									onclick={() => deleteImageFromSystem(contextMenu!.path)}
+									onclick={() =>
+										deleteImageFromSystem(
+											contextMenu!.path,
+										)}
 									class="menu-item menu-danger"
 								>
 									<svg
@@ -638,8 +674,10 @@
 		<div class="edit-modal">
 			<div class="edit-header">
 				<h3>Edit Collection</h3>
-				<button class="close-btn" type="button" onclick={cancelEditCollection}
-					>✕</button
+				<button
+					class="close-btn"
+					type="button"
+					onclick={cancelEditCollection}>✕</button
 				>
 			</div>
 			<div class="edit-body">
@@ -662,11 +700,15 @@
 					></textarea>
 				</div>
 				<div class="edit-actions">
-					<button class="btn btn-primary" type="button" onclick={cancelEditCollection}
-						>Cancel</button
+					<button
+						class="btn btn-primary"
+						type="button"
+						onclick={cancelEditCollection}>Cancel</button
 					>
-					<button class="btn btn-primary" type="button" onclick={saveEditCollection}
-						>Save</button
+					<button
+						class="btn btn-primary"
+						type="button"
+						onclick={saveEditCollection}>Save</button
 					>
 				</div>
 			</div>
@@ -708,8 +750,10 @@
 				>". Images will remain on disk and in the database.
 			</p>
 			<div class="confirm-actions">
-				<button class="btn btn-primary" type="button" onclick={cancelConfirm}
-					>Cancel</button
+				<button
+					class="btn btn-primary"
+					type="button"
+					onclick={cancelConfirm}>Cancel</button
 				>
 				<button
 					class="btn btn-primary danger"
@@ -755,8 +799,10 @@
 				Images will not be deleted from the database or system.
 			</p>
 			<div class="confirm-actions">
-				<button class="btn btn-primary" type="button" onclick={cancelConfirm}
-					>Cancel</button
+				<button
+					class="btn btn-primary"
+					type="button"
+					onclick={cancelConfirm}>Cancel</button
 				>
 				<button
 					class="btn btn-primary warn"
@@ -801,8 +847,10 @@
 				remain in the database and on your system.
 			</p>
 			<div class="confirm-actions">
-				<button class="btn btn-primary" type="button" onclick={cancelConfirm}
-					>Cancel</button
+				<button
+					class="btn btn-primary"
+					type="button"
+					onclick={cancelConfirm}>Cancel</button
 				>
 				<button
 					class="btn btn-primary warn"
@@ -847,8 +895,10 @@
 				will remain on your system.
 			</p>
 			<div class="confirm-actions">
-				<button class="btn btn-primary" type="button" onclick={cancelConfirm}
-					>Cancel</button
+				<button
+					class="btn btn-primary"
+					type="button"
+					onclick={cancelConfirm}>Cancel</button
 				>
 				<button
 					class="btn btn-primary warn"
@@ -895,8 +945,10 @@
 				> This action cannot be undone.
 			</p>
 			<div class="confirm-actions">
-				<button class="btn btn-primary" type="button" onclick={cancelConfirm}
-					>Cancel</button
+				<button
+					class="btn btn-primary"
+					type="button"
+					onclick={cancelConfirm}>Cancel</button
 				>
 				<button
 					class="btn btn-primary danger"
