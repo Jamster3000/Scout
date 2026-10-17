@@ -1,16 +1,20 @@
 <script lang="ts">
-	import { convertFileSrc } from "@tauri-apps/api/core";
-	import { open, confirm } from "@tauri-apps/plugin-dialog";
-	import { onMount, onDestroy } from "svelte";
-	import { listen } from "@tauri-apps/api/event";
+	import { onMount } from "svelte";
+	import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 	import { getCurrentWindow } from "@tauri-apps/api/window";
+	import { open, confirm } from "@tauri-apps/plugin-dialog";
 	import {
 		isPermissionGranted,
 		requestPermission,
 		sendNotification,
 	} from "@tauri-apps/plugin-notification";
-	import { tick } from "svelte";
 	import * as api from "$lib/api/index";
+	import { clearThumbUrls } from "$lib/thumbs";
+	import type { AppSettings } from "$types/settings";
+	import type { Collection } from "$types/collection";
+	import type { Folder } from "$types/folder";
+	import type { Model } from "$types/model";
+	import type { Hit, ScoredHit } from "$types/search";
 	import Header from "$src/components/app/Header.svelte";
 	import Gallery from "$src/components/app/Gallery.svelte";
 	import ContextMenu from "$src/components/app/ContextMenu.svelte";
@@ -23,420 +27,178 @@
 	import ManageFoldersModal from "$src/components/app/ManageFoldersModal.svelte";
 	import CollectionsModal from "$src/components/app/CollectionsModal.svelte";
 
-	type Result = [string, number, number, string | null, string | null];
+	type Flash = "correct" | "incorrect" | "collection";
+	type PendingDelete = { type: "db" | "system"; paths: string[] };
+	type SelectedImage = {
+		path: string;
+		score: number;
+		rawPreview: number[] | null;
+	};
+	type MenuState = { x: number; y: number; path: string };
 
-	let query = "";
-	let results: Result[] = [];
-	let count = 0;
-	let status = "Ready";
-	let indexing = false;
-	let searching = false;
-	let selectedImage: Result | null = null;
-	let debounceTimer: ReturnType<typeof setTimeout> | null = null;
-	let appDragOver = false;
-	let showHamburger = false;
-	let selectedPaths = new Set();
-	let lastClickedIndex: number | null = null;
-	let feedbackFlash = new Map();
-	let pendingDeletePaths: Set<string> | null = null;
-	let deletingPaths = new Set();
-	let thumbnailSizeChanged = false;
-	let selectAllHandler: ((e: KeyboardEvent) => void) | null = null;
-	let isReindexing = false;
-
-	let duplicateGroups: string[][] = [];
-	let showDuplicatesModal = false;
-
-	// Index modal
-	let showIndexModal = false;
-	let showSettingsModal = false;
-	let indexMode = "folder";
-	let indexPath = "";
-	let indexRecursive = true;
-	let autoIndex = false;
-	let showStopIndexingConfirm = false;
-
-	// Lightbox zoom
-	let zoomLevel = 1;
-	let zoomX = 50;
-	let zoomY = 50;
-
-	// Context menu
-	let contextMenu: HTMLElement | null = null;
-	let showDeleteConfirm: boolean | null = null;
-	let pendingDeletePath: string | null = null;
-
-	// Progress
-	let indexDone = 0;
-	let indexTotal = 0;
-
-	let visibleResults: Result[] = [];
-	let renderHandle: ReturnType<typeof requestAnimationFrame> | null = null;
-	let previousPaths = new Set();
-
-	// Tracks how many results have had thumbnails fetched already
-	let thumbLoadedCount = 0;
 	const THUMB_PAGE_SIZE = 40;
-	let thumbLoading = false;
-
-	async function loadNextThumbnailPage() {
-		if (thumbLoading || thumbLoadedCount >= results.length) return;
-		thumbLoading = true;
-
-		const batch = results.slice(
-			thumbLoadedCount,
-			thumbLoadedCount + THUMB_PAGE_SIZE,
-		);
-		const paths = batch.map(([path]) => path);
-
-		try {
-			const fetched = api.getThumbnails(paths);
-			// Merge fetched thumbnails into results in-place
-			const thumbMap = new Map(
-				fetched.map(([p, thumb, raw]) => [p, { thumb, raw }]),
-			);
-			results = results.map(
-				([path, score, ratio, existingThumb, existingRaw]) => {
-					const hit = thumbMap.get(path);
-					if (hit) return [path, score, ratio, hit.thumb, hit.raw];
-					return [path, score, ratio, existingThumb, existingRaw];
-				},
-			);
-			visibleResults = results.slice(
-				0,
-				thumbLoadedCount + THUMB_PAGE_SIZE,
-			);
-			thumbLoadedCount += batch.length;
-		} catch (e) {
-			console.error("Failed to load thumbnails:", e);
-		}
-		thumbLoading = false;
-	}
-
-	function handleGalleryScroll(e) {
-		const el = e.target;
-		const nearBottom =
-			el.scrollHeight - el.scrollTop - el.clientHeight < 400;
-		if (nearBottom) loadNextThumbnailPage();
-	}
-
-	//manage folders
-	let showManageFolders = false;
-	let managedFolders: { totalFolders: number; totalImages: number } | null = null;
-	let foldersLoading = false;
-
-	//collections
-	let showCollectionsModal = false;
-	let collections: Collection[] = [];
-	let imageCollectionsMap = new Map();
-	let collectionFlash = new Map();
-
-	function handleSelectAll(e) {
-		if ((e.ctrlKey || e.metakey) && e.key === "a") {
-			e.preventDefault();
-			console.log(selectedImage);
-			if (visibleResults.length > 0) {
-				selectedPaths = new Set(visibleResults.map(([path]) => path));
-			}
-		}
-	}
-
-	async function loadImageCollections(paths: string[]) {
-		try {
-			for (const path of paths) {
-				const imageCollections_ = await api.getImageCollections(path);
-				imageCollectionsMap.set(
-					path,
-					new Set(imageCollections_.map((c) => c.id)),
-				);
-			}
-			imageCollectionsMap = imageCollectionsMap;
-		} catch (e) {
-			console.error("Failed to load image collections:", e);
-		}
-	}
-
-	//estimations
-	let indexEstimatedMs: number | null = null;
-	let indexStartTime: number | null = null;
-	let indexElapsedMs = 0;
-	let updateInterval: ReturnType<typeof setInterval> | null = null;
-
-	//settings
-	let settings = {
+	const DEFAULT_SETTINGS: AppSettings = {
+		model_family: "CLIP ViT-B-16",
+		image_model: "",
+		text_model: "",
 		thumbnail_size: "224",
-		excluded_file_types: "",
 		image_layout: "grid",
+		excluded_file_types: "",
 		notify_on_complete: "1",
 		prompt_delete_db: "1",
 		prompt_delete_system: "1",
-		auto_deduplicate: "0",
 		deduplicate_mode: "db",
+		auto_deduplicate: "0",
 	};
 
-	let thumbCache = new Map();
+	// Search and results
+	let query = $state("");
+	let results = $state.raw<Hit[]>([]);
+	let visibleResults = $state.raw<Hit[]>([]);
+	let searching = $state(false);
+	let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+	let thumbLoadedCount = 0;
+	let thumbLoading = false;
 
-	$: if (settings.image_layout) {
-		if (settings.image_layout === "masonry") {
-			tick().then(() => applyMasonry());
-		} else {
-			resetGrid();
+	// App status
+	let status = $state("Ready");
+	let count = $state(0);
+	let indexing = $state(false);
+	let indexDone = $state(0);
+	let indexTotal = $state(0);
+	let indexEstimatedMs = $state<number | null>(null);
+	let isReindexing = false;
+	let appDragOver = $state(false);
+	let showHamburger = $state(false);
+	let settings = $state<AppSettings>({ ...DEFAULT_SETTINGS });
+
+	// Selection, feedback and deletion
+	let selectedPaths = $state<Set<string>>(new Set());
+	let deletingPaths = $state<Set<string>>(new Set());
+	let feedbackFlash = $state<Map<string, Flash>>(new Map());
+	let contextMenu = $state<MenuState | null>(null);
+	let selectedImage = $state<SelectedImage | null>(null);
+	let pendingDelete = $state<PendingDelete | null>(null);
+	let lastClickedIndex: number | null = null;
+
+	// Index modal
+	let showIndexModal = $state(false);
+	let indexMode = $state<"folder" | "file">("folder");
+	let indexPath = $state("");
+	let indexRecursive = $state(true);
+	let autoIndex = $state(false);
+
+	// Other modals
+	let showSettingsModal = $state(false);
+	let showDuplicatesModal = $state(false);
+	let duplicateGroups = $state<string[][]>([]);
+	let showManageFolders = $state(false);
+	let managedFolders = $state<Folder[]>([]);
+	let foldersLoading = $state(false);
+	let showCollectionsModal = $state(false);
+	let collections = $state<Collection[]>([]);
+	let imageCollectionsMap = $state<Map<string, Set<number>>>(new Map());
+
+	const plural = (n: number) => (n === 1 ? "" : "s");
+	const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+	function targetPaths(): string[] {
+		if (selectedPaths.size > 0) return [...selectedPaths];
+		return contextMenu ? [contextMenu.path] : [];
+	}
+
+	function clearSelection() {
+		selectedPaths = new Set();
+		lastClickedIndex = null;
+	}
+
+	function fromMenu(action: () => void) {
+		showHamburger = false;
+		action();
+	}
+
+	function openIndexModal() {
+		indexPath = "";
+		showIndexModal = true;
+	}
+
+	function openCollections() {
+		contextMenu = null;
+		loadCollections();
+		showCollectionsModal = true;
+	}
+
+	function openManageFolders() {
+		showManageFolders = true;
+		loadFolders();
+	}
+
+	function notifyEnabled() {
+		return settings.notify_on_complete === "1";
+	}
+
+	async function notify(title: string, body: string) {
+		let granted = await isPermissionGranted();
+		if (!granted) granted = (await requestPermission()) === "granted";
+		if (granted) sendNotification({ title, body });
+	}
+
+	function flashFeedback(path: string, type: Flash, ms: number) {
+		feedbackFlash = new Map(feedbackFlash).set(path, type);
+		setTimeout(() => {
+			const next = new Map(feedbackFlash);
+			next.delete(path);
+			feedbackFlash = next;
+		}, ms);
+	}
+
+	function dropFromResults(paths: string[]) {
+		results = results.filter(([p]) => !paths.includes(p));
+		visibleResults = visibleResults.filter(([p]) => !paths.includes(p));
+	}
+
+	// Settings
+
+	async function loadSettings() {
+		try {
+			settings = await api.getSettings();
+		} catch (e) {
+			console.error("Failed to load settings:", e);
 		}
 	}
 
-	async function handleModelChange(selectedModel) {
+	async function saveSetting(key: keyof AppSettings, value: string) {
 		try {
-			await saveSetting("model_family", selectedModel.id);
-			await saveSetting("image_model", selectedModel.image_model);
-			await saveSetting("text_model", selectedModel.text_model);
+			await api.setSettings(key, value);
+			settings = { ...settings, [key]: value };
+		} catch (e) {
+			console.error("Failed to save setting:", e);
+		}
+	}
+
+	async function handleModelChange(model: Model) {
+		try {
+			await saveSetting("model_family", model.id);
+			await saveSetting("image_model", model.image_model);
+			await saveSetting("text_model", model.text_model);
+			await api.reloadModel();
 
 			results = [];
 			visibleResults = [];
-			previousPaths = new Set();
 			selectedPaths = new Set();
 			query = "";
+			clearThumbUrls();
 
-			try {
-				for (const url of thumbCache.values()) URL.revokeObjectURL(url);
-			} catch (e) {}
-			thumbCache = new Map();
-
-			status = `Model changed to ${selectedModel.name}`;
-
-			if (shouldNotify()) {
-				await notify("Scout", {
-					body: `Model changed to ${selectedModel.name}`,
-				});
-			}
+			status = `Model changed to ${model.name}`;
+			if (notifyEnabled())
+				await notify("Scout", `Model changed to ${model.name}`);
 		} catch (e) {
 			console.error("Failed to change model:", e);
 			status = "Failed to change model";
 		}
 	}
 
-	function formatTime(ms) {
-		if (ms === null) return "Calculating...";
-		if (ms < 1000) return `${Math.round(ms / 100) * 100}ms`;
-		if (ms < 60000) return `${Math.round(ms / 1000)}s`;
-		const minutes = Math.round(ms / 60000);
-		return `${minutes}m`;
-	}
-
-	async function loadFolderStats() {
-		foldersLoading = true;
-		try {
-			managedFolders = await api.getFolderStats();
-		} catch (e) {
-			console.error("Failed to load folder stats:", e);
-		}
-		foldersLoading = false;
-	}
-
-	async function openManageFolders() {
-		showManageFolders = true;
-		await loadFolderStats();
-	}
-
-	async function toggleFolderAutoIndex(path, enabled) {
-		try {
-			await api.setFolderAutoIndex(path, enabled);
-			managedFolders = managedFolders.map((f) =>
-				f.path === path ? { ...f, auto_index: enabled } : f,
-			);
-		} catch (e) {
-			console.error(e);
-		}
-	}
-
-	async function deleteFolderFromSystemAction(path) {
-		try {
-			const removed = await api.deleteFolderFromSystem(path);
-			managedFolders = managedFolders.filter((f) => f.path !== path);
-
-			await getCount();
-			await refreshResults();
-
-			status = `Deleted ${removed} file${removed !== 1 ? "s" : ""} from disk`;
-		} catch (e) {
-			console.error(e);
-		}
-	}
-
-	async function unindexFolder(path) {
-		try {
-			const removed = await api.unindexFolder(path);
-			managedFolders = managedFolders.filter((f) => f.path !== path);
-
-			await getCount();
-			await refreshResults();
-
-			status = `Removed ${removed} image${removed !== 1 ? "s" : ""} from index`;
-		} catch (e) {
-			console.error(e);
-			status = "Failed to unindex folder";
-		}
-	}
-
-	async function loadCollections() {
-		try {
-			collections = await api.getCollections();
-			// Pre-load collections for all visible images
-			for (const [path] of visibleResults) {
-				if (!imageCollectionsMap.has(path)) {
-					const imageCollections = await api.getImageCollections(path);
-					imageCollectionsMap.set(
-						path,
-						new Set(imageCollections.map((c) => c.id)),
-					);
-				}
-			}
-		} catch (e) {
-			console.error("Failed to load collections:", e);
-		}
-	}
-
-	async function addToCollection(collectionId) {
-		if (!contextMenu?.path && selectedPaths.size === 0) return;
-
-		try {
-			const paths =
-				selectedPaths.size > 0
-					? [...selectedPaths]
-					: [contextMenu.path];
-			for (const path of paths) {
-				await api.addToCollection(collectionId, path);
-
-				const collections_set =
-					imageCollectionsMap.get(path) || new Set();
-				collections_set.add(collectionId);
-				imageCollectionsMap.set(path, collections_set);
-				imageCollectionsMap = imageCollectionsMap;
-
-				// Add flash feedback for this image
-				const newMap = new Map(collectionFlash);
-				newMap.set(path, "collection");
-				collectionFlash = newMap;
-				setTimeout(() => {
-					const m = new Map(collectionFlash);
-					m.delete(path);
-					collectionFlash = m;
-				}, 1000);
-			}
-			status = `Added ${paths.length} image${paths.length !== 1 ? "s" : ""} to collection`;
-		} catch (e) {
-			console.error("Failed to add to collection:", e);
-			status = "Failed to add to collection";
-		}
-		contextMenu = null;
-	}
-
-	async function removeFromCollection(collectionId) {
-		if (!contextMenu?.path) return;
-
-		try {
-			api.removeFromCollection(collectionId, contextMenu.path);
-
-			const collections_set =
-				imageCollectionsMap.get(contextMenu.path) || new Set();
-			collections_set.delete(collectionId);
-			imageCollectionsMap.set(contextMenu.path, collections_set);
-			imageCollectionsMap = imageCollectionsMap;
-			status = "Removed from collection";
-		} catch (e) {
-			console.error("Failed to remove from collection:", e);
-			status = "Failed to remove from collection";
-		}
-		contextMenu = null;
-	}
-
-	function renderProgressively(allResults) {
-		if (renderHandle) cancelAnimationFrame(renderHandle);
-
-		const BATCH = 30;
-		let index = 0;
-
-		if (settings.image_layout === "masonry") {
-			tick().then(() => applyMasonry());
-		}
-
-		function nextBatch() {
-			visibleResults = allResults.slice(0, index + BATCH);
-			index += BATCH;
-
-			if (index < allResults.length) {
-				renderHandle = requestAnimationFrame(nextBatch);
-			} else {
-				renderHandle = null;
-			}
-		}
-
-		nextBatch();
-	}
-
-	function getThumbUrl(path, bytes) {
-		if (thumbCache.has(path)) return thumbCache.get(path);
-		if (!bytes || bytes.length === 0) return null;
-		const url = URL.createObjectURL(
-			new Blob([new Uint8Array(bytes)], { type: "image/jpeg" }),
-		);
-		thumbCache.set(path, url);
-		return url;
-	}
-
-	function clearThumbCache() {
-		for (const url of thumbCache.values()) URL.revokeObjectURL(url);
-		thumbCache = new Map();
-	}
-
-	async function runDuplicateFind() {
-		showSettingsModal = false;
-		status = "Finding duplicates...";
-		indexing = true;
-		try {
-			duplicateGroups = await api.getDuplicates();
-			if (duplicateGroups.length === 0) {
-				status = "No duplicates found";
-			} else {
-				showDuplicatesModal = true;
-				status = `Found ${duplicateGroups.length} duplicate groups`;
-			}
-		} catch (e) {
-			status = "Failed to find duplicates";
-			console.error(e);
-		}
-		indexing = false;
-	}
-
-	async function runRemoveDuplicates() {
-		const mode: string = settings.deduplicate_mode;
-		try {
-			const count = await api.removeDuplicates(mode);
-			showDuplicatesModal = false;
-			await getCount();
-			status = `Removed ${count} duplicate${count !== 1 ? "s" : ""}`;
-		} catch (e) {
-			console.error(e);
-		}
-	}
-
-	function resetGrid() {
-		const grid = document.querySelector<HTMLElement>(".grid");
-		if (!grid) return;
-		grid.style.position = "";
-		grid.style.height = "";
-		const cards = [...grid.querySelectorAll<HTMLElement>(".card")];
-		cards.forEach((card) => {
-			card.style.position = "";
-			card.style.width = "";
-			card.style.left = "";
-			card.style.top = "";
-			card.style.height = "";
-			card.style.aspectRatio = "";
-		});
-	}
-
 	async function regenThumbnails() {
-		thumbnailSizeChanged = false;
 		showSettingsModal = false;
 		status = "Regenerating thumbnails...";
 		indexing = true;
@@ -444,16 +206,17 @@
 		results = [];
 		visibleResults = [];
 		query = "";
-		clearThumbCache();
+		clearThumbUrls();
 
 		try {
-			api.regenerateThumbnails(parseInt(settings.thumbnail_size));
+			await api.regenerateThumbnails(Number(settings.thumbnail_size));
 			status = "Thumbnails regenerated";
 		} catch (e) {
 			status = "Failed";
 			console.error(e);
+		} finally {
+			indexing = false;
 		}
-		indexing = false;
 	}
 
 	async function clearDatabase() {
@@ -466,8 +229,9 @@
 		try {
 			await api.clearDatabase();
 			results = [];
+			visibleResults = [];
 			query = "";
-			clearThumbCache();
+			clearThumbUrls();
 			await getCount();
 			status = "Database cleared";
 		} catch (e) {
@@ -476,47 +240,50 @@
 		}
 	}
 
-	async function applyMasonry() {
-		if (settings.image_layout !== "masonry") return;
-		await tick();
-		const grid = document.querySelector<HTMLElement>(".grid");
-		if (!grid) return;
-		const cards = [...grid.querySelectorAll<HTMLElement>(".card")];
-		if (!cards.length) return;
+	async function runDuplicateFind() {
+		showSettingsModal = false;
+		status = "Finding duplicates...";
+		indexing = true;
+		try {
+			duplicateGroups = await api.findDuplicates();
+			if (duplicateGroups.length === 0) {
+				status = "No duplicates found";
+			} else {
+				showDuplicatesModal = true;
+				status = `Found ${duplicateGroups.length} duplicate groups`;
+			}
+		} catch (e) {
+			status = "Failed to find duplicates";
+			console.error(e);
+		} finally {
+			indexing = false;
+		}
+	}
 
-		const gap = 12;
-		const cols = Math.max(2, Math.floor(grid.offsetWidth / 212));
-		const colWidth = (grid.offsetWidth - (cols - 1) * gap) / cols;
-		const colHeights = new Array(cols).fill(0);
+	async function runRemoveDuplicates() {
+		try {
+			const removed = await api.removeDuplicates(
+				settings.deduplicate_mode,
+			);
+			showDuplicatesModal = false;
+			await getCount();
+			status = `Removed ${removed} duplicate${plural(removed)}`;
+		} catch (e) {
+			console.error(e);
+		}
+	}
 
-		grid.style.position = "relative";
+	// Search
 
-		cards.forEach((card, idx) => {
-			const ratio = results[idx]?.[2] || 1;
-			const col = colHeights.indexOf(Math.min(...colHeights));
-			const x = col * (colWidth + gap);
-			const y = colHeights[col];
-			const cardHeight = colWidth / ratio;
-
-			card.style.position = "absolute";
-			card.style.width = `${colWidth}px`;
-			card.style.height = `${cardHeight}px`;
-			card.style.left = `${x}px`;
-			card.style.top = `${y}px`;
-			card.style.aspectRatio = "unset";
-
-			colHeights[col] += cardHeight + gap;
-		});
-
-		grid.style.height = `${Math.max(...colHeights)}px`;
+	function scheduleSearch() {
+		clearTimeout(debounceTimer);
+		debounceTimer = setTimeout(search, 400);
 	}
 
 	async function search() {
 		if (!query.trim()) {
-			visibleResults = [];
 			results = [];
-			previousPaths = new Set();
-			thumbLoadedCount = 0;
+			visibleResults = [];
 			status = "Ready";
 			return;
 		}
@@ -524,30 +291,8 @@
 		searching = true;
 		status = "Searching...";
 		try {
-			clearThumbCache();
-			previousPaths = new Set(visibleResults.map(([p]) => p));
-			// search now returns [path, score, ratio] � no thumbnails yet
 			const ranked = await api.search(query);
-			console.log(
-				"[search] ranked count:",
-				ranked?.length,
-				"sample:",
-				ranked?.[0],
-			);
-			// Initialise results with empty thumb/raw slots so Gallery can render placeholders
-			results = ranked.map(([path, score, ratio]) => [
-				path,
-				score,
-				ratio,
-				null,
-				null,
-			]);
-			thumbLoadedCount = 0;
-			status = `${results.length} results`;
-			// Show first page of cards immediately (no thumbnails yet � convertFileSrc fallback kicks in)
-			visibleResults = results.slice(0, THUMB_PAGE_SIZE);
-			// Fetch first page of thumbnails right away
-			await loadNextThumbnailPage();
+			await showResults(ranked, `${ranked.length} results`);
 			await loadCollections();
 		} catch (e) {
 			status = "Search failed";
@@ -556,220 +301,19 @@
 		searching = false;
 	}
 
-	async function loadSettings() {
-		try {
-			settings = await api.getSettings();
-		} catch (e) {
-			console.error("Failed to load settings:", e);
-		}
-	}
-
-	async function saveSetting(key, value) {
-		try {
-			await api.setSettings(key, value);
-			settings = { ...settings, [key]: String(value) };
-		} catch (e) {
-			console.error("Failed to save setting:", e);
-		}
-	}
-
-	async function findSimilar(path) {
+	async function findSimilar(path: string) {
 		contextMenu = null;
 		searching = true;
 		status = "Finding similar...";
-
 		try {
-			clearThumbCache();
-			previousPaths = new Set(visibleResults.map(([p]) => p));
 			const ranked = await api.findSimilar(path);
-			results = ranked.map(([p, score, ratio]) => [
-				p,
-				score,
-				ratio,
-				null,
-				null,
-			]);
-			thumbLoadedCount = 0;
-			status = `${results.length} similar images`;
-			visibleResults = results.slice(0, THUMB_PAGE_SIZE);
-			await loadNextThumbnailPage();
+			await showResults(ranked, `${ranked.length} similar images`);
 			query = "";
 		} catch (e) {
 			status = "Failed";
 			console.error(e);
 		}
 		searching = false;
-	}
-
-	function onQueryInput() {
-		clearTimeout(debounceTimer);
-		debounceTimer = setTimeout(search, 400);
-	}
-
-	function toDataUrl(bytes) {
-		if (!bytes || bytes.length === 0) return "";
-		const b64 = btoa(String.fromCharCode(...new Uint8Array(bytes)));
-		return `data:image/jpeg;base64,${b64}`;
-	}
-
-	function getCardIndex(path) {
-		return results.findIndex(([p]) => p === path);
-	}
-
-	function handleCardClick(e, path, index, rawPreview) {
-		if (e.ctrlKey || e.metaKey) {
-			const newSet = new Set(selectedPaths);
-			if (newSet.has(path)) newSet.delete(path);
-			else newSet.add(path);
-			selectedPaths = newSet;
-			lastClickedIndex = index;
-		} else if (e.shiftKey && lastClickedIndex !== null) {
-			const start = Math.min(lastClickedIndex, index);
-			const end = Math.max(lastClickedIndex, index);
-			const total = end - start;
-			const totalDuration = Math.min(600, Math.max(200, total * 40));
-			const delayPerCard = total > 0 ? totalDuration / total : 0;
-			for (let i = start; i <= end; i++) {
-				setTimeout(
-					() => {
-						selectedPaths = new Set([
-							...selectedPaths,
-							results[i][0],
-						]);
-					},
-					(i - start) * delayPerCard,
-				);
-			}
-		} else {
-			selectedPaths = new Set([path]);
-			lastClickedIndex = index;
-			openLightbox(path, results[index][1], rawPreview);
-		}
-	}
-
-	function onCardRightClick(e, path, score, index) {
-		e.preventDefault();
-		e.stopPropagation();
-		if (!selectedPaths.has(path)) {
-			selectedPaths = new Set([path]);
-			lastClickedIndex = index;
-		}
-		const menuW = 210;
-		const menuH = selectedPaths.size > 1 ? 180 : 320;
-		const x =
-			e.clientX + menuW > window.innerWidth
-				? e.clientX - menuW
-				: e.clientX;
-		const y =
-			e.clientY + menuH > window.innerHeight
-				? e.clientY - menuH
-				: e.clientY;
-		contextMenu = { x, y, path, score };
-	}
-
-	function flashFeedback(path, type) {
-		const newMap = new Map(feedbackFlash);
-		newMap.set(path, type);
-		feedbackFlash = newMap;
-		setTimeout(() => {
-			const m = new Map(feedbackFlash);
-			m.delete(path);
-			feedbackFlash = m;
-		}, 2500);
-	}
-
-	async function markFeedback(signal: number) {
-		const paths =
-			selectedPaths.size > 0 ? [...selectedPaths] : [contextMenu.path];
-		contextMenu = null;
-		try {
-			for (const path of paths) {
-				await api.markFeedback(path, signal);
-				flashFeedback(path, signal === 1 ? "correct" : "incorrect");
-			}
-			if (signal === -1) {
-				deletingPaths = new Set(paths);
-				await new Promise((r) => setTimeout(r, 500));
-
-				results = results.filter(([p]) => !paths.includes(p));
-				visibleResults = visibleResults.filter(
-					([p]) => !paths.includes(p),
-				);
-
-				previousPaths = new Set(
-					[...previousPaths].filter((p) => !paths.includes(p)),
-				);
-
-				selectedPaths = new Set();
-				deletingPaths = new Set();
-				status = `${results.length} results`;
-			}
-		} catch (e) {
-			console.error(e);
-		}
-	}
-
-	function deleteSelected(type) {
-		const paths =
-			selectedPaths.size > 0
-				? [...selectedPaths]
-				: [contextMenu?.path].filter(Boolean);
-		pendingDeletePaths = paths;
-		pendingDeletePath = paths[0];
-		contextMenu = null;
-
-		const shouldPrompt =
-			type === "system"
-				? settings.prompt_delete_system === "1"
-				: settings.prompt_delete_db === "1";
-
-		if (shouldPrompt) {
-			showDeleteConfirm = type;
-		} else {
-			if (type === "system") deleteFromSystem();
-			else deleteFromDb();
-		}
-	}
-
-	async function pickPath() {
-		try {
-			const selected = await open({
-				directory: indexMode === "folder",
-				multiple: false,
-				title:
-					indexMode === "folder" ? "Select Folder" : "Select Image",
-			});
-			if (selected) indexPath = selected;
-		} catch (e) {
-			console.error("Dialog failed:", e);
-		}
-	}
-
-	async function startIndexing() {
-		if (!indexPath || !indexPath.trim()) return;
-		indexing = true;
-		indexDone = 0;
-		indexTotal = 0;
-		showIndexModal = false;
-		status = "Indexing...";
-
-		try {
-			// Save folder to watched list with auto_index preference
-			if (indexMode === "folder") {
-				await api.saveFolder(indexPath, autoIndex);
-			}
-
-			await api.indexDirectory(indexPath, settings.notify_on_complete === "1");
-
-			await getCount();
-			status = "Indexing complete";
-		} catch (e) {
-			status = "Indexing failed";
-			console.error(e);
-		}
-
-		indexing = false;
-		indexPath = "";
 	}
 
 	async function refreshResults() {
@@ -781,287 +325,478 @@
 		}
 	}
 
-	function shouldNotify() {
-		return settings.notify_on_complete === "1";
+	async function showResults(ranked: ScoredHit[], message: string) {
+		clearThumbUrls();
+		results = ranked.map(
+			([path, score, ratio]): Hit => [path, score, ratio, null, null],
+		);
+		thumbLoadedCount = 0;
+		visibleResults = results.slice(0, THUMB_PAGE_SIZE);
+		status = message;
+		await loadNextThumbnailPage();
 	}
 
-	async function getCount() {
+	async function loadNextThumbnailPage() {
+		if (thumbLoading || thumbLoadedCount >= results.length) return;
+		thumbLoading = true;
+
+		const paths = results
+			.slice(thumbLoadedCount, thumbLoadedCount + THUMB_PAGE_SIZE)
+			.map(([p]) => p);
+
 		try {
-			count = await api.getIndexedCount();
-		} catch (e) {}
+			const fetched = await api.getThumbnails(paths);
+
+			const byPath = new Map<
+				string,
+				{ thumb: number[] | null; raw: number[] | null }
+			>();
+			for (const [p, thumb, raw] of fetched) {
+				byPath.set(p, { thumb, raw });
+			}
+
+			results = results.map((hit): Hit => {
+				const got = byPath.get(hit[0]);
+				return got ? [hit[0], hit[1], hit[2], got.thumb, got.raw] : hit;
+			});
+			thumbLoadedCount += paths.length;
+			visibleResults = results.slice(0, thumbLoadedCount);
+		} catch (e) {
+			console.error("Failed to load thumbnails:", e);
+		}
+		thumbLoading = false;
+	}
+
+	function handleGalleryScroll(e: Event) {
+		const el = e.currentTarget as HTMLElement;
+		const nearBottom =
+			el.scrollHeight - el.scrollTop - el.clientHeight < 400;
+		if (nearBottom) loadNextThumbnailPage();
+	}
+
+	// Card selection
+
+	function handleCardClick(
+		e: MouseEvent,
+		path: string,
+		index: number,
+		rawPreview: number[] | null,
+	) {
+		if (e.ctrlKey || e.metaKey) {
+			const next = new Set(selectedPaths);
+			if (next.has(path)) next.delete(path);
+			else next.add(path);
+			selectedPaths = next;
+			lastClickedIndex = index;
+		} else if (e.shiftKey && lastClickedIndex !== null) {
+			selectRange(lastClickedIndex, index);
+		} else {
+			selectedPaths = new Set([path]);
+			lastClickedIndex = index;
+			selectedImage = { path, score: results[index][1], rawPreview };
+		}
+	}
+
+	function selectRange(from: number, to: number) {
+		const start = Math.min(from, to);
+		const end = Math.max(from, to);
+		const total = end - start;
+		const duration = Math.min(600, Math.max(200, total * 40));
+		const delayPerCard = total > 0 ? duration / total : 0;
+
+		for (let i = start; i <= end; i++) {
+			setTimeout(
+				() => {
+					selectedPaths = new Set([...selectedPaths, results[i][0]]);
+				},
+				(i - start) * delayPerCard,
+			);
+		}
+	}
+
+	function openCardMenu(e: MouseEvent, path: string, index: number) {
+		e.preventDefault();
+		e.stopPropagation();
+		if (!selectedPaths.has(path)) {
+			selectedPaths = new Set([path]);
+			lastClickedIndex = index;
+		}
+		const menuW = 210;
+		const menuH = selectedPaths.size > 1 ? 180 : 320;
+		contextMenu = {
+			x:
+				e.clientX + menuW > window.innerWidth
+					? e.clientX - menuW
+					: e.clientX,
+			y:
+				e.clientY + menuH > window.innerHeight
+					? e.clientY - menuH
+					: e.clientY,
+			path,
+		};
 	}
 
 	// Context menu actions
-	async function openImage(path) {
+
+	async function openImage(path: string) {
+		contextMenu = null;
 		try {
 			await api.openPath(path);
 		} catch (e) {
 			console.error(e);
 		}
-		contextMenu = null;
 	}
 
-	async function showInFolder(path) {
+	async function showInFolder(path: string) {
+		contextMenu = null;
 		try {
 			await api.showInFolder(path);
 		} catch (e) {
 			console.error(e);
 		}
-		contextMenu = null;
 	}
 
-	function confirmDelete(type) {
-		pendingDeletePath = contextMenu.path;
-		showDeleteConfirm = type;
+	async function copyPath(path: string) {
 		contextMenu = null;
+		await navigator.clipboard.writeText(path);
 	}
 
-	async function deleteFromDb() {
-		const paths = pendingDeletePaths || [pendingDeletePath];
-		showDeleteConfirm = null;
-		pendingDeletePath = null;
-		pendingDeletePaths = null;
-
-		deletingPaths = new Set(paths);
-		await new Promise((r) => setTimeout(r, 500));
+	async function markFeedback(signal: 1 | -1) {
+		const paths = targetPaths();
+		contextMenu = null;
 		try {
-			for (const p of paths) {
-				await api.deleteFromDb(p);
+			for (const path of paths) {
+				await api.markFeedback(path, signal);
+				flashFeedback(
+					path,
+					signal === 1 ? "correct" : "incorrect",
+					2500,
+				);
 			}
-			results = results.filter(([p]) => !paths.includes(p));
-			visibleResults = visibleResults.filter(([p]) => !paths.includes(p));
-			selectedPaths = new Set();
-			deletingPaths = new Set();
-			await getCount();
-			status = "Removed from index";
+			if (signal === -1) {
+				deletingPaths = new Set(paths);
+				await delay(500);
+				dropFromResults(paths);
+				clearSelection();
+				deletingPaths = new Set();
+				status = `${results.length} results`;
+			}
 		} catch (e) {
 			console.error(e);
 		}
 	}
 
-	async function deleteFromSystem() {
-		const paths = pendingDeletePaths || [pendingDeletePath];
-		showDeleteConfirm = null;
-		pendingDeletePath = null;
-		pendingDeletePaths = null;
+	function deleteSelected(type: "db" | "system") {
+		const paths = targetPaths();
+		contextMenu = null;
+		if (paths.length === 0) return;
 
+		const shouldPrompt =
+			type === "system"
+				? settings.prompt_delete_system === "1"
+				: settings.prompt_delete_db === "1";
+
+		if (shouldPrompt) pendingDelete = { type, paths };
+		else removePaths(type, paths);
+	}
+
+	function confirmDelete() {
+		if (!pendingDelete) return;
+		const { type, paths } = pendingDelete;
+		pendingDelete = null;
+		removePaths(type, paths);
+	}
+
+	function cancelDelete() {
+		pendingDelete = null;
+	}
+
+	async function removePaths(type: "db" | "system", paths: string[]) {
 		deletingPaths = new Set(paths);
-		await new Promise((r) => setTimeout(r, 500));
+		await delay(500);
 		try {
-			for (const p of paths) {
-				await api.deleteFromSystem(p);
+			for (const path of paths) {
+				if (type === "db") await api.deleteFromDb(path);
+				else await api.deleteFromSystem(path);
 			}
-			results = results.filter(([p]) => !paths.includes(p));
-			visibleResults = visibleResults.filter(([p]) => !paths.includes(p));
-			selectedPaths = new Set();
-			deletingPaths = new Set();
+			dropFromResults(paths);
+			clearSelection();
 			await getCount();
-			status = "File deleted";
+			status = type === "db" ? "Removed from index" : "File deleted";
+		} catch (e) {
+			console.error(e);
+		}
+		deletingPaths = new Set();
+	}
+
+	// Collections
+
+	async function loadCollections() {
+		try {
+			collections = await api.getCollections();
+			const missing = visibleResults
+				.map(([p]) => p)
+				.filter((p) => !imageCollectionsMap.has(p));
+			await loadImageCollections(missing);
+		} catch (e) {
+			console.error("Failed to load collections:", e);
+		}
+	}
+
+	async function loadImageCollections(paths: string[]) {
+		const next = new Map(imageCollectionsMap);
+		for (const path of paths) {
+			try {
+				const cols = await api.getImageCollections(path);
+				next.set(path, new Set(cols.map((c) => c.id)));
+			} catch (e) {
+				console.error(`Failed to load collections for ${path}:`, e);
+			}
+		}
+		imageCollectionsMap = next;
+	}
+
+	function setImageCollection(
+		path: string,
+		collectionId: number,
+		present: boolean,
+	) {
+		const set = new Set(imageCollectionsMap.get(path));
+		if (present) set.add(collectionId);
+		else set.delete(collectionId);
+		imageCollectionsMap = new Map(imageCollectionsMap).set(path, set);
+	}
+
+	async function addToCollection(collectionId: number) {
+		const paths = targetPaths();
+		contextMenu = null;
+		if (paths.length === 0) return;
+
+		try {
+			for (const path of paths) {
+				await api.addToCollection(collectionId, path);
+				setImageCollection(path, collectionId, true);
+				flashFeedback(path, "collection", 1000);
+			}
+			status = `Added ${paths.length} image${plural(paths.length)} to collection`;
+		} catch (e) {
+			console.error("Failed to add to collection:", e);
+			status = "Failed to add to collection";
+		}
+	}
+
+	async function removeFromCollection(collectionId: number) {
+		const path = contextMenu?.path;
+		contextMenu = null;
+		if (!path) return;
+
+		try {
+			await api.removeFromCollection(collectionId, path);
+			setImageCollection(path, collectionId, false);
+			status = "Removed from collection";
+		} catch (e) {
+			console.error("Failed to remove from collection:", e);
+			status = "Failed to remove from collection";
+		}
+	}
+
+	function addCurrentImageToCollection() {
+		if (!selectedImage) return;
+		const { path } = selectedImage;
+		selectedPaths = new Set([path]);
+		contextMenu = {
+			x: window.innerWidth / 2,
+			y: window.innerHeight / 2,
+			path,
+		};
+	}
+
+	// Folders
+
+	async function loadFolders() {
+		foldersLoading = true;
+		try {
+			managedFolders = await api.getWatchedFolders();
+		} catch (e) {
+			console.error("Failed to load folders:", e);
+		}
+		foldersLoading = false;
+	}
+
+	async function toggleFolderAutoIndex(path: string, enabled: boolean) {
+		try {
+			await api.setFolderAutoIndex(path, enabled);
+			managedFolders = managedFolders.map((f) =>
+				f.path === path ? { ...f, auto_index: enabled } : f,
+			);
 		} catch (e) {
 			console.error(e);
 		}
 	}
 
-	function closeContextMenu(e: MouseEvent) {
+	async function removeFolder(path: string, action: "unindex" | "delete") {
+		try {
+			const removed =
+				action === "delete"
+					? await api.deleteFolderFromSystem(path)
+					: await api.unindexFolder(path);
+			managedFolders = managedFolders.filter((f) => f.path !== path);
+			await getCount();
+			await refreshResults();
+			status =
+				action === "delete"
+					? `Deleted ${removed} file${plural(removed)} from disk`
+					: `Removed ${removed} image${plural(removed)} from index`;
+		} catch (e) {
+			console.error(e);
+			status = "Failed to remove folder";
+		}
+	}
+
+	// Indexing
+
+	async function pickPath() {
+		try {
+			const selected = await open({
+				directory: indexMode === "folder",
+				multiple: false,
+				title:
+					indexMode === "folder" ? "Select Folder" : "Select Image",
+			});
+			if (typeof selected === "string") indexPath = selected;
+		} catch (e) {
+			console.error("Dialog failed:", e);
+		}
+	}
+
+	async function startIndexing() {
+		if (!indexPath.trim()) return;
+		const path = indexPath;
+
+		showIndexModal = false;
+		indexing = true;
+		indexDone = 0;
+		indexTotal = 0;
+		status = "Indexing...";
+
+		try {
+			if (indexMode === "folder") await api.saveFolder(path, autoIndex);
+			await api.indexDirectory(path, notifyEnabled());
+			await getCount();
+			status = "Indexing complete";
+		} catch (e) {
+			status = "Indexing failed";
+			console.error(e);
+		} finally {
+			indexing = false;
+			indexPath = "";
+		}
+	}
+
+	async function getCount() {
+		try {
+			count = await api.getIndexedCount();
+		} catch (e) {
+			console.error("Failed to get count:", e);
+		}
+	}
+
+	// Window and keyboard
+
+	function addCurrentImageToCollectionFromKey() {}
+
+	function handleKeydown(e: KeyboardEvent) {
+		const inTextField =
+			e.target instanceof HTMLInputElement ||
+			e.target instanceof HTMLTextAreaElement;
+
+		if ((e.ctrlKey || e.metaKey) && e.key === "a" && !inTextField) {
+			e.preventDefault();
+			selectedPaths = new Set(visibleResults.map(([p]) => p));
+			return;
+		}
+
+		if (e.key !== "Escape") return;
+		if (pendingDelete) {
+			pendingDelete = null;
+			return;
+		}
+		selectedImage = null;
+		showIndexModal = false;
+		showSettingsModal = false;
+		contextMenu = null;
+	}
+
+	function handleWindowClick(e: MouseEvent) {
 		contextMenu = null;
 		showHamburger = false;
-		if (e && !e.target.closest(".card") && !e.target.closest(".ctx-menu")) {
-			selectedPaths = new Set();
-			lastClickedIndex = null;
-		}
+		if (!(e.target as Element).closest(".card")) clearSelection();
 	}
-
-	// Lightbox
-	function openLightbox(path, score, rawPreview = null) {
-		console.log(
-			"rawPreview bytes:",
-			rawPreview ? rawPreview.length : "NULL",
-		);
-		selectedImage = { path, score, rawPreview };
-		zoomLevel = 1;
-		zoomX = 50;
-		zoomY = 50;
-	}
-
-	function onLightboxWheel(e) {
-		e.preventDefault();
-		const delta = e.deltaY > 0 ? -0.2 : 0.2;
-		zoomLevel = Math.max(1, Math.min(5, zoomLevel + delta));
-	}
-
-	function onLightboxMouseMove(e) {
-		if (zoomLevel <= 1) return;
-		const rect = e.currentTarget.getBoundingClientRect();
-		zoomX = ((e.clientX - rect.left) / rect.width) * 100;
-		zoomY = ((e.clientY - rect.top) / rect.height) * 100;
-	}
-
-	function handleKeydown(e) {
-		if (e.key === "Escape") {
-			if (showDeleteConfirm) {
-				showDeleteConfirm = null;
-				pendingDeletePath = null;
-				return;
-			}
-			selectedImage = null;
-			showIndexModal = false;
-			showSettingsModal = false;
-			contextMenu = null;
-		}
-	}
-
-	async function copyPath(path) {
-		await navigator.clipboard.writeText(path);
-		contextMenu = null;
-	}
-
-	async function notify(title, options) {
-		let granted = await isPermissionGranted();
-		if (!granted) {
-			const permission = await requestPermission();
-			granted = permission === "granted";
-		}
-		if (granted) sendNotification({ title, ...options });
-	}
-
-	function onWindowMouseDown(e) {
-		if (e.target.closest(".ctx-menu")) return;
-		if (e.target.closest(".hamburger-menu")) return;
-		closeContextMenu(e);
-	}
-
-	onMount(async () => {
-		// Set up event listeners FIRST (non-blocking)
-		const unlisten = await listen("tauri://drag-drop", (event) => {
-			appDragOver = false;
-			const paths = event.payload.paths;
-			if (paths && paths.length > 0) {
-				indexPath = paths[0];
-				const p = paths[0];
-				const hasExtension =
-					p.includes(".") && !p.endsWith("\\") && !p.endsWith("/");
-				indexMode = hasExtension ? "file" : "folder";
-				showIndexModal = true;
-			}
-		});
-
-		selectAllHandler = (e) => handleSelectAll(e);
-		window.addEventListener("keydown", selectAllHandler);
-
-		await listen("tauri://drag-enter", () => {
-			appDragOver = true;
-		});
-		await listen("tauri://drag-leave", () => {
-			appDragOver = false;
-		});
-
-		await listen("reindex-started", (event) => {
-			indexing = true;
-			isReindexing = true;
-			indexProgress = {
-				done: 0,
-				total: event.payload,
-				estimated_remaining_ms: null,
-			};
-		});
-
-		await listen("index-complete", () => {
-			indexing = false;
-			isReindexing = false;
-		});
-
-		await listen("index-complete", async () => {
-			await getCount();
-			indexing = false;
-			status = "Indexing complete";
-			if (shouldNotify()) {
-				await notify("Scout", { body: "Indexing complete" });
-			}
-		});
-
-		await listen("duplicates-removed", async (event) => {
-			await getCount();
-			status = `Auto-removed ${event.payload} duplicate${event.payload !== 1 ? "s" : ""}`;
-		});
-
-		await listen("close-requested-while-indexing", async () => {
-			const confirmed = await confirm(
-				"Indexing is currently in progress. Are you sure you want to close?",
-				{ title: "Scout", kind: "warning" },
-			);
-			if (confirmed) {
-				await getCurrentWindow().close();
-			}
-		});
-
-		const unlistenProgress = await listen("index-progress", (event) => {
-			indexDone = event.payload.done;
-			indexTotal = event.payload.total;
-			indexEstimatedMs = event.payload.estimated_remaining_ms;
-			status = `${isReindexing ? "Re-indexing" : "Indexing"} ${indexDone} / ${indexTotal}`;
-
-			// Track elapsed time
-			if (!indexStartTime) {
-				indexStartTime = Date.now();
-				updateInterval = setInterval(() => {
-					indexElapsedMs = Date.now() - indexStartTime;
-				}, 100);
-			}
-		});
-
-		// Load data in background WITHOUT awaiting (non-blocking)
-		loadSettings().catch((e) =>
-			console.error("Failed to load settings:", e),
-		);
-		getCount().catch((e) => console.error("Failed to get count:", e));
-		loadCollections().catch((e) =>
-			console.error("Failed to load collections:", e),
-		);
-		loadCollections().catch((e) =>
-			console.error("Failed to load collections:", e),
-		);
-
-		return () => {
-			unlisten();
-			unlistenProgress();
-		};
-	});
 
 	onMount(() => {
-		// Listen to index progress
-		return listen("index-progress", (event) => {
-			const { done, total, estimated_remaining_ms } = event.payload;
-			indexDone = done;
-			indexTotal = total;
-			indexEstimatedMs = estimated_remaining_ms;
+		const unlisteners: Promise<UnlistenFn>[] = [
+			listen<{ paths: string[] }>("tauri://drag-drop", (event) => {
+				appDragOver = false;
+				const path = event.payload.paths[0];
+				if (!path) return;
+				const hasExtension = path.includes(".") && !/[\\/]$/.test(path);
+				indexPath = path;
+				indexMode = hasExtension ? "file" : "folder";
+				showIndexModal = true;
+			}),
+			listen("tauri://drag-enter", () => {
+				appDragOver = true;
+			}),
+			listen("tauri://drag-leave", () => {
+				appDragOver = false;
+			}),
+			listen<number>("reindex-started", (event) => {
+				indexing = true;
+				isReindexing = true;
+				indexDone = 0;
+				indexTotal = event.payload;
+			}),
+			listen("index-complete", async () => {
+				indexing = false;
+				isReindexing = false;
+				await getCount();
+				status = "Indexing complete";
+				if (notifyEnabled()) await notify("Scout", "Indexing complete");
+			}),
+			listen<number>("duplicates-removed", async (event) => {
+				await getCount();
+				status = `Auto-removed ${event.payload} duplicate${plural(event.payload)}`;
+			}),
+			listen("close-requested-while-indexing", async () => {
+				const confirmed = await confirm(
+					"Indexing is currently in progress. Are you sure you want to close?",
+					{ title: "Scout", kind: "warning" },
+				);
+				if (confirmed) await getCurrentWindow().close();
+			}),
+			listen<{
+				done: number;
+				total: number;
+				estimated_remaining_ms: number | null;
+			}>("index-progress", (event) => {
+				indexDone = event.payload.done;
+				indexTotal = event.payload.total;
+				indexEstimatedMs = event.payload.estimated_remaining_ms;
+				status = `${isReindexing ? "Re-indexing" : "Indexing"} ${indexDone} / ${indexTotal}`;
+			}),
+		];
 
-			// Track elapsed time
-			if (!indexStartTime) {
-				indexStartTime = Date.now();
-				updateInterval = setInterval(() => {
-					indexElapsedMs = Date.now() - indexStartTime;
-				}, 100);
-			}
-		});
-	});
-	function onIndexComplete() {
-		if (updateInterval) clearInterval(updateInterval);
-		indexStartTime = null;
-		indexElapsedMs = 0;
-	}
+		loadSettings();
+		getCount();
+		loadCollections();
 
-	onDestroy(() => {
-		if (selectAllHandler) {
-			window.removeEventListener("keydown", selectAllHandler);
-		}
+		return () => {
+			for (const unlisten of unlisteners) unlisten.then((fn) => fn());
+		};
 	});
 </script>
 
-<svelte:window
-	on:keydown={handleKeydown}
-	on:click={closeContextMenu}
-	on:mousedown={onWindowMouseDown}
-/>
+<svelte:window onkeydown={handleKeydown} onclick={handleWindowClick} />
 
 <div class="app">
 	{#if appDragOver}
@@ -1098,44 +833,25 @@
 		{searching}
 		{query}
 		{showHamburger}
-		onIndexClick={() => {
-			indexPath = "";
-			showIndexModal = true;
-		}}
+		onIndexClick={openIndexModal}
 		onSettingsClick={() => (showSettingsModal = true)}
 		onQueryInput={(e) => {
-			query = e.target.value;
-			onQueryInput();
+			query = (e.target as HTMLInputElement).value;
+			scheduleSearch();
 		}}
 		onHamburgerToggle={() => (showHamburger = !showHamburger)}
 		onManageFoldersClick={openManageFolders}
-		onCollectionsClick={() => {
-			loadCollections();
-			showCollectionsModal = true;
-		}}
+		onCollectionsClick={openCollections}
 	/>
 
 	{#if showHamburger}
 		<HamburgerMenu
 			{indexing}
-			onIndexClick={() => {
-				showHamburger = false;
-				indexPath = "";
-				showIndexModal = true;
-			}}
-			onSettingsClick={() => {
-				showHamburger = false;
-				showSettingsModal = true;
-			}}
-			onManageFoldersClick={() => {
-				showHamburger = false;
-				openManageFolders();
-			}}
-			onCollectionsClick={() => {
-				showHamburger = false;
-				loadCollections();
-				showCollectionsModal = true;
-			}}
+			onClose={() => (showHamburger = false)}
+			onIndexClick={() => fromMenu(openIndexModal)}
+			onSettingsClick={() => fromMenu(() => (showSettingsModal = true))}
+			onManageFoldersClick={() => fromMenu(openManageFolders)}
+			onCollectionsClick={() => fromMenu(openCollections)}
 		/>
 	{/if}
 
@@ -1143,22 +859,14 @@
 		results={visibleResults}
 		{count}
 		{selectedPaths}
-		feedbackFlash={new Map(
-			[...feedbackFlash.entries(), ...collectionFlash.entries()].map(
-				([k, v]) => [k, typeof v === "object" ? "correct" : v],
-			),
-		)}
+		{feedbackFlash}
 		{deletingPaths}
-		{previousPaths}
 		contextMenuPath={contextMenu?.path}
-		{settings}
-		{getThumbUrl}
+		layout={settings.image_layout === "masonry" ? "masonry" : "grid"}
 		onCardClick={handleCardClick}
-		{onCardRightClick}
-		onGridClick={() => {
-			selectedPaths = new Set();
-			lastClickedIndex = null;
-		}}
+		onCardRightClick={(e, path, _score, index) =>
+			openCardMenu(e, path, index)}
+		onGridClick={clearSelection}
 		onScroll={handleGalleryScroll}
 	/>
 
@@ -1177,11 +885,7 @@
 			onCopyPath={() => copyPath(menu.path)}
 			onAddToCollection={addToCollection}
 			onRemoveFromCollection={removeFromCollection}
-			onOpenCollectionsModal={() => {
-				loadCollections();
-				showCollectionsModal = true;
-				contextMenu = null;
-			}}
+			onOpenCollectionsModal={openCollections}
 			onMarkCorrect={() => markFeedback(1)}
 			onMarkIncorrect={() => markFeedback(-1)}
 			onDeleteFromDb={() => deleteSelected("db")}
@@ -1189,20 +893,13 @@
 		/>
 	{/if}
 
-	<!-- Delete confirm -->
-	{#if showDeleteConfirm && pendingDeletePath}
+	{#if pendingDelete}
 		<DeleteConfirmModal
-			deleteType={showDeleteConfirm}
-			{pendingDeletePath}
-			{pendingDeletePaths}
-			onConfirm={() =>
-				showDeleteConfirm === "system"
-					? deleteFromSystem()
-					: deleteFromDb()}
-			onCancel={() => {
-				showDeleteConfirm = null;
-				pendingDeletePath = null;
-			}}
+			deleteType={pendingDelete.type}
+			pendingDeletePath={pendingDelete.paths[0]}
+			pendingDeletePaths={pendingDelete.paths}
+			onConfirm={confirmDelete}
+			onCancel={cancelDelete}
 		/>
 	{/if}
 
@@ -1212,10 +909,10 @@
 			{indexPath}
 			{indexRecursive}
 			{autoIndex}
-			onIndexModeChange={(mode) => (indexMode = mode)}
+			onIndexModeChange={(mode: "folder" | "file") => (indexMode = mode)}
 			onPickPath={pickPath}
-			onRecursiveChange={(val) => (indexRecursive = val)}
-			onAutoIndexChange={(val) => (autoIndex = val)}
+			onRecursiveChange={(val: boolean) => (indexRecursive = val)}
+			onAutoIndexChange={(val: boolean) => (autoIndex = val)}
 			onStartIndexing={startIndexing}
 			onClose={() => (showIndexModal = false)}
 		/>
@@ -1224,16 +921,7 @@
 	{#if showSettingsModal}
 		<SettingsModal
 			{settings}
-			onImageLayoutChange={(layout) =>
-				saveSetting("image_layout", layout)}
-			onThumbnailSizeChange={(size) =>
-				saveSetting("thumbnail_size", size)}
-			onNotifyChange={(val) => saveSetting("notify_on_complete", val)}
-			onPromptDbChange={(val) => saveSetting("prompt_delete_db", val)}
-			onPromptSystemChange={(val) =>
-				saveSetting("prompt_delete_system", val)}
-			onExcludedFileTypesChange={(val) =>
-				saveSetting("excluded_file_types", val)}
+			onSave={saveSetting}
 			onModelChange={handleModelChange}
 			onRegenThumbnails={regenThumbnails}
 			onDuplicateFind={runDuplicateFind}
@@ -1255,41 +943,22 @@
 		<Lightbox
 			imagePath={selectedImage.path}
 			score={selectedImage.score}
-			{zoomLevel}
-			{zoomX}
-			{zoomY}
-			rawPreview={selectedImage.rawPreview ?? null}
-			onWheel={onLightboxWheel}
-			onMouseMove={onLightboxMouseMove}
-			onResetZoom={() => {
-				zoomLevel = 1;
-				zoomX = 50;
-				zoomY = 50;
-			}}
-			onAddToCollection={() => {
-				selectedPaths = new Set([selectedImage.path]);
-				contextMenu = {
-					x: window.innerWidth / 2,
-					y: window.innerHeight / 2,
-					path: selectedImage.path,
-				};
-			}}
-			onClose={() => {
-				selectedImage = null;
-			}}
+			rawPreview={selectedImage.rawPreview}
+			onClose={() => (selectedImage = null)}
+			onAddToCollection={addCurrentImageToCollection}
 		/>
 	{/if}
+
 	{#if showManageFolders}
 		<ManageFoldersModal
 			folders={managedFolders}
 			loading={foldersLoading}
 			onToggleAutoIndex={toggleFolderAutoIndex}
-			onUnindexFolder={unindexFolder}
-			onDeleteFromSystem={deleteFolderFromSystemAction}
+			onUnindexFolder={(path) => removeFolder(path, "unindex")}
+			onDeleteFromSystem={(path) => removeFolder(path, "delete")}
 			onAddFolder={() => {
 				showManageFolders = false;
-				indexPath = "";
-				showIndexModal = true;
+				openIndexModal();
 			}}
 			onClose={() => (showManageFolders = false)}
 		/>
@@ -1298,7 +967,7 @@
 	{#if showCollectionsModal}
 		<CollectionsModal
 			bind:showModal={showCollectionsModal}
-			{collections}
+			bind:collections
 		/>
 	{/if}
 </div>
