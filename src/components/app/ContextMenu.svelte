@@ -1,35 +1,37 @@
 <script lang="ts">
+	import type { Collection } from "$types/collection";
+
 	let {
-		x = 0,
-		y = 0,
-		selectedPaths = new Set(),
-		contextMenuPath = null,
-		collections = [],
-		imageCollectionsMap = new Map(),
-		onOpen = () => {},
-		onShowInFolder = () => {},
-		onFindSimilar = () => {},
-		onCopyPath = () => {},
-		onAddToCollection = () => {},
-		onRemoveFromCollection = () => {},
-		onOpenCollectionsModal = () => {},
-		onMarkCorrect = () => {},
-		onMarkIncorrect = () => {},
-		onDeleteFromDb = () => {},
-		onDeleteFromSystem = () => {},
+		x,
+		y,
+		selectedPaths,
+		contextMenuPath,
+		collections,
+		imageCollectionsMap,
+		onOpen,
+		onShowInFolder,
+		onFindSimilar,
+		onCopyPath,
+		onAddToCollection,
+		onRemoveFromCollection,
+		onOpenCollectionsModal,
+		onMarkCorrect,
+		onMarkIncorrect,
+		onDeleteFromDb,
+		onDeleteFromSystem,
 	}: {
 		x: number;
 		y: number;
 		selectedPaths: Set<string>;
-		contextMenuPath: string | null;
-		collections: { id: string; name: string }[];
-		imageCollectionsMap: Map<string, Set<string>>;
+		contextMenuPath: string | null | undefined;
+		collections: Collection[];
+		imageCollectionsMap: Map<string, Set<number>>;
 		onOpen: () => void;
 		onShowInFolder: () => void;
 		onFindSimilar: () => void;
 		onCopyPath: () => void;
-		onAddToCollection: (collectionId: string) => void;
-		onRemoveFromCollection: (collectionId: string) => void;
+		onAddToCollection: (collectionId: number) => void;
+		onRemoveFromCollection: (collectionId: number) => void;
 		onOpenCollectionsModal: () => void;
 		onMarkCorrect: () => void;
 		onMarkIncorrect: () => void;
@@ -37,10 +39,21 @@
 		onDeleteFromSystem: () => void;
 	} = $props();
 
-	let imageCollections = $derived(imageCollectionsMap.get(contextMenuPath) ?? new Set());
+	let imageCollections = $derived(
+		(contextMenuPath && imageCollectionsMap.get(contextMenuPath)) ||
+			new Set<number>(),
+	);
 	let multiSelect = $derived(selectedPaths.size > 1);
+	let showCollectionSubmenu = $state(false);
 
-	let showCollectionSubmenu: boolean = $state(false);
+	function toggleCollection(e: MouseEvent, collection: Collection) {
+		e.stopPropagation();
+		if (imageCollections.has(collection.id)) {
+			onRemoveFromCollection(collection.id);
+		} else {
+			onAddToCollection(collection.id);
+		}
+	}
 </script>
 
 <div
@@ -48,15 +61,13 @@
 	style="left:{x}px; top:{y}px"
 	role="menu"
 	tabindex="-1"
-	on:click|stopPropagation
-	on:keydown|stopPropagation
+	onclick={(e: MouseEvent) => e.stopPropagation()}
+	onkeydown={(e: KeyboardEvent) => e.stopPropagation()}
 >
 	{#if multiSelect}
 		<div class="ctx-header">{selectedPaths.size} images selected</div>
-	{/if}
-
-	{#if !multiSelect}
-		<button class="ctx-item" role="menuitem" on:click={onOpen}>
+	{:else}
+		<button class="ctx-item" role="menuitem" onclick={onOpen}>
 			<svg
 				width="12"
 				height="12"
@@ -72,7 +83,7 @@
 			>
 			Open
 		</button>
-		<button class="ctx-item" role="menuitem" on:click={onShowInFolder}>
+		<button class="ctx-item" role="menuitem" onclick={onShowInFolder}>
 			<svg
 				width="12"
 				height="12"
@@ -86,7 +97,7 @@
 			>
 			Show in folder
 		</button>
-		<button class="ctx-item" role="menuitem" on:click={onFindSimilar}>
+		<button class="ctx-item" role="menuitem" onclick={onFindSimilar}>
 			<svg
 				width="12"
 				height="12"
@@ -103,7 +114,7 @@
 			>
 			Find similar
 		</button>
-		<button class="ctx-item" role="menuitem" on:click={onCopyPath}>
+		<button class="ctx-item" role="menuitem" onclick={onCopyPath}>
 			<svg
 				width="12"
 				height="12"
@@ -124,11 +135,12 @@
 		class="ctx-item ctx-submenu-trigger"
 		role="menuitem"
 		tabindex="-1"
-		on:mouseenter={() => (showCollectionSubmenu = true)}
-		on:mouseleave={() => (showCollectionSubmenu = false)}
-		on:keydown={(e) => {
-			if (e.key === "Enter" || e.key === " ")
+		onmouseenter={() => (showCollectionSubmenu = true)}
+		onmouseleave={() => (showCollectionSubmenu = false)}
+		onkeydown={(e: KeyboardEvent) => {
+			if (e.key === "Enter" || e.key === " ") {
 				showCollectionSubmenu = !showCollectionSubmenu;
+			}
 		}}
 	>
 		<svg
@@ -159,18 +171,13 @@
 					{#if collections.length === 0}
 						<div class="ctx-empty">No collections yet</div>
 					{:else}
-						{#each collections as collection}
-							{@const inCollection = imageCollections.has(
-								collection.id,
-							)}
+						{#each collections as collection (collection.id)}
+							{@const inCollection = imageCollections.has(collection.id)}
 							<button
 								class="ctx-item ctx-collection-item"
 								class:in-collection={inCollection}
 								role="menuitem"
-								on:click|stopPropagation={() =>
-									inCollection
-										? onRemoveFromCollection(collection.id)
-										: onAddToCollection(collection.id)}
+								onclick={(e: MouseEvent) => toggleCollection(e, collection)}
 							>
 								<svg
 									width="12"
@@ -183,12 +190,7 @@
 									{#if inCollection}
 										<polyline points="20 6 9 17 4 12" />
 									{:else}
-										<line
-											x1="12"
-											y1="5"
-											x2="12"
-											y2="19"
-										/><line
+										<line x1="12" y1="5" x2="12" y2="19" /><line
 											x1="5"
 											y1="12"
 											x2="19"
@@ -205,7 +207,10 @@
 				<button
 					class="ctx-item ctx-dim"
 					role="menuitem"
-					on:click|stopPropagation={onOpenCollectionsModal}
+					onclick={(e: MouseEvent) => {
+						e.stopPropagation();
+						onOpenCollectionsModal();
+					}}
 				>
 					Manage collections...
 				</button>
@@ -215,11 +220,7 @@
 
 	<div class="ctx-divider"></div>
 
-	<button
-		class="ctx-item ctx-correct"
-		role="menuitem"
-		on:click={onMarkCorrect}
-	>
+	<button class="ctx-item ctx-correct" role="menuitem" onclick={onMarkCorrect}>
 		<svg
 			width="12"
 			height="12"
@@ -230,11 +231,7 @@
 		>
 		Relevant
 	</button>
-	<button
-		class="ctx-item ctx-incorrect"
-		role="menuitem"
-		on:click={onMarkIncorrect}
-	>
+	<button class="ctx-item ctx-incorrect" role="menuitem" onclick={onMarkIncorrect}>
 		<svg
 			width="12"
 			height="12"
@@ -254,7 +251,7 @@
 
 	<div class="ctx-divider"></div>
 
-	<button class="ctx-item ctx-warn" role="menuitem" on:click={onDeleteFromDb}>
+	<button class="ctx-item ctx-warn" role="menuitem" onclick={onDeleteFromDb}>
 		<svg
 			width="12"
 			height="12"
@@ -268,11 +265,7 @@
 		>
 		Remove from index
 	</button>
-	<button
-		class="ctx-item ctx-danger"
-		role="menuitem"
-		on:click={onDeleteFromSystem}
-	>
+	<button class="ctx-item ctx-danger" role="menuitem" onclick={onDeleteFromSystem}>
 		<svg
 			width="12"
 			height="12"
