@@ -1,33 +1,36 @@
 <script lang="ts">
 	let {
-		indexing = false,
-		onIndexClick = () => {},
-		onSettingsClick = () => {},
-		onManageFoldersClick = () => {},
-		onCollectionsClick = () => {},
+		indexing,
+		onClose,
+		onIndexClick,
+		onSettingsClick,
+		onManageFoldersClick,
+		onCollectionsClick,
 	}: {
 		indexing: boolean;
+		onClose: () => void;
 		onIndexClick: () => void;
 		onSettingsClick: () => void;
 		onManageFoldersClick: () => void;
 		onCollectionsClick: () => void;
 	} = $props();
+
+	function handleKeydown(e: KeyboardEvent) {
+		if (e.key === "Escape") onClose();
+	}
 </script>
 
 <div
 	class="hamburger-menu"
-	on:click|stopPropagation
-	on:keydown={(e) => {
-		if (e.key === "Escape") {
-		}
-	}}
 	role="menu"
 	tabindex="-1"
+	onclick={(e: MouseEvent) => e.stopPropagation()}
+	onkeydown={handleKeydown}
 >
 	<button
 		class="hmenu-item"
 		role="menuitem"
-		on:click={onIndexClick}
+		onclick={onIndexClick}
 		disabled={indexing}
 	>
 		<svg
@@ -43,7 +46,7 @@
 		>
 		Index Images
 	</button>
-	<button class="hmenu-item" role="menuitem" on:click={onManageFoldersClick}>
+	<button class="hmenu-item" role="menuitem" onclick={onManageFoldersClick}>
 		<svg
 			width="14"
 			height="14"
@@ -57,7 +60,7 @@
 		>
 		Manage Folders
 	</button>
-	<button class="hmenu-item" role="menuitem" on:click={onCollectionsClick}>
+	<button class="hmenu-item" role="menuitem" onclick={onCollectionsClick}>
 		<svg
 			width="14"
 			height="14"
@@ -72,7 +75,7 @@
 		Collections
 	</button>
 	<div class="hmenu-divider" role="separator"></div>
-	<button class="hmenu-item" role="menuitem" on:click={onSettingsClick}>
+	<button class="hmenu-item" role="menuitem" onclick={onSettingsClick}>
 		<svg
 			width="14"
 			height="14"
