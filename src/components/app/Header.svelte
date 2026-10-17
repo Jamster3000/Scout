@@ -1,20 +1,22 @@
 <script lang="ts">
+	import { formatTime } from "$lib/format";
+
 	let {
-		status = "Ready",
-		count = 0,
-		indexing = false,
-		indexDone = 0,
-		indexTotal = 0,
-		indexEstimatedMs = null,
-		searching = false,
-		query = "",
-		showHamburger = false,
-		onIndexClick = () => {},
-		onSettingsClick = () => {},
-		onQueryInput = () => {},
-		onHamburgerToggle = () => {},
-		onManageFoldersClick = () => {},
-		onCollectionsClick = () => {},
+		status,
+		count,
+		indexing,
+		indexDone,
+		indexTotal,
+		indexEstimatedMs,
+		searching,
+		query,
+		showHamburger,
+		onIndexClick,
+		onSettingsClick,
+		onQueryInput,
+		onHamburgerToggle,
+		onManageFoldersClick,
+		onCollectionsClick,
 	}: {
 		status: string;
 		count: number;
@@ -32,21 +34,24 @@
 		onManageFoldersClick: () => void;
 		onCollectionsClick: () => void;
 	} = $props();
-
-	function formatTime(ms: number | null | undefined) {
-		if (ms === null || ms === undefined) return "";
-		if (ms < 1000) return `${Math.round(ms / 100) * 100}ms`;
-		if (ms < 60000) return `${Math.round(ms / 1000)}s`;
-		if (ms < 3600000) {
-			const m = Math.floor(ms / 60000);
-			const s = Math.round((ms % 60000) / 1000);
-			return s > 0 ? `${m}m ${s}s` : `${m}m`;
-		}
-		const h = Math.floor(ms / 3600000);
-		const m = Math.round((ms % 3600000) / 60000);
-		return m > 0 ? `${h}h ${m}m` : `${h}h`;
-	}
 </script>
+
+{#snippet radar()}
+	<div class="mini-radar">
+		<div class="mini-ring mr1"></div>
+		<div class="mini-ring mr2"></div>
+		<div class="mini-sweep"></div>
+		<div class="mini-dot"></div>
+	</div>
+{/snippet}
+
+{#snippet progressText()}
+	{#if indexTotal > 0}
+		<span>{indexDone} / {indexTotal}</span>
+	{:else}
+		<span>Indexing...</span>
+	{/if}
+{/snippet}
 
 <header>
 	<div class="header-left">
@@ -63,21 +68,10 @@
 	<nav>
 		<div class="status-pill" class:active={indexing || status !== "Ready"}>
 			{#if indexing}
-				<div class="mini-radar">
-					<div class="mini-ring mr1"></div>
-					<div class="mini-ring mr2"></div>
-					<div class="mini-sweep"></div>
-					<div class="mini-dot"></div>
-				</div>
-				{#if indexTotal > 0}
-					<span>{indexDone} / {indexTotal}</span>
-					{#if indexEstimatedMs}
-						<span class="estimate-time"
-							>{formatTime(indexEstimatedMs)}</span
-						>
-					{/if}
-				{:else}
-					<span>Indexing...</span>
+				{@render radar()}
+				{@render progressText()}
+				{#if indexTotal > 0 && indexEstimatedMs}
+					<span class="estimate-time">{formatTime(indexEstimatedMs)}</span>
 				{/if}
 			{:else if status !== "Ready"}
 				<span>{status}</span>
@@ -86,21 +80,12 @@
 
 		<button
 			class="btn btn-primary hide-sm"
-			on:click={onIndexClick}
+			onclick={onIndexClick}
 			disabled={indexing}
 		>
 			{#if indexing}
-				<div class="mini-radar">
-					<div class="mini-ring mr1"></div>
-					<div class="mini-ring mr2"></div>
-					<div class="mini-sweep"></div>
-					<div class="mini-dot"></div>
-				</div>
-				{#if indexTotal > 0}
-					<span>{indexDone} / {indexTotal}</span>
-				{:else}
-					<span>Indexing...</span>
-				{/if}
+				{@render radar()}
+				{@render progressText()}
 			{:else}
 				<svg
 					width="14"
@@ -109,14 +94,9 @@
 					fill="none"
 					stroke="currentColor"
 					stroke-width="2"
-					><path
-						d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"
-					/><polyline points="17 8 12 3 7 8" /><line
-						x1="12"
-						y1="3"
-						x2="12"
-						y2="15"
-					/></svg
+					><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" /><polyline
+						points="17 8 12 3 7 8"
+					/><line x1="12" y1="3" x2="12" y2="15" /></svg
 				>
 				Index Images
 			{/if}
@@ -139,7 +119,7 @@
 			</div>
 		{/if}
 
-		<button class="btn btn-primary hide-sm" on:click={onManageFoldersClick}>
+		<button class="btn btn-primary hide-sm" onclick={onManageFoldersClick}>
 			<svg
 				width="14"
 				height="14"
@@ -154,7 +134,7 @@
 			Manage Folders
 		</button>
 
-		<button class="btn btn-primary hide-sm" on:click={onCollectionsClick}>
+		<button class="btn btn-primary hide-sm" onclick={onCollectionsClick}>
 			<svg
 				width="14"
 				height="14"
@@ -189,16 +169,12 @@
 				class="search-input input"
 				value={query}
 				placeholder="Search images..."
-				on:input={onQueryInput}
+				oninput={onQueryInput}
 				disabled={indexing}
-				aria-disabled={indexing}
 			/>
 			{#if searching}
 				<div class="search-radar" role="status" aria-label="Searching">
-					<div class="mini-ring mr1"></div>
-					<div class="mini-ring mr2"></div>
-					<div class="mini-sweep"></div>
-					<div class="mini-dot"></div>
+					{@render radar()}
 				</div>
 			{/if}
 		</div>
@@ -206,7 +182,8 @@
 		<button
 			class="setting-btn hide-sm"
 			title="Settings"
-			on:click={onSettingsClick}
+			aria-label="Settings"
+			onclick={onSettingsClick}
 		>
 			<span class="bar bar1"></span>
 			<span class="bar bar2"></span>
@@ -217,7 +194,10 @@
 			class="btn btn-secondary show-sm"
 			aria-label="Menu"
 			aria-expanded={showHamburger}
-			on:click|stopPropagation={onHamburgerToggle}
+			onclick={(e: MouseEvent) => {
+				e.stopPropagation();
+				onHamburgerToggle();
+			}}
 		>
 			{#if showHamburger}
 				<svg
