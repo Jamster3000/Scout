@@ -1,9 +1,9 @@
 ﻿<script lang="ts">
 	import Gallery from "./Gallery.svelte";
 	import Lightbox from "./Lightbox.svelte";
-	import type { Collection } from "$types/collection";
+	import type {Collection} from "$types/collection";
 	import * as api from "$lib/api/index";
-	import { modals } from "$modalStore";
+	import {modals} from "$modalStore";
 
 	let {
 		collections = $bindable([]),
@@ -504,7 +504,7 @@
 											openLightbox(path);
 										}
 									}}
-									onCardRightClick={(e, path, score) => {
+									onCardRightClick={(e, path) => {
 										e.preventDefault();
 										if (!selectedImagePaths.has(path)) {
 											selectedImagePaths = new Set([
@@ -990,7 +990,7 @@
 		font-size: 16px;
 		font-weight: 600;
 		color: var(--primary-light);
-		font-family: var(--secondary-font);
+		font-family: var(--secondary-font),serif;
 		letter-spacing: 3px;
 		text-transform: uppercase;
 	}
@@ -1027,7 +1027,7 @@
 		font-size: 14px;
 		font-weight: 600;
 		text-transform: uppercase;
-		letter-spacing: 0.5px;
+		letter-spacing: 1px;
 	}
 
 	.new-form {
@@ -1259,7 +1259,7 @@
 		font-size: 11px;
 		color: var(--primary-very-light);
 		text-transform: uppercase;
-		letter-spacing: 0.5px;
+		letter-spacing: 1px;
 		border-bottom: var(--border-small) solid var(--primary-dark);
 		margin-bottom: 4px;
 	}
@@ -1369,7 +1369,7 @@
 		color: var(--primary-light);
 		font-weight: 500;
 		text-transform: uppercase;
-		letter-spacing: 0.5px;
+		letter-spacing: 1px;
 	}
 
 	.edit-field input,
