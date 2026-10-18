@@ -57,12 +57,6 @@
 	}
 </script>
 
-<svelte:window
-	onkeydown={(e: KeyboardEvent) => {
-		if (e.key === "Escape") onClose();
-	}}
-/>
-
 <div
 	class="modal-backdrop"
 	style="position: fixed; inset: 0; display: grid; place-items: center;"

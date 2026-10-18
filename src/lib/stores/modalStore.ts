@@ -1,4 +1,4 @@
-import { writable } from 'svelte/store';
+import {writable} from 'svelte/store';
 
 export type ModalType =
     | 'collection'
@@ -10,6 +10,8 @@ export type ModalType =
 
 type ModalStore = Record<ModalType, boolean>;
 type ModalData = Record<string, unknown>;
+
+type EscapeHandler = () => boolean;
 
 const initialState: ModalStore = {
     collection: false,
@@ -23,27 +25,42 @@ const initialState: ModalStore = {
 function createModalStore() {
     const { subscribe, update, set } = writable<ModalStore>(initialState);
 	let modalData: Partial<Record<ModalType, ModalData>> = {};
+	let openOrder: ModalType[] = [];
+	const escapeHandlers: Partial<Record<ModalType, EscapeHandler>> = {};
+
+	function setOpen(modal: ModalType, isOpen: boolean) {
+		openOrder = openOrder.filter((m) => m !== modal);
+		if (isOpen) openOrder.push(modal);
+		update((s) => ({ ...s, [modal]: isOpen }));
+	}
+
+	function handleEscape(e: KeyboardEvent) {
+		if (e.key !== "Escape") return;
+
+		const top = openOrder[openOrder.length - 1];
+		if (!top) return;
+		if (escapeHandlers[top]?.()) return;
+		setOpen(top, true);
+	}
+
+	if (typeof window !== "undefined") {
+		window.addEventListener("keydown", handleEscape);
+	}
 
 	return {
 		subscribe,
-		open: (modal: ModalType, data?: Record<string, any>) => {
+		open: (modal: ModalType, data?: ModalData) => {
 			if (data) modalData[modal] = data;
-			update((s) => ({ ...s, [modal]: true }));
+			setOpen(modal, true);
 		},
-		isOpen: (modal: ModalType) => {
-			let isOpen = false;
-			subscribe((s) => {
-				isOpen = s[modal];
-			})();
-			return isOpen;
-		},
-		close: (modal: ModalType) => update((s) => ({ ...s, [modal]: false })),
-		toggle: (modal: ModalType) => update((s) => ({ ...s, [modal]: !s[modal] })),
-		closeAll: () => {
-			modalData = {};
-			set(initialState);
-		},
+		close: (modal: ModalType) => setOpen(modal, false),
 		getData: (modal: ModalType) => modalData[modal],
+		onEscape: (modal: ModalType, handler: EscapeHandler) => {
+			escapeHandlers[modal] = handler;
+			return () => {
+				if (escapeHandlers[modal] === handler) delete escapeHandlers[modal];
+			};
+		},
 	};
 }
 

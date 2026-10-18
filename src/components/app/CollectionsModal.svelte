@@ -293,12 +293,6 @@
 	}
 </script>
 
-<svelte:window
-	onkeydown={(e: KeyboardEvent) => {
-		if (collectionIsOpen && e.key === "Escape") modals.close("collection");
-	}}
-/>
-
 {#if collectionIsOpen}
 	<div
 		class="modal-backdrop"

@@ -1,5 +1,5 @@
 ﻿<script lang="ts">
-	import { modals } from "$modalStore";
+	import {modals} from "$modalStore";
 
 	type PendingDelete = { type: "db" | "system"; paths: string[] };
 
@@ -23,12 +23,6 @@
 		onConfirm();
 	}
 </script>
-
-<svelte:window
-	onkeydown={(e: KeyboardEvent) => {
-		if (pending && e.key === "Escape") close();
-	}}
-/>
 
 {#if pending}
 	<div class="modal-backdrop" style="position: fixed; inset: 0;">

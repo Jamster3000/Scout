@@ -1,6 +1,6 @@
 ﻿<script lang="ts">
-	import { open } from "@tauri-apps/plugin-dialog";
-	import { modals } from "$modalStore";
+	import {open} from "@tauri-apps/plugin-dialog";
+	import {modals} from "$modalStore";
 
 	type IndexMode = "folder" | "file";
 	type IndexInit = { mode: IndexMode; path: string };
@@ -47,12 +47,6 @@
 		onStart({ mode, path, recursive, autoIndex });
 	}
 </script>
-
-<svelte:window
-	onkeydown={(e: KeyboardEvent) => {
-		if ($modals.index && e.key === "Escape") close();
-	}}
-/>
 
 {#if $modals.index}
 	<div class="modal-backdrop" style="position: fixed; inset: 0;">

@@ -1,6 +1,6 @@
 ﻿<script lang="ts">
-	import { convertFileSrc } from "@tauri-apps/api/core";
-	import { modals } from "$modalStore";
+	import {convertFileSrc} from "@tauri-apps/api/core";
+	import {modals} from "$modalStore";
 
 	type DuplicatesData = { groups: string[][]; mode: "system" | "db" };
 
@@ -26,12 +26,6 @@
 		onRemove();
 	}
 </script>
-
-<svelte:window
-	onkeydown={(e: KeyboardEvent) => {
-		if (groups.length > 0 && e.key === "Escape") close();
-	}}
-/>
 
 {#if groups.length > 0}
 	<div class="modal-backdrop" style="position: fixed; inset: 0;">
