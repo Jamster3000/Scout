@@ -23,7 +23,7 @@ const initialState: ModalStore = {
 };
 
 function createModalStore() {
-    const { subscribe, update, set } = writable<ModalStore>(initialState);
+    const { subscribe, update } = writable<ModalStore>(initialState);
 	let modalData: Partial<Record<ModalType, ModalData>> = {};
 	let openOrder: ModalType[] = [];
 	const escapeHandlers: Partial<Record<ModalType, EscapeHandler>> = {};
