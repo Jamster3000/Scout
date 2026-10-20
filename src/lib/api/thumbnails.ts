@@ -1,6 +1,8 @@
-import { invoke } from '@tauri-apps/api/core';
+import {invoke} from '@tauri-apps/api/core';
 
-export async function getThumbnails(paths: string[]): Promise<string[]> {
+export async function getThumbnails(
+    paths: string[],
+): Promise<[string, number[], number[] | null][]> {
     return await invoke("get_thumbnails", { paths });
 }
 

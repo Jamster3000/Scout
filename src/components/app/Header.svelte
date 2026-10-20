@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatTime } from "$lib/format";
+	import {formatTime} from "$lib/format";
 
 	let {
 		status,
@@ -263,7 +263,7 @@
 	}
 
 	.brand-text {
-		font-family: var(--secondary-font);
+		font-family: var(--secondary-font),serif;
 		font-size: var(--font-large);
 		font-weight: 700;
 		letter-spacing: 8px;
@@ -296,7 +296,7 @@
 	.count-text {
 		font-size: var(--font-very-small);
 		color: var(--primary-very-light);
-		letter-spacing: 0.5px;
+		letter-spacing: 1px;
 	}
 
 	.estimate-pill {
@@ -387,7 +387,7 @@
 		top: 50%;
 		left: 50%;
 		width: 8px;
-		height: 1.5px;
+		height: 1px;
 		transform-origin: left center;
 		background: linear-gradient(90deg, rgba(124, 58, 237, 1), transparent);
 		animation: sweep 1.5s linear infinite;

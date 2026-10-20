@@ -1,7 +1,7 @@
-import { invoke } from '@tauri-apps/api/core';
-import type { CollectionItem, Collection } from "$types/collection";
+import {invoke} from '@tauri-apps/api/core';
+import type {Collection, CollectionItem} from "$types/collection";
 
-export async function getImageCollections(imagePath: string): Promise<string[]> {
+export async function getImageCollections(imagePath: string): Promise<Collection[]> {
     return await invoke("get_image_collections", { imagePath });
 }
 

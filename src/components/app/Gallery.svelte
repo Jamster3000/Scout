@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { convertFileSrc } from "@tauri-apps/api/core";
-	import { thumbUrl } from "$lib/thumbs";
+    import {convertFileSrc} from "@tauri-apps/api/core";
+    import {thumbUrl} from "$lib/thumbs";
 
-	type Hit = [string, number, number, number[] | null, number[] | null];
+    type Hit = [string, number, number, number[] | null, number[] | null];
 	type Flash = "correct" | "incorrect" | "collection";
 
 	let {
@@ -165,10 +165,10 @@
 						decoding="async"
 						fetchpriority={i < 12 ? "high" : "auto"}
 					/>
-					<div class="card-overlay">
+					<span class="card-overlay">
 						<span class="card-name">{name}</span>
 						<span class="card-score">{(score * 100).toFixed(1)}%</span>
-					</div>
+					</span>
 				</button>
 			{/each}
 		</div>
@@ -283,7 +283,7 @@
 	.empty-text {
 		color: var(--primary-very-light);
 		font-size: 13px;
-		letter-spacing: 0.5px;
+		letter-spacing: 1px;
 	}
 
 	.grid {
@@ -368,7 +368,7 @@
 	.card-score {
 		font-size: 11px;
 		color: var(--primary-light);
-		font-family: var(--font-secondary);
+		font-family: var(--font-secondary),serif;
 		font-weight: 600;
 	}
 

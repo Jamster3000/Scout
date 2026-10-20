@@ -1,7 +1,8 @@
 import {invoke} from '@tauri-apps/api/core';
 import type {Model} from "$types/model";
+import type {ScoredHit} from "$types/search";
 
-export async function findSimilar(path: string): Promise<string[]> {
+export async function findSimilar(path: string): Promise<ScoredHit[]> {
     return await invoke("find_similar", { path });
 }
 

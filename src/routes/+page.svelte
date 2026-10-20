@@ -1,19 +1,14 @@
 <script lang="ts">
-	import { onMount } from "svelte";
-	import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-	import { getCurrentWindow } from "@tauri-apps/api/window";
-	import { confirm } from "@tauri-apps/plugin-dialog";
-	import {
-		isPermissionGranted,
-		requestPermission,
-		sendNotification,
-	} from "@tauri-apps/plugin-notification";
+	import {onMount} from "svelte";
+	import {listen, type UnlistenFn} from "@tauri-apps/api/event";
+	import {getCurrentWindow} from "@tauri-apps/api/window";
+	import {confirm} from "@tauri-apps/plugin-dialog";
+	import {isPermissionGranted, requestPermission, sendNotification,} from "@tauri-apps/plugin-notification";
 	import * as api from "$lib/api/index";
-	import { clearThumbUrls } from "$lib/thumbs";
-	import type { AppSettings } from "$types/settings";
-	import type { Collection } from "$types/collection";
-	import type { Model } from "$types/model";
-	import type { Hit, ScoredHit } from "$types/search";
+	import {clearThumbUrls} from "$lib/thumbs";
+	import type {AppSettings} from "$types/settings";
+	import type {Collection} from "$types/collection";
+	import type {Hit, ScoredHit} from "$types/search";
 	import Header from "$src/components/app/Header.svelte";
 	import Gallery from "$src/components/app/Gallery.svelte";
 	import ContextMenu from "$src/components/app/ContextMenu.svelte";
@@ -25,7 +20,7 @@
 	import DuplicatesModal from "$src/components/app/DuplicatesModal.svelte";
 	import ManageFoldersModal from "$src/components/app/ManageFoldersModal.svelte";
 	import CollectionsModal from "$src/components/app/CollectionsModal.svelte";
-	import { modals } from "$modalStore";
+	import {modals} from "$modalStore";
 
 	type Flash = "correct" | "incorrect" | "collection";
 	type PendingDelete = { type: "db" | "system"; paths: string[] };
@@ -209,7 +204,7 @@
 		status = "Finding duplicates...";
 		indexing = true;
 		try {
-			const groups = await api.findDuplicates();
+			const groups = await api.getDuplicates();
 			if (groups.length === 0) {
 				status = "No duplicates found";
 			} else {

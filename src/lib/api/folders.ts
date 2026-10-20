@@ -1,15 +1,16 @@
-import { invoke } from '@tauri-apps/api/core';
+import {invoke} from '@tauri-apps/api/core';
+import type {Folder} from "$types/folder"
 
 export async function setFolderAutoIndex(path: string, autoIndex: boolean): Promise<void> {
     await invoke("set_folder_auto_index", { path, autoIndex });
 }
 
-export async function deleteFolderFromSystem(path: string): Promise<void> {
-    await invoke("delete_folder_from_system", { path });
+export async function deleteFolderFromSystem(path: string): Promise<number> {
+    return await invoke("delete_folder_from_system", { path });
 }
 
-export async function unindexFolder(path: string): Promise<void> {
-    await invoke("unindex_folder", { path });
+export async function unindexFolder(path: string): Promise<number> {
+    return await invoke("unindex_folder", { path });
 }
 
 export async function saveFolder(path: string, autoIndex: boolean): Promise<void> {
@@ -22,4 +23,15 @@ export async function showInFolder(path: string): Promise<void> {
 
 export async function getFolderStats(): Promise<{ totalFolders: number; totalImages: number }> {
     return await invoke("get_folder_stats");
+}
+
+export async function getWatchedFolders(): Promise<Folder[]> {
+    const rows = await invoke<[string, boolean][]>("get_watched_folders");
+    return rows.map(([path, auto_index]) => ({
+        path,
+        auto_index,
+        image_count: null,
+        last_indexed: null,
+        last_image_path: null,
+    }));
 }

@@ -28,7 +28,7 @@
 	onkeydown={handleKeydown}
 >
 	<button
-		class="hmenu-item"
+		class="h-menu-item"
 		role="menuitem"
 		onclick={onIndexClick}
 		disabled={indexing}
@@ -46,7 +46,7 @@
 		>
 		Index Images
 	</button>
-	<button class="hmenu-item" role="menuitem" onclick={onManageFoldersClick}>
+	<button class="h-menu-item" role="menuitem" onclick={onManageFoldersClick}>
 		<svg
 			width="14"
 			height="14"
@@ -60,7 +60,7 @@
 		>
 		Manage Folders
 	</button>
-	<button class="hmenu-item" role="menuitem" onclick={onCollectionsClick}>
+	<button class="h-menu-item" role="menuitem" onclick={onCollectionsClick}>
 		<svg
 			width="14"
 			height="14"
@@ -74,8 +74,8 @@
 		>
 		Collections
 	</button>
-	<div class="hmenu-divider" role="separator"></div>
-	<button class="hmenu-item" role="menuitem" onclick={onSettingsClick}>
+	<div class="h-menu-divider" role="separator"></div>
+	<button class="h-menu-item" role="menuitem" onclick={onSettingsClick}>
 		<svg
 			width="14"
 			height="14"
@@ -110,7 +110,7 @@
 		z-index: 150;
 	}
 
-	.hmenu-item {
+	.h-menu-item {
 		display: flex;
 		align-items: center;
 		gap: 10px;
@@ -128,17 +128,17 @@
 		width: 100%;
 	}
 
-	.hmenu-item:hover:not(:disabled) {
+	.h-menu-item:hover:not(:disabled) {
 		background: rgba(124, 58, 237, 0.1);
 		color: var(--text-colour);
 	}
 
-	.hmenu-item:disabled {
+	.h-menu-item:disabled {
 		opacity: 0.3;
 		cursor: not-allowed;
 	}
 
-	.hmenu-divider {
+	.h-menu-divider {
 		height: 1px;
 		background: var(--primary-dark);
 		margin: 4px 0;

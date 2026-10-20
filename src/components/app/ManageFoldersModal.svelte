@@ -1,7 +1,7 @@
 ﻿<script lang="ts">
 	import * as api from "$lib/api/index";
-	import { modals } from "$modalStore";
-	import type { Folder } from "$types/folder";
+	import {modals} from "$modalStore";
+	import type {Folder} from "$types/folder";
 
 	type ConfirmAction = { type: "unindex" | "delete"; folder: Folder };
 
@@ -9,8 +9,8 @@
 
 	let folders: Folder[] = $state([]);
 	let loading = $state(false);
-	let confirmAction: ConfirmAction | null = $state(null);
-	let expandedPath: string | null = $state(null);
+	let confirmAction = $state<ConfirmAction | null>(null);
+	let expandedPath = $state<string | null>(null);
 	let isDelete = $derived(confirmAction?.type === "delete");
 
 	$effect(() => {
@@ -88,6 +88,7 @@
 				);
 			} else {
 				const removed = await api.deleteFolderFromSystem(folder.path);
+				console.log(removed);
 				onChanged(
 					`Deleted ${removed} ${plural(removed, "file")} from disk`,
 				);
@@ -151,7 +152,7 @@
 						>
 						Add Folder
 					</button>
-					<button class="modal-close" onclick={onClose}>✕</button>
+					<button class="modal-close" onclick={close}>✕</button>
 				</div>
 			</div>
 
@@ -289,9 +290,9 @@
 														e.currentTarget.checked,
 													)}
 											/>
-											<div class="toggle-track">
-												<div class="toggle-thumb"></div>
-											</div>
+											<span class="toggle-track">
+												<span class="toggle-thumb"></span>
+											</span>
 											<span class="toggle-label"
 												>Auto</span
 											>
@@ -637,7 +638,7 @@
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
-		font-family: var(--font-primary);
+		font-family: var(--font-primary),serif;
 	}
 
 	.folder-stats {
@@ -714,7 +715,7 @@
 	.toggle-label {
 		font-size: 10px;
 		color: var(--primary-very-light);
-		letter-spacing: 0.5px;
+		letter-spacing: 1px;
 	}
 
 	.icon-btn {
@@ -771,7 +772,7 @@
 		flex-shrink: 0;
 		padding-top: 1px;
 		font-size: var(--font-very-small);
-		letter-spacing: 0.3px;
+		letter-spacing: 1px;
 	}
 
 	.detail-value {
@@ -782,7 +783,7 @@
 	}
 
 	.detail-value.monospace {
-		font-family: var(--font-primary);
+		font-family: var(--font-primary),serif;
 		font-size: var(--font-very-small);
 	}
 
@@ -841,7 +842,7 @@
 	}
 
 	.confirm-title {
-		font-family: var(--primary-font);
+		font-family: var(--primary-font),serif;
 		font-size: var(--font-medium);
 		font-weight: 600;
 		color: var(--text-colour);
@@ -895,7 +896,7 @@
 		top: 50%;
 		left: 50%;
 		transform: translate(-50%, -50%);
-		border: 1px solid rgba(124, 58, 237, 0.5);
+		border: 1px solid rgba(124, 58, 237, 1);
 	}
 
 	.mr1 {
@@ -914,7 +915,7 @@
 		top: 50%;
 		left: 50%;
 		width: 16px;
-		height: 1.5px;
+		height: 2px;
 		transform-origin: left center;
 		background: linear-gradient(90deg, rgba(124, 58, 237, 1), transparent);
 		animation: sweep 1.5s linear infinite;

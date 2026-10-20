@@ -1,9 +1,9 @@
 ﻿<script lang="ts">
-	import { onMount } from "svelte";
+	import {onMount} from "svelte";
 	import * as api from "$lib/api/index";
-	import { modals } from "$modalStore";
-	import type { Model } from "$types/model";
-	import type { AppSettings } from "$types/settings";
+	import {modals} from "$modalStore";
+	import type {Model} from "$types/model";
+	import type {AppSettings} from "$types/settings";
 
 	let {
 		settings,
@@ -59,7 +59,7 @@
 			await api.setSettings("model_family", model.id);
 			await api.setSettings("image_model", model.image_model);
 			await api.setSettings("text_model", model.text_model);
-			await api.reloadModel();
+			await api.reloadModels();
 			onSettingsChanged();
 			onModelChanged(model.name);
 		} catch (e) {
@@ -110,22 +110,22 @@
 {#snippet toggle(checked: boolean, onToggle: (on: boolean) => void)}
 	<label class="custom-checkbox">
 		<input
-			type="checkbox"
-			{checked}
-			onchange={(e) => onToggle(e.currentTarget.checked)}
+				type="checkbox"
+				{checked}
+				onchange={(e) => onToggle(e.currentTarget.checked)}
 		/>
-		<div class="checkbox-track">
-			<div class="checkbox-thumb"></div>
+		<span class="checkbox-track">
+			<span class="checkbox-thumb"></span>
 			<svg class="checkbox-check" viewBox="0 0 10 8" fill="none"
-				><polyline
+			><polyline
 					points="1 4 3.5 6.5 9 1"
 					stroke="white"
 					stroke-width="1.5"
 					stroke-linecap="round"
 					stroke-linejoin="round"
-				/></svg
+			/></svg
 			>
-		</div>
+		</span>
 	</label>
 {/snippet}
 
@@ -305,8 +305,8 @@
 											class="custom-select-option {settings.model_family === model.id ? 'selected' : ''}"
 											onclick={() => selectModel(model)}
 										>
-											<div class="option-name">{model.name}</div>
-											<div class="option-description">{model.description}</div>
+											<span class="option-name">{model.name}</span>
+											<span class="option-description">{model.description}</span>
 										</button>
 									{/each}
 								</div>
@@ -463,7 +463,7 @@
 	}
 
 	.settings-section-title {
-		font-family: var(--secondary-font);
+		font-family: var(--secondary-font),serif;
 		font-size: var(--font-medium);
 		font-weight: 600;
 		letter-spacing: 2px;
@@ -504,7 +504,7 @@
 
 	.settings-divider {
 		display: flex;
-		height: 0.5px;
+		height: 1px;
 		border: var(--border-small) solid var(--primary-dark);
 		margin-left: 20px;
 		margin-right: 20px;

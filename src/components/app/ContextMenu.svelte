@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type { Collection } from "$types/collection";
+    import type {Collection} from "$types/collection";
 
-	let {
+    let {
 		x,
 		y,
 		selectedPaths,
@@ -303,7 +303,7 @@
 		font-size: 11px;
 		color: var(--primary-very-light);
 		text-transform: uppercase;
-		letter-spacing: 0.5px;
+		letter-spacing: 1px;
 		border-bottom: var(--border-small) solid var(--primary-dark);
 		margin-bottom: 4px;
 	}

@@ -1,7 +1,7 @@
 ﻿<script lang="ts">
-	import { convertFileSrc } from "@tauri-apps/api/core";
+    import {convertFileSrc} from "@tauri-apps/api/core";
 
-	let {
+    let {
 		imagePath,
 		score,
 		rawPreview = null,
@@ -175,14 +175,14 @@
 	}
 
 	.lightbox-score {
-		font-family: var(--secondary-font);
+		font-family: var(--secondary-font),serif;
 		font-size: 14px;
 		font-weight: 600;
 		color: var(--primary-light);
 	}
 
 	.lightbox-zoom {
-		font-family: var(--secondary-font);
+		font-family: var(--secondary-font),serif;
 		font-size: var(--font-small);
 		color: var(--primary-light);
 		min-width: 36px;

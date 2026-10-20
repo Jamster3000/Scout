@@ -197,7 +197,7 @@
 		font-size: 9px;
 		text-align: center;
 		padding: 2px;
-		font-family: var(--secondary-font);
+		font-family: var(--secondary-font),serif;
 		font-weight: 600;
 		letter-spacing: 1px;
 		text-transform: uppercase;

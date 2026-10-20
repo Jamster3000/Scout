@@ -1,21 +1,3 @@
 {
-  "compilerOptions": {
-    "target": "ESNext",
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "strict": true,
-    "isolatedModules": true,
-    "verbatimModuleSyntax": true,
-    "skipLibCheck": true,
-    "noEmit": true,
-    "baseUrl": ".",
-    "paths": {
-      "$lib": ["src/lib/index.ts"],
-      "$lib/*": ["src/lib/*"],
-      "$src/*": ["src/*"],
-      "$types/*": ["src/types/*"],
-      "$modalStore": ["src/lib/stores/modalStore.ts"]
-    }
-  },
-  "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.svelte"]
+  "extends": "./.svelte-kit/tsconfig.json"
 }
