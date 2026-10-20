@@ -21,6 +21,7 @@
 	import ManageFoldersModal from "$src/components/app/ManageFoldersModal.svelte";
 	import CollectionsModal from "$src/components/app/CollectionsModal.svelte";
 	import {modals} from "$modalStore";
+	import {IconUpload} from "@tabler/icons-svelte-runes";
 
 	type Flash = "correct" | "incorrect" | "collection";
 	type PendingDelete = { type: "db" | "system"; paths: string[] };
@@ -715,22 +716,7 @@
 	{#if appDragOver}
 		<div class="app-drop-overlay" role="status" aria-live="polite">
 			<div class="app-drop-inner">
-				<svg
-					width="48"
-					height="48"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.5"
-					><path
-						d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"
-					/><polyline points="17 8 12 3 7 8" /><line
-						x1="12"
-						y1="3"
-						x2="12"
-						y2="15"
-					/></svg
-				>
+				<IconUpload size={48}/>
 				<span>Drop to index</span>
 			</div>
 		</div>
