@@ -844,7 +844,7 @@
 		align-items: center;
 		gap: 12px;
 		color: var(--primary);
-		font-family: var(--secondary-font);
+		font-family: var(--secondary-font), serif;
 		font-size: var(--font-large);
 		letter-spacing: 2px;
 	}
