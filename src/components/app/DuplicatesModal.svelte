@@ -1,6 +1,7 @@
 ﻿<script lang="ts">
 	import {convertFileSrc} from "@tauri-apps/api/core";
 	import {modals} from "$modalStore";
+	import {IconTrash, IconTrashX} from "@tabler/icons-svelte-runes"
 
 	type DuplicatesData = { groups: string[][]; mode: "system" | "db" };
 
@@ -56,28 +57,10 @@
 					</span>
 					<span class="dup-summary-mode {isSystemMode ? 'danger' : ''}">
 						{#if isSystemMode}
-							<svg
-								width="12"
-								height="12"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								><polyline points="3 6 5 6 21 6" /><path
-									d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"
-								/></svg
-							>
+							<IconTrash />
 							Will permanently delete files from your system
 						{:else}
-							<svg
-								width="12"
-								height="12"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg
-							>
+							<IconTrashX />
 							Will remove from index only — files stay on your system
 						{/if}
 					</span>
