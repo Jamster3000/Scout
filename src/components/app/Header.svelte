@@ -1,5 +1,14 @@
 <script lang="ts">
 	import {formatTime} from "$lib/format";
+	import {
+		IconClock,
+		IconFolder,
+		IconLibrary,
+		IconMenu2,
+		IconSearch,
+		IconUpload,
+		IconX
+	} from "@tabler/icons-svelte-runes"
 
 	let {
 		status,
@@ -87,84 +96,30 @@
 				{@render radar()}
 				{@render progressText()}
 			{:else}
-				<svg
-					width="14"
-					height="14"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" /><polyline
-						points="17 8 12 3 7 8"
-					/><line x1="12" y1="3" x2="12" y2="15" /></svg
-				>
+				<IconUpload size={18}/>
 				Index Images
 			{/if}
 		</button>
 
 		{#if indexing && indexEstimatedMs !== null}
 			<div class="estimate-pill hide-sm">
-				<svg
-					width="11"
-					height="11"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					><circle cx="12" cy="12" r="10" /><polyline
-						points="12 6 12 12 16 14"
-					/></svg
-				>
+				<IconClock size={18} />
 				{formatTime(indexEstimatedMs)} left
 			</div>
 		{/if}
 
 		<button class="btn btn-primary hide-sm" onclick={onManageFoldersClick}>
-			<svg
-				width="14"
-				height="14"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				><path
-					d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"
-				/></svg
-			>
+			<IconFolder size={18} />
 			Manage Folders
 		</button>
 
 		<button class="btn btn-primary hide-sm" onclick={onCollectionsClick}>
-			<svg
-				width="14"
-				height="14"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				><path
-					d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"
-				/><path d="M7 10h10M7 14h10M7 7h10" /></svg
-			>
+			<IconLibrary size={18} />
 			Collections
 		</button>
 
 		<div class="search-wrap">
-			<svg
-				class="search-icon"
-				width="14"
-				height="14"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				><circle cx="11" cy="11" r="8" /><line
-					x1="21"
-					y1="21"
-					x2="16.65"
-					y2="16.65"
-				/></svg
-			>
+			<IconSearch size={18} />
 			<input
 				class="search-input input"
 				value={query}
@@ -200,35 +155,9 @@
 			}}
 		>
 			{#if showHamburger}
-				<svg
-					width="18"
-					height="18"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					><line x1="18" y1="6" x2="6" y2="18" /><line
-						x1="6"
-						y1="6"
-						x2="18"
-						y2="18"
-					/></svg
-				>
+				<IconX />
 			{:else}
-				<svg
-					width="18"
-					height="18"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					><line x1="3" y1="6" x2="21" y2="6" /><line
-						x1="3"
-						y1="12"
-						x2="21"
-						y2="12"
-					/><line x1="3" y1="18" x2="21" y2="18" /></svg
-				>
+				<IconMenu2 />
 			{/if}
 		</button>
 	</nav>
