@@ -1,6 +1,7 @@
 ﻿<script lang="ts">
 	import {open} from "@tauri-apps/plugin-dialog";
 	import {modals} from "$modalStore";
+	import {IconFile, IconFolder, IconUpload} from "@tabler/icons-svelte-runes";
 
 	type IndexMode = "folder" | "file";
 	type IndexInit = { mode: IndexMode; path: string };
@@ -75,34 +76,14 @@
 							class="btn btn-primary toggle-btn {mode === 'folder' ? 'active' : ''}"
 							onclick={() => (mode = "folder")}
 					>
-						<svg
-								width="14"
-								height="14"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-						><path
-								d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"
-						/></svg
-						>
+						<IconFolder />
 						Folder
 					</button>
 					<button
 							class="btn btn-primary toggle-btn {mode === 'file' ? 'active' : ''}"
 							onclick={() => (mode = "file")}
 					>
-						<svg
-								width="14"
-								height="14"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-						><path
-								d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z"
-						/><polyline points="13 2 13 9 20 9" /></svg
-						>
+						<IconFile />
 						Single File
 					</button>
 				</div>
@@ -118,33 +99,13 @@
 						{/if}
 					</div>
 					<button class="btn btn-primary" onclick={pickPath}>
-						<svg
-								width="13"
-								height="13"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-						><path
-								d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"
-						/></svg
-						>
+							<IconFolder size={16}/>
 						Browse...
 					</button>
 				</div>
 
 				<div class="drop-zone" role="region" aria-label="Drop zone hint">
-					<svg
-							width="18"
-							height="18"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.5"
-					><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" /><polyline
-							points="17 8 12 3 7 8"
-					/><line x1="12" y1="3" x2="12" y2="15" /></svg
-					>
+					<IconUpload size={18}/>
 					<span>Or drag and drop anywhere on the app</span>
 				</div>
 
@@ -160,15 +121,6 @@
 								/>
 								<span class="checkbox-track">
 									<span class="checkbox-thumb"></span>
-									<svg class="checkbox-check" viewBox="0 0 10 8" fill="none"
-									><polyline
-											points="1 4 3.5 6.5 9 1"
-											stroke="white"
-											stroke-width="1.5"
-											stroke-linecap="round"
-											stroke-linejoin="round"
-									/></svg
-									>
 								</span>
 							</span>
 							<span>
@@ -188,15 +140,6 @@
 								/>
 								<span class="checkbox-track">
 									<span class="checkbox-thumb"></span>
-									<svg class="checkbox-check" viewBox="0 0 10 8" fill="none"
-									><polyline
-											points="1 4 3.5 6.5 9 1"
-											stroke="white"
-											stroke-width="1.5"
-											stroke-linecap="round"
-											stroke-linejoin="round"
-									/></svg
-									>
 								</span>
 							</span>
 							<span>
@@ -212,17 +155,7 @@
 				<div class="modal-footer">
 					<button class="btn btn-primary" onclick={close}>Cancel</button>
 					<button class="btn btn-primary" onclick={start} disabled={!path}>
-						<svg
-								width="13"
-								height="13"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-						><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" /><polyline
-								points="17 8 12 3 7 8"
-						/><line x1="12" y1="3" x2="12" y2="15" /></svg
-						>
+						<IconUpload size={18}/>
 						Start Indexing
 					</button>
 				</div>
@@ -360,20 +293,7 @@
 		transform: translateX(16px);
 		background: white;
 	}
-
-	.checkbox-check {
-		position: absolute;
-		width: 10px;
-		height: 8px;
-		left: 19px;
-		opacity: 0 !important;
-		transition: opacity 0.2s;
-	}
-
-	.custom-checkbox input:checked ~ .checkbox-track .checkbox-check {
-		opacity: 1;
-	}
-
+	
 	.modal-footer {
 		display: flex;
 		justify-content: flex-end;
