@@ -2,6 +2,14 @@
 	import * as api from "$lib/api/index";
 	import {modals} from "$modalStore";
 	import type {Folder} from "$types/folder";
+	import {
+		IconChevronRight,
+		IconFolder,
+		IconFolderPlus,
+		IconPhoto,
+		IconTrash,
+		IconTrashX
+	} from "@tabler/icons-svelte-runes"
 
 	type ConfirmAction = { type: "unindex" | "delete"; folder: Folder };
 
@@ -136,21 +144,8 @@
 				</div>
 				<div class="header-actions">
 					<button class="btn btn-primary" onclick={openAddFolder}>
-						<svg
-							width="12"
-							height="12"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2.5"
-							><line x1="12" y1="5" x2="12" y2="19" /><line
-								x1="5"
-								y1="12"
-								x2="19"
-								y2="12"
-							/></svg
-						>
-						Add Folder
+						<IconFolderPlus />
+								Add Folder
 					</button>
 					<button class="modal-close" onclick={close}>✕</button>
 				</div>
@@ -169,18 +164,7 @@
 					</div>
 				{:else if folders.length === 0}
 					<div class="empty-state">
-						<svg
-							width="36"
-							height="36"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.5"
-							opacity="0.3"
-							><path
-								d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"
-							/></svg
-						>
+						<IconFolder />
 						<span class="empty-text">No folders indexed yet</span>
 						<span class="empty-hint"
 							>Add a folder using the Index Images button or the
@@ -207,19 +191,7 @@
 												? null
 												: folder.path)}
 									>
-										<svg
-											class="chevron"
-											class:open={isExpanded}
-											width="18"
-											height="18"
-											viewBox="0 0 24 24"
-											fill="none"
-											stroke="currentColor"
-											stroke-width="2.5"
-											><polyline
-												points="9 18 15 12 9 6"
-											/></svg
-										>
+										<IconChevronRight />
 									</button>
 
 									<div class="folder-icon">
@@ -251,27 +223,7 @@
 
 									<div class="folder-stats">
 										<span class="stat-pill">
-											<svg
-												width="10"
-												height="10"
-												viewBox="0 0 24 24"
-												fill="none"
-												stroke="currentColor"
-												stroke-width="2"
-												><rect
-													x="3"
-													y="3"
-													width="18"
-													height="18"
-													rx="2"
-												/><circle
-													cx="8.5"
-													cy="8.5"
-													r="1.5"
-												/><polyline
-													points="21 15 16 10 5 21"
-												/></svg
-											>
+											<IconPhoto />
 											{count}
 										</span>
 									</div>
@@ -307,19 +259,7 @@
 													folder,
 												)}
 										>
-											<svg
-												width="13"
-												height="13"
-												viewBox="0 0 24 24"
-												fill="none"
-												stroke="currentColor"
-												stroke-width="2"
-												><polyline
-													points="3 6 5 6 21 6"
-												/><path
-													d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"
-												/></svg
-											>
+											<IconTrash />
 										</button>
 
 										<button
@@ -331,19 +271,7 @@
 													folder,
 												)}
 										>
-											<svg
-												width="13"
-												height="13"
-												viewBox="0 0 24 24"
-												fill="none"
-												stroke="currentColor"
-												stroke-width="2"
-												><polyline
-													points="3 6 5 6 21 6"
-												/><path
-													d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"
-												/><path d="M9 6V4h6v2" /></svg
-											>
+											<IconTrashX />
 										</button>
 									</div>
 								</div>
@@ -435,29 +363,9 @@
 		>
 			<div class="confirm-icon {isDelete ? 'danger' : 'warn'}">
 				{#if isDelete}
-					<svg
-						width="22"
-						height="22"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.8"
-						><polyline points="3 6 5 6 21 6" /><path
-							d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"
-						/><path d="M9 6V4h6v2" /></svg
-					>
+					<IconTrash />
 				{:else}
-					<svg
-						width="22"
-						height="22"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.8"
-						><polyline points="3 6 5 6 21 6" /><path
-							d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"
-						/></svg
-					>
+					<IconTrashX />
 				{/if}
 			</div>
 
