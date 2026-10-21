@@ -1,7 +1,8 @@
 ﻿<script lang="ts">
-    import {convertFileSrc} from "@tauri-apps/api/core";
+	import {convertFileSrc} from "@tauri-apps/api/core";
+	import {IconLibrary} from "@tabler/icons-svelte-runes"
 
-    let {
+	let {
 		imagePath,
 		score,
 		rawPreview = null,
@@ -96,17 +97,7 @@
 					onclick={onAddToCollection}
 					title="Add to collection"
 				>
-					<svg
-						width="14"
-						height="14"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						><path
-							d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"
-						/><path d="M7 10h10M7 14h10M7 7h10" /></svg
-					>
+					<IconLibrary size={22}/>
 				</button>
 			{/if}
 		</div>
