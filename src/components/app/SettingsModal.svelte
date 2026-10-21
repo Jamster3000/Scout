@@ -4,6 +4,7 @@
 	import {modals} from "$modalStore";
 	import type {Model} from "$types/model";
 	import type {AppSettings} from "$types/settings";
+	import {IconAlertTriangle, IconBorderAll, IconChevronRight, IconLayout2} from "@tabler/icons-svelte-runes"
 
 	let {
 		settings,
@@ -116,15 +117,6 @@
 		/>
 		<span class="checkbox-track">
 			<span class="checkbox-thumb"></span>
-			<svg class="checkbox-check" viewBox="0 0 10 8" fill="none"
-			><polyline
-					points="1 4 3.5 6.5 9 1"
-					stroke="white"
-					stroke-width="1.5"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-			/></svg
-			>
 		</span>
 	</label>
 {/snippet}
@@ -166,51 +158,15 @@
 							class="toggle-btn {settings.image_layout === 'grid' ? 'active' : ''}"
 							onclick={() => onSave("image_layout", "grid")}
 						>
-							<svg
-								width="13"
-								height="13"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								><rect x="3" y="3" width="7" height="7" /><rect
-									x="14"
-									y="3"
-									width="7"
-									height="7"
-								/><rect x="3" y="14" width="7" height="7" /><rect
-									x="14"
-									y="14"
-									width="7"
-									height="7"
-								/></svg
-							>
-							Grid
+							<IconBorderAll size={20}/>
+									Grid
 						</button>
 						<button
 							class="toggle-btn {settings.image_layout === 'masonry' ? 'active' : ''}"
 							onclick={() => onSave("image_layout", "masonry")}
 						>
-							<svg
-								width="13"
-								height="13"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								><rect x="3" y="3" width="7" height="10" /><rect
-									x="14"
-									y="3"
-									width="7"
-									height="6"
-								/><rect x="3" y="16" width="7" height="5" /><rect
-									x="14"
-									y="12"
-									width="7"
-									height="9"
-								/></svg
-							>
-							Masonry
+							<IconLayout2 size={20} />
+									Masonry
 						</button>
 					</div>
 				</div>
@@ -287,15 +243,7 @@
 									{availableModels.find((m) => m.id === settings.model_family)?.name ??
 										"Select model"}
 								</span>
-								<svg
-									width="12"
-									height="12"
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									><polyline points="6 9 12 15 18 9"></polyline></svg
-								>
+								<IconChevronRight size={18}/>
 							</button>
 
 							{#if showDropdown}
@@ -421,7 +369,7 @@
 					style="position: relative; z-index: 11;"
 				>
 					<div class="warning-header">
-						<span>⚠️ Switch Model</span>
+						<span><IconAlertTriangle />Switch Model</span>
 					</div>
 					<div class="warning-body">
 						<p>
