@@ -16,40 +16,27 @@
 		onManageFoldersClick: () => void;
 		onCollectionsClick: () => void;
 	} = $props();
-
-	function handleKeydown(e: KeyboardEvent) {
-		if (e.key === "Escape") onClose();
-	}
 </script>
 
 <div
-	class="hamburger-menu"
-	role="menu"
-	tabindex="-1"
-	onclick={(e: MouseEvent) => e.stopPropagation()}
-	onkeydown={handleKeydown}
+		class="hamburger-menu"
+		role="menu"
+		tabindex="-1"
+		onclick={(e: MouseEvent) => e.stopPropagation()}
+		onkeydown={(e: KeyboardEvent) => e.key === "Escape" && onClose()}
 >
-	<button
-		class="h-menu-item"
-		role="menuitem"
-		onclick={onIndexClick}
-		disabled={indexing}
-	>
-		<IconUpload size={18}/>
-		Index Images
+	<button class="h-menu-item" role="menuitem" onclick={onIndexClick} disabled={indexing}>
+		<IconUpload size={18} /> Index Images
 	</button>
 	<button class="h-menu-item" role="menuitem" onclick={onManageFoldersClick}>
-		<IconFolder size={18}/>
-		Manage Folders
+		<IconFolder size={18} /> Manage Folders
 	</button>
 	<button class="h-menu-item" role="menuitem" onclick={onCollectionsClick}>
-		<IconLibrary size={18}/>
-		Collections
+		<IconLibrary size={18} /> Collections
 	</button>
 	<div class="h-menu-divider" role="separator"></div>
 	<button class="h-menu-item" role="menuitem" onclick={onSettingsClick}>
-		<IconSettings size={18} />
-		Settings
+		<IconSettings size={18} /> Settings
 	</button>
 </div>
 

@@ -119,7 +119,7 @@
 		</button>
 
 		<div class="search-wrap">
-			<IconSearch size={18} />
+			<span class="search-icon"><IconSearch size={18} /></span>
 			<input
 				class="search-input input"
 				value={query}

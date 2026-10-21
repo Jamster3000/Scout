@@ -305,25 +305,23 @@
 
 {#if collectionIsOpen}
 	<div
-		class="modal-backdrop"
-		role="button"
-		tabindex="0"
-		aria-label="Close Collections Modal"
-		onclick={(e: MouseEvent) => {
-			if (e.target === e.currentTarget) modals.close("collection");
-		}}
-		onkeydown={(e: KeyboardEvent) => {
-			if (e.key === "Enter" || e.key === " ") modals.close("collection");
-		}}
+			class="modal-backdrop"
+			role="button"
+			tabindex="0"
+			aria-label="Close Collections Modal"
+			onclick={(e: MouseEvent) =>
+			e.target === e.currentTarget && modals.close("collection")}
+			onkeydown={(e: KeyboardEvent) =>
+			(e.key === "Enter" || e.key === " ") && modals.close("collection")}
 	>
 		<div class="collections-modal-content">
 			<div class="collections-modal-header">
 				<h2>Collections</h2>
 				<button
-					class="modal-close"
-					type="button"
-					onclick={() => (modals.close("collection"))}
-					aria-label="Close modal"
+						class="modal-close"
+						type="button"
+						onclick={() => modals.close("collection")}
+						aria-label="Close modal"
 				>
 					<IconX />
 				</button>
@@ -334,39 +332,37 @@
 					<div class="sidebar-header">
 						<h3>Collections</h3>
 						<button
-							class="btn btn-secondary"
-							type="button"
-							onclick={() => (newForm.open = !newForm.open)}
-							title="New collection"
+								class="btn btn-secondary"
+								type="button"
+								onclick={() => (newForm.open = !newForm.open)}
+								title="New collection"
 						>
-							<IconPlus size={18}/>
+							<IconPlus size={18} />
 						</button>
 					</div>
 
 					{#if newForm.open}
 						<div class="new-form">
 							{#if error}
-								<div class="error-message" role="alert">
-									{error}
-								</div>
+								<div class="error-message" role="alert">{error}</div>
 							{/if}
 							<input
-								type="text"
-								placeholder="Collection name"
-								bind:value={newForm.name}
-								onkeydown={(e: KeyboardEvent) =>
+									type="text"
+									placeholder="Collection name"
+									bind:value={newForm.name}
+									onkeydown={(e: KeyboardEvent) =>
 									e.key === "Enter" && createCollection()}
 							/>
 							<textarea
-								placeholder="Description (optional)"
-								bind:value={newForm.description}
-								rows="2"
+									placeholder="Description (optional)"
+									bind:value={newForm.description}
+									rows="2"
 							></textarea>
 							<button
-								class="btn-create"
-								type="button"
-								onclick={createCollection}
-								disabled={loading || !newForm.name.trim()}
+									class="btn-create"
+									type="button"
+									onclick={createCollection}
+									disabled={loading || !newForm.name.trim()}
 							>
 								Create
 							</button>
@@ -376,15 +372,12 @@
 					<div class="collections-list">
 						{#each collections as collection (collection.id)}
 							<button
-								class="collection-item"
-								type="button"
-								class:active={selectedCollectionId ===
-									collection.id}
-								onclick={() => selectCollection(collection.id)}
+									class="collection-item"
+									class:active={selectedCollectionId === collection.id}
+									type="button"
+									onclick={() => selectCollection(collection.id)}
 							>
-								<span class="collection-item-name"
-									>{collection.name}</span
-								>
+								<span class="collection-item-name">{collection.name}</span>
 							</button>
 						{/each}
 					</div>
@@ -396,33 +389,31 @@
 							<div class="header-title">
 								<h3>{selectedCollection.name}</h3>
 								{#if selectedCollection.description}
-									<p class="header-description">
-										{selectedCollection.description}
-									</p>
+									<p class="header-description">{selectedCollection.description}</p>
 								{/if}
 							</div>
 							<div class="header-buttons">
 								<button
-									class="btn-action"
-									type="button"
-									onclick={editCollection}
-									title="Edit collection name and description"
+										class="btn-action"
+										type="button"
+										onclick={editCollection}
+										title="Edit collection name and description"
 								>
-									<IconEdit size={25}/>
+									<IconEdit size={25} />
 								</button>
 								<button
-									class="btn-action"
-									type="button"
-									onclick={clearCollectionImages}
-									title="Remove all images from collection"
+										class="btn-action"
+										type="button"
+										onclick={clearCollectionImages}
+										title="Remove all images from collection"
 								>
-									<IconPhotoX size={25}/>
+									<IconPhotoX size={25} />
 								</button>
 								<button
-									class="btn-delete"
-									type="button"
-									onclick={deleteCollection}
-									title="Delete collection"
+										class="btn-delete"
+										type="button"
+										onclick={deleteCollection}
+										title="Delete collection"
 								>
 									<IconTrash size={25} />
 								</button>
@@ -432,53 +423,41 @@
 						<div class="gallery-wrapper">
 							{#if collectionImages.length > 0}
 								<Gallery
-									results={collectionImages}
-									count={collectionImages.length}
-									selectedPaths={selectedImagePaths}
-									feedbackFlash={new Map()}
-									{deletingPaths}
-									layout="grid"
-									onCardClick={(e, path) => {
+										results={collectionImages}
+										count={collectionImages.length}
+										selectedPaths={selectedImagePaths}
+										feedbackFlash={new Map()}
+										{deletingPaths}
+										layout="grid"
+										onCardClick={(e, path) => {
 										if (e.ctrlKey || e.metaKey) {
-											const newSet = new Set(
-												selectedImagePaths,
-											);
-											if (newSet.has(path))
-												newSet.delete(path);
-											else newSet.add(path);
-											selectedImagePaths = newSet;
+											const next = new Set(selectedImagePaths);
+											if (next.has(path)) next.delete(path);
+											else next.add(path);
+											selectedImagePaths = next;
 										} else {
-											selectedImagePaths = new Set([
-												path,
-											]);
+											selectedImagePaths = new Set([path]);
 											openLightbox(path);
 										}
 									}}
-									onCardRightClick={(e, path) => {
+										onCardRightClick={(e, path) => {
 										e.preventDefault();
 										if (!selectedImagePaths.has(path)) {
-											selectedImagePaths = new Set([
-												path,
-											]);
+											selectedImagePaths = new Set([path]);
 										}
 										const menuW = 200;
-										const menuH =
-											selectedImagePaths.size > 1
-												? 140
-												: 160;
-										const x =
-											e.clientX + menuW >
-											window.innerWidth
+										const menuH = selectedImagePaths.size > 1 ? 140 : 160;
+										contextMenu = {
+											x: e.clientX + menuW > window.innerWidth
 												? e.clientX - menuW
-												: e.clientX;
-										const y =
-											e.clientY + menuH >
-											window.innerHeight
+												: e.clientX,
+											y: e.clientY + menuH > window.innerHeight
 												? e.clientY - menuH
-												: e.clientY;
-										contextMenu = { x, y, path };
+												: e.clientY,
+											path,
+										};
 									}}
-									onGridClick={() => {
+										onGridClick={() => {
 										selectedImagePaths = new Set();
 										contextMenu = null;
 									}}
@@ -491,53 +470,29 @@
 						</div>
 
 						{#if contextMenu}
+							{@const menu = contextMenu}
 							<div
-								class="collection-context-menu"
-								style="left:{contextMenu.x}px; top:{contextMenu.y}px"
-								role="menu"
+									class="collection-context-menu"
+									style:left="{menu.x}px"
+									style:top="{menu.y}px"
+									role="menu"
 							>
 								{#if selectedImagePaths.size > 1}
 									<div class="ctx-header">
 										{selectedImagePaths.size} images selected
 									</div>
 								{/if}
-								<button
-									type="button"
-									onclick={() =>
-										openLightbox(contextMenu!.path)}
-									class="menu-item"
-								>
-									<IconPhoto size={22} />
-									Open
+								<button type="button" class="menu-item" onclick={() => openLightbox(menu.path)}>
+									<IconPhoto size={22} /> Open
 								</button>
-								<button
-									type="button"
-									onclick={() =>
-										removeFromCollection(contextMenu!.path)}
-									class="menu-item"
-								>
-									<IconMinus size={22} />
-									Remove from collection
+								<button type="button" class="menu-item" onclick={() => removeFromCollection(menu.path)}>
+									<IconMinus size={22} /> Remove from collection
 								</button>
-								<button
-									type="button"
-									onclick={() =>
-										deleteImageFromDb(contextMenu!.path)}
-									class="menu-item menu-warn"
-								>
-									<IconTrashX size={22} />
-									Delete from database
+								<button type="button" class="menu-item menu-warn" onclick={() => deleteImageFromDb(menu.path)}>
+									<IconTrashX size={22} /> Delete from database
 								</button>
-								<button
-									type="button"
-									onclick={() =>
-										deleteImageFromSystem(
-											contextMenu!.path,
-										)}
-									class="menu-item menu-danger"
-								>
-									<IconTrash  size={22} />
-											Delete from system
+								<button type="button" class="menu-item menu-danger" onclick={() => deleteImageFromSystem(menu.path)}>
+									<IconTrash size={22} /> Delete from system
 								</button>
 							</div>
 						{/if}

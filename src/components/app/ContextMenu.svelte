@@ -82,20 +82,16 @@
 		<div class="ctx-header">{selectedPaths.size} images selected</div>
 	{:else}
 		<button class="ctx-item" role="menuitem" onclick={onOpen}>
-			<IconPhoto size={18} />
-			Open
+			<IconPhoto size={18} /> Open
 		</button>
 		<button class="ctx-item" role="menuitem" onclick={onShowInFolder}>
-			<IconFolder size={18} />
-			Show in folder
+			<IconFolder size={18} /> Show in folder
 		</button>
 		<button class="ctx-item" role="menuitem" onclick={onFindSimilar}>
-			<IconListSearch size={18} />
-			Find similar
+			<IconListSearch size={18} /> Find similar
 		</button>
 		<button class="ctx-item" role="menuitem" onclick={onCopyPath}>
-			<IconCopy size={18} />
-			Copy path
+			<IconCopy size={18} /> Copy path
 		</button>
 		<div class="ctx-divider"></div>
 	{/if}
@@ -106,17 +102,13 @@
 			tabindex="-1"
 			onmouseenter={() => (showCollectionSubmenu = true)}
 			onmouseleave={() => (showCollectionSubmenu = false)}
-			onkeydown={(e: KeyboardEvent) => {
-			if (e.key === "Enter" || e.key === " ") {
-				showCollectionSubmenu = !showCollectionSubmenu;
-			}
-		}}
+			onkeydown={(e: KeyboardEvent) =>
+			(e.key === "Enter" || e.key === " ") &&
+			(showCollectionSubmenu = !showCollectionSubmenu)}
 	>
 		<IconFileStack size={18} />
 		<span>Add to collection</span>
-		<span class="ctx-arrow">
-			<IconArrowBadgeRight size={22} />
-		</span>
+		<span class="ctx-arrow"><IconArrowBadgeRight size={22} /></span>
 
 		{#if showCollectionSubmenu}
 			<div class="ctx-submenu" role="menu" tabindex="-1">
@@ -160,23 +152,19 @@
 	<div class="ctx-divider"></div>
 
 	<button class="ctx-item ctx-correct" role="menuitem" onclick={onMarkCorrect}>
-		<IconCheck size={18} />
-		Relevant
+		<IconCheck size={18} /> Relevant
 	</button>
 	<button class="ctx-item ctx-incorrect" role="menuitem" onclick={onMarkIncorrect}>
-		<IconX size={18} />
-		Not relevant
+		<IconX size={18} /> Not relevant
 	</button>
 
 	<div class="ctx-divider"></div>
 
 	<button class="ctx-item ctx-warn" role="menuitem" onclick={onDeleteFromDb}>
-		<IconTrashX size={18} />
-		Remove from index
+		<IconTrashX size={18} /> Remove from index
 	</button>
 	<button class="ctx-item ctx-danger" role="menuitem" onclick={onDeleteFromSystem}>
-		<IconTrash size={18} />
-		Delete from system
+		<IconTrash size={18} /> Delete from system
 	</button>
 </div>
 

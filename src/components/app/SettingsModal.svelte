@@ -110,290 +110,272 @@
 
 {#snippet toggle(checked: boolean, onToggle: (on: boolean) => void)}
 	<label class="custom-checkbox">
-		<input
-				type="checkbox"
-				{checked}
-				onchange={(e) => onToggle(e.currentTarget.checked)}
-		/>
-		<span class="checkbox-track">
-			<span class="checkbox-thumb"></span>
-		</span>
+		<input type="checkbox" {checked} onchange={(e) => onToggle(e.currentTarget.checked)} />
+		<span class="checkbox-track"><span class="checkbox-thumb"></span></span>
 	</label>
 {/snippet}
 
 <svelte:window onkeydown={handleKeydown} onclick={handleWindowClick} />
 
 {#if $modals.settings}
-<div class="modal-backdrop" style="position: fixed; inset: 0;">
-	<button
-		type="button"
-		class="backdrop-trigger"
-		onclick={close}
-		aria-label="Close settings"
-		style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
-	></button>
+	<div class="modal-backdrop">
+		<button type="button" class="backdrop-trigger" onclick={close} aria-label="Close settings"></button>
 
-	<div
-		class="modal"
-		role="dialog"
-		aria-modal="true"
-		aria-label="Settings"
-		style="position: relative; z-index: 1;"
-	>
-		<div class="modal-header">
-			<span class="modal-title">Settings</span>
-			<button class="modal-close" onclick={close}>✕</button>
-		</div>
-		<div class="modal-body">
-			<div class="settings-section">
-				<span class="settings-section-title">Appearance</span>
-
-				<div class="settings-row">
-					<div class="settings-label">
-						<span>Image layout</span>
-						<span class="settings-hint">How search results are displayed</span>
-					</div>
-					<div class="toggle-group small">
-						<button
-							class="toggle-btn {settings.image_layout === 'grid' ? 'active' : ''}"
-							onclick={() => onSave("image_layout", "grid")}
-						>
-							<IconBorderAll size={20}/>
-									Grid
-						</button>
-						<button
-							class="toggle-btn {settings.image_layout === 'masonry' ? 'active' : ''}"
-							onclick={() => onSave("image_layout", "masonry")}
-						>
-							<IconLayout2 size={20} />
-									Masonry
-						</button>
-					</div>
-				</div>
-
-				<div class="settings-row">
-					<div class="settings-label">
-						<span>Thumbnail size</span>
-						<span class="settings-hint"
-							>Stored thumbnail resolution in pixels — changing requires
-							re-indexing</span
-						>
-					</div>
-					<div class="settings-input-wrap">
-						<input
-							type="number"
-							class="settings-number-input"
-							min="64"
-							max="512"
-							step="32"
-							value={settings.thumbnail_size}
-							oninput={(e) => {
-								onSave("thumbnail_size", e.currentTarget.value);
-								thumbnailSizeChanged = true;
-							}}
-						/>
-						<span class="settings-unit">px</span>
-						{#if thumbnailSizeChanged}
-							<button class="btn btn-primary" onclick={runRegen}>
-								Regen
-							</button>
-						{/if}
-					</div>
-				</div>
-
-				<div class="settings-row">
-					<div class="settings-label">
-						<span>Excluded file types</span>
-						<span class="settings-hint"
-							>Comma-separated list (e.g., gif,tiff,svg)</span
-						>
-					</div>
-					<div class="settings-input-wrap">
-						<input
-							type="text"
-							class="input setting-input"
-							value={settings.excluded_file_types || ""}
-							placeholder="gif,tiff,svg"
-							oninput={(e) =>
-								onSave("excluded_file_types", e.currentTarget.value)}
-						/>
-					</div>
-				</div>
+		<div class="modal" role="dialog" aria-modal="true" aria-label="Settings">
+			<div class="modal-header">
+				<span class="modal-title">Settings</span>
+				<button class="modal-close" onclick={close}>✕</button>
 			</div>
 
-			<div class="settings-divider"></div>
+			<div class="modal-body">
+				<div class="settings-section">
+					<span class="settings-section-title">Appearance</span>
 
-			<div class="settings-section">
-				<span class="settings-section-title">Models</span>
-
-				<div class="settings-row">
-					<div class="settings-label">
-						<span>Embedding model</span>
-						<span class="settings-hint"
-							>Changes take effect after app restart. Requires re-indexing.</span
-						>
-					</div>
-					<div class="settings-input-wrap">
-						<div class="custom-select" bind:this={selectContainer}>
+					<div class="settings-row">
+						<div class="settings-label">
+							<span>Image layout</span>
+							<span class="settings-hint">How search results are displayed</span>
+						</div>
+						<div class="toggle-group small">
 							<button
-								class="custom-select-button"
-								onclick={() => (showDropdown = !showDropdown)}
+									class="toggle-btn"
+									class:active={settings.image_layout === "grid"}
+									onclick={() => onSave("image_layout", "grid")}
 							>
-								<span class="selected-text">
-									{availableModels.find((m) => m.id === settings.model_family)?.name ??
-										"Select model"}
-								</span>
-								<IconChevronRight size={18}/>
+								<IconBorderAll size={20} /> Grid
 							</button>
+							<button
+									class="toggle-btn"
+									class:active={settings.image_layout === "masonry"}
+									onclick={() => onSave("image_layout", "masonry")}
+							>
+								<IconLayout2 size={20} /> Masonry
+							</button>
+						</div>
+					</div>
 
-							{#if showDropdown}
-								<div class="custom-select-dropdown">
-									{#each availableModels as model (model.id)}
-										<button
-											class="custom-select-option {settings.model_family === model.id ? 'selected' : ''}"
-											onclick={() => selectModel(model)}
-										>
-											<span class="option-name">{model.name}</span>
-											<span class="option-description">{model.description}</span>
-										</button>
-									{/each}
-								</div>
+					<div class="settings-row">
+						<div class="settings-label">
+							<span>Thumbnail size</span>
+							<span class="settings-hint">
+								Stored thumbnail resolution in pixels — changing requires re-indexing
+							</span>
+						</div>
+						<div class="settings-input-wrap">
+							<input
+									type="number"
+									class="settings-number-input"
+									min="64"
+									max="512"
+									step="32"
+									value={settings.thumbnail_size}
+									oninput={(e) => {
+									onSave("thumbnail_size", e.currentTarget.value);
+									thumbnailSizeChanged = true;
+								}}
+							/>
+							<span class="settings-unit">px</span>
+							{#if thumbnailSizeChanged}
+								<button class="btn btn-primary" onclick={runRegen}>Regen</button>
 							{/if}
 						</div>
 					</div>
+
+					<div class="settings-row">
+						<div class="settings-label">
+							<span>Excluded file types</span>
+							<span class="settings-hint">Comma-separated list (e.g., gif,tiff,svg)</span>
+						</div>
+						<div class="settings-input-wrap">
+							<input
+									type="text"
+									class="input setting-input"
+									value={settings.excluded_file_types || ""}
+									placeholder="gif,tiff,svg"
+									oninput={(e) => onSave("excluded_file_types", e.currentTarget.value)}
+							/>
+						</div>
+					</div>
+				</div>
+
+				<div class="settings-divider"></div>
+
+				<div class="settings-section">
+					<span class="settings-section-title">Models</span>
+
+					<div class="settings-row">
+						<div class="settings-label">
+							<span>Embedding model</span>
+							<span class="settings-hint">
+								Changes take effect after app restart. Requires re-indexing.
+							</span>
+						</div>
+						<div class="settings-input-wrap">
+							<div class="custom-select" bind:this={selectContainer}>
+								<button class="custom-select-button" onclick={() => (showDropdown = !showDropdown)}>
+									<span class="selected-text">
+										{availableModels.find((m) => m.id === settings.model_family)?.name ?? "Select model"}
+									</span>
+									<IconChevronRight size={18} />
+								</button>
+
+								{#if showDropdown}
+									<div class="custom-select-dropdown">
+										{#each availableModels as model (model.id)}
+											<button
+													class="custom-select-option"
+													class:selected={settings.model_family === model.id}
+													onclick={() => selectModel(model)}
+											>
+												<span class="option-name">{model.name}</span>
+												<span class="option-description">{model.description}</span>
+											</button>
+										{/each}
+									</div>
+								{/if}
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<div class="settings-divider"></div>
+
+				<div class="settings-section">
+					<span class="settings-section-title">Notifications</span>
+					<div class="settings-row">
+						<div class="settings-label">
+							<span>Notify on indexing complete</span>
+							<span class="settings-hint">Show a system notification when indexing finishes</span>
+						</div>
+						{@render toggle(settings.notify_on_complete === "1", (on) =>
+								onSave("notify_on_complete", on ? "1" : "0"),
+						)}
+					</div>
+				</div>
+
+				<div class="settings-divider"></div>
+
+				<div class="settings-section">
+					<span class="settings-section-title">Deletion</span>
+
+					<div class="settings-row">
+						<div class="settings-label">
+							<span>Prompt before removing from database</span>
+							<span class="settings-hint">
+								Show confirmation dialog before removing an image from the index
+							</span>
+						</div>
+						{@render toggle(settings.prompt_delete_db === "1", (on) =>
+								onSave("prompt_delete_db", on ? "1" : "0"),
+						)}
+					</div>
+
+					<div class="settings-row">
+						<div class="settings-label">
+							<span>Prompt before deleting from system</span>
+							<span class="settings-hint">Show confirmation dialog before permanently deleting a file</span>
+						</div>
+						{@render toggle(settings.prompt_delete_system === "1", (on) =>
+								onSave("prompt_delete_system", on ? "1" : "0"),
+						)}
+					</div>
+				</div>
+
+				<div class="settings-divider"></div>
+
+				<div class="settings-section">
+					<span class="settings-section-title">Duplicates</span>
+					<div class="settings-row">
+						<div class="settings-label">
+							<span>Find &amp; remove duplicates now</span>
+							<span class="settings-hint">Scan the current index for duplicate images and remove them</span>
+						</div>
+						<button class="btn btn-primary" onclick={runDuplicateFind}>Run now</button>
+					</div>
+				</div>
+
+				<div class="settings-divider"></div>
+
+				<div class="settings-section">
+					<span class="settings-section-title">Danger Zone</span>
+					<div class="settings-row">
+						<div class="settings-label">
+							<span>Clear entire database</span>
+							<span class="settings-hint">
+								Remove all indexed images, embeddings, thumbnails, and feedback from the database.
+								Files on disk are not deleted.
+							</span>
+						</div>
+						<button class="btn btn-primary danger" onclick={runClearDatabase}>Clear Database</button>
+					</div>
 				</div>
 			</div>
 
-			<div class="settings-divider"></div>
+			{#if pendingModel}
+				<div class="warning-overlay">
+					<button
+							type="button"
+							class="backdrop-trigger"
+							onclick={cancelModelChange}
+							aria-label="Cancel model configuration change"
+					></button>
 
-			<div class="settings-section">
-				<span class="settings-section-title">Notifications</span>
-
-				<div class="settings-row">
-					<div class="settings-label">
-						<span>Notify on indexing complete</span>
-						<span class="settings-hint"
-							>Show a system notification when indexing finishes</span
-						>
+					<div class="warning-modal" role="dialog" aria-modal="true" aria-label="Switch Model Warning">
+						<div class="warning-header">
+							<span><IconAlertTriangle /> Switch Model</span>
+						</div>
+						<div class="warning-body">
+							<p>
+								Switching models may require Scout to re-analyse your images — but if you've used
+								this model before, it'll switch instantly.
+							</p>
+							<p>Your folders and collections won't be affected.</p>
+						</div>
+						<div class="warning-actions">
+							<button class="btn btn-primary" onclick={cancelModelChange}>Cancel</button>
+							<button class="btn btn-primary danger" onclick={confirmModelChange}>Switch Model</button>
+						</div>
 					</div>
-					{@render toggle(settings.notify_on_complete === "1", (on) =>
-						onSave("notify_on_complete", on ? "1" : "0"),
-					)}
 				</div>
-			</div>
-
-			<div class="settings-divider"></div>
-
-			<div class="settings-section">
-				<span class="settings-section-title">Deletion</span>
-
-				<div class="settings-row">
-					<div class="settings-label">
-						<span>Prompt before removing from database</span>
-						<span class="settings-hint"
-							>Show confirmation dialog before removing an image from the
-							index</span
-						>
-					</div>
-					{@render toggle(settings.prompt_delete_db === "1", (on) =>
-						onSave("prompt_delete_db", on ? "1" : "0"),
-					)}
-				</div>
-
-				<div class="settings-row">
-					<div class="settings-label">
-						<span>Prompt before deleting from system</span>
-						<span class="settings-hint"
-							>Show confirmation dialog before permanently deleting a file</span
-						>
-					</div>
-					{@render toggle(settings.prompt_delete_system === "1", (on) =>
-						onSave("prompt_delete_system", on ? "1" : "0"),
-					)}
-				</div>
-			</div>
-
-			<div class="settings-divider"></div>
-
-			<div class="settings-section">
-				<span class="settings-section-title">Duplicates</span>
-
-				<div class="settings-row">
-					<div class="settings-label">
-						<span>Find &amp; remove duplicates now</span>
-						<span class="settings-hint"
-							>Scan the current index for duplicate images and remove them</span
-						>
-					</div>
-					<button class="btn btn-primary" onclick={runDuplicateFind}>
-						Run now
-					</button>
-				</div>
-			</div>
-
-			<div class="settings-divider"></div>
-
-			<div class="settings-section">
-				<span class="settings-section-title">Danger Zone</span>
-
-				<div class="settings-row">
-					<div class="settings-label">
-						<span>Clear entire database</span>
-						<span class="settings-hint"
-							>Remove all indexed images, embeddings, thumbnails, and feedback
-							from the database. Files on disk are not deleted.</span
-						>
-					</div>
-					<button class="btn btn-primary danger" onclick={runClearDatabase}>
-						Clear Database
-					</button>
-				</div>
-			</div>
+			{/if}
 		</div>
-
-		{#if pendingModel}
-			<div class="modal-backdrop-overlay" style="position: fixed; inset: 0; z-index: 10;">
-				<button
-					type="button"
-					class="backdrop-trigger"
-					onclick={cancelModelChange}
-					aria-label="Cancel model configuration change"
-					style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
-				></button>
-
-				<div
-					class="warning-modal"
-					role="dialog"
-					aria-modal="true"
-					aria-label="Switch Model Warning"
-					style="position: relative; z-index: 11;"
-				>
-					<div class="warning-header">
-						<span><IconAlertTriangle />Switch Model</span>
-					</div>
-					<div class="warning-body">
-						<p>
-							Switching models may require Scout to re-analyse your images —
-							but if you've used this model before, it'll switch instantly.
-						</p>
-						<p>Your folders and collections won't be affected.</p>
-					</div>
-					<div class="warning-actions">
-						<button class="btn btn-primary" onclick={cancelModelChange}>
-							Cancel
-						</button>
-						<button class="btn btn-primary danger" onclick={confirmModelChange}>
-							Switch Model
-						</button>
-					</div>
-				</div>
-			</div>
-		{/if}
 	</div>
-</div>
 {/if}
 
 <style>
+	.modal {
+		position: relative;
+		z-index: 1;
+	}
+
+	.modal-backdrop {
+		position: fixed;
+		inset: 0;
+	}
+
+	.backdrop-trigger {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		padding: 0;
+		border: none;
+		background: transparent;
+		cursor: default;
+	}
+
+	.warning-overlay {
+		position: fixed;
+		inset: 0;
+		z-index: 10;
+	}
+
+	.warning-modal {
+		position: relative;
+		z-index: 11;
+	}
+
 	.modal {
 		min-width: calc(100% - 200px);
 	}
@@ -577,19 +559,6 @@
 		background: white;
 	}
 
-	.checkbox-check {
-		position: absolute;
-		width: 10px;
-		height: 8px;
-		left: 19px;
-		opacity: 0;
-		transition: opacity 0.2s;
-	}
-
-	.custom-checkbox input:checked ~ .checkbox-track .checkbox-check {
-		opacity: 1;
-	}
-
 	.custom-select {
 		position: relative;
 		width: 100%;
@@ -680,16 +649,6 @@
 		line-height: 1.4;
 		word-wrap: break-word;
 		white-space: normal;
-	}
-
-	.modal-backdrop-overlay {
-		position: fixed;
-		inset: 0;
-		background: rgba(0, 0, 0, 0.5);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		z-index: 300;
 	}
 
 	.warning-modal {

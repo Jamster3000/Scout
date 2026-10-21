@@ -1,8 +1,8 @@
 <script lang="ts">
-    import {convertFileSrc} from "@tauri-apps/api/core";
-    import {thumbUrl} from "$lib/thumbs";
+	import {convertFileSrc} from "@tauri-apps/api/core";
+	import {thumbUrl} from "$lib/thumbs";
 
-    type Hit = [string, number, number, number[] | null, number[] | null];
+	type Hit = [string, number, number, number[] | null, number[] | null];
 	type Flash = "correct" | "incorrect" | "collection";
 
 	let {
@@ -150,7 +150,7 @@
 					class:flash-incorrect={flash === "incorrect"}
 					class:flash-collection={flash === "collection"}
 					class:deleting={deletingPaths.has(path)}
-					style="--i: {Math.min(i, 40)}"
+					style:--i={Math.min(i, 40)}
 					onclick={(e: MouseEvent) => {
 						e.stopPropagation();
 						onCardClick(e, path, i, rawWebp);

@@ -29,21 +29,19 @@
 </script>
 
 {#if groups.length > 0}
-	<div class="modal-backdrop" style="position: fixed; inset: 0;">
+	<div class="modal-backdrop">
 		<button
-			type="button"
-			class="backdrop-trigger"
-			onclick={close}
-			aria-label="Close duplicates dialog"
-			style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
+				type="button"
+				class="backdrop-trigger"
+				onclick={close}
+				aria-label="Close duplicates dialog"
 		></button>
 
 		<div
-			class="modal duplicates-modal"
-			role="dialog"
-			aria-modal="true"
-			aria-label="Duplicates found"
-			style="position: relative; z-index: 1;"
+				class="modal duplicates-modal"
+				role="dialog"
+				aria-modal="true"
+				aria-label="Duplicates found"
 		>
 			<div class="modal-header">
 				<span class="modal-title">Duplicates Found</span>
@@ -55,13 +53,11 @@
 						{groups.length} group{groups.length !== 1 ? "s" : ""} found —
 						{removeCount} images will be removed
 					</span>
-					<span class="dup-summary-mode {isSystemMode ? 'danger' : ''}">
+					<span class="dup-summary-mode" class:danger={isSystemMode}>
 						{#if isSystemMode}
-							<IconTrash />
-							Will permanently delete files from your system
+							<IconTrash /> Will permanently delete files from your system
 						{:else}
-							<IconTrashX />
-							Will remove from index only — files stay on your system
+							<IconTrashX /> Will remove from index only — files stay on your system
 						{/if}
 					</span>
 				</div>
@@ -71,11 +67,8 @@
 						<div class="dup-group">
 							<div class="dup-group-images">
 								{#each group as path, gi}
-									<div class="dup-img-wrap {gi === 0 ? 'dup-keep' : 'dup-remove'}">
-										<img
-											src={convertFileSrc(path)}
-											alt={path.split("\\").pop()}
-										/>
+									<div class="dup-img-wrap" class:dup-keep={gi === 0} class:dup-remove={gi !== 0}>
+										<img src={convertFileSrc(path)} alt={path.split("\\").pop()} />
 										<span class="dup-img-label">{gi === 0 ? "Keep" : "Remove"}</span>
 									</div>
 								{/each}
@@ -83,17 +76,13 @@
 						</div>
 					{/each}
 					{#if groups.length > 8}
-						<p class="settings-hint" style="padding: 8px 0; text-align:center">
-							...and {groups.length - 8} more groups not shown
-						</p>
+						<p class="more-groups-note">...and {groups.length - 8} more groups not shown</p>
 					{/if}
 				</div>
 
 				<div class="modal-footer">
 					<button class="btn btn-primary" onclick={close}>Cancel</button>
-					<button class="btn btn-primary" onclick={handleRemove}>
-						Remove from Index
-					</button>
+					<button class="btn btn-primary" onclick={handleRemove}>Remove from Index</button>
 				</div>
 			</div>
 		</div>
@@ -101,6 +90,31 @@
 {/if}
 
 <style>
+	.modal-backdrop {
+		position: fixed;
+		inset: 0;
+	}
+
+	.backdrop-trigger {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		padding: 0;
+		border: none;
+		background: transparent;
+		cursor: default;
+	}
+
+	.more-groups-note {
+		padding: 8px 0;
+		text-align: center;
+		font-size: 11px;
+		color: var(--primary-light);
+		line-height: 1.4;
+	}
+
 	.dup-summary {
 		display: flex;
 		flex-direction: column;
@@ -203,12 +217,6 @@
 		padding-top: 16px;
 		border-top: var(--border-small) solid var(--primary-dark);
 		margin-top: 2px;
-	}
-
-	.settings-hint {
-		font-size: 11px;
-		color: var(--primary-light);
-		line-height: 1.4;
 	}
 
 	@media (max-width: 680px) {

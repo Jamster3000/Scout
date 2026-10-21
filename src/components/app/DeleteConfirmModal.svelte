@@ -25,60 +25,75 @@
 </script>
 
 {#if pending}
-	<div class="modal-backdrop" style="position: fixed; inset: 0;">
+	<div class="modal-backdrop">
 		<button
-			type="button"
-			class="backdrop-trigger"
-			onclick={close}
-			aria-label="Close confirmation dialog"
-			style="position: absolute; inset: 0; background: transparent; border: none; padding: 0; margin: 0; width: 100%; height: 100%; cursor: default;"
+				type="button"
+				class="backdrop-trigger"
+				onclick={close}
+				aria-label="Close confirmation dialog"
 		></button>
 
 		<div
-			class="modal confirm-modal"
-			role="dialog"
-			aria-modal="true"
-			aria-label="Confirm delete"
-			style="position: relative; z-index: 1;"
+				class="modal confirm-modal"
+				role="dialog"
+				aria-modal="true"
+				aria-label="Confirm delete"
 		>
 			<div class="modal-header">
-				<span class="modal-title" style="color: #f87171">
-					{deleteType === "system"
-						? "Delete from system"
-						: "Delete from database"}
+				<span class="modal-title title-danger">
+					{deleteType === "system" ? "Delete from system" : "Delete from database"}
 				</span>
 				<button class="modal-close" onclick={close}>✕</button>
 			</div>
 			<div class="modal-body">
 				<p class="confirm-text">
 					{#if deleteType === "system"}
-						This will permanently delete the file from your storage.
-						This cannot be undone.
+						This will permanently delete the file from your storage. This cannot be undone.
 					{:else}
-						This will remove the image from Scout's index. The file
-						will remain on your system.
+						This will remove the image from Scout's index. The file will remain on your system.
 					{/if}
 				</p>
 				<p class="confirm-path">
-					{#if paths.length > 1}
-						{paths.length} files selected
-					{:else}
-						{firstPath}
-					{/if}
+					{paths.length > 1 ? `${paths.length} files selected` : firstPath}
 				</p>
 				<div class="modal-footer">
 					<button class="btn btn-primary" onclick={close}>Cancel</button>
 					<button class="btn btn-primary danger" onclick={handleConfirm}>
-						{deleteType === "system"
-							? "Delete file"
-							: "Remove from index"}
+						{deleteType === "system" ? "Delete file" : "Remove from index"}
 					</button>
 				</div>
 			</div>
 		</div>
 	</div>
 {/if}
+
 <style>
+	.modal-backdrop {
+		position: fixed;
+		inset: 0;
+	}
+
+	.backdrop-trigger {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		padding: 0;
+		border: none;
+		background: transparent;
+		cursor: default;
+	}
+
+	.confirm-modal {
+		position: relative;
+		z-index: 1;
+	}
+
+	.title-danger {
+		color: var(--primary-light-danger);
+	}
+
 	.confirm-text {
 		font-size: 13px;
 		color: var(--primary-very-light);

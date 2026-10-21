@@ -58,54 +58,59 @@
 	}
 </script>
 
-<div
-	class="modal-backdrop"
-	style="position: fixed; inset: 0; display: grid; place-items: center;"
->
-	<div
-		class="lightbox-inner"
-		role="dialog"
-		aria-modal="true"
-		aria-label="Image preview"
-		style="position: relative; z-index: 1;"
-	>
+<div class="modal-backdrop lightbox-backdrop">
+	<div class="lightbox-inner" role="dialog" aria-modal="true" aria-label="Image preview">
 		<button
-			type="button"
-			class="lightbox-img-wrap"
-			onwheel={handleWheel}
-			onmousemove={handleMouseMove}
-			onclick={resetZoom}
-			style="cursor: {zoomLevel > 1
-				? 'zoom-out'
-				: 'zoom-in'}; background: transparent; border: none; padding: 0;"
-			aria-label="Zoomable image, click to reset zoom"
+				type="button"
+				class="lightbox-img-wrap"
+				class:zoomed={zoomLevel > 1}
+				onwheel={handleWheel}
+				onmousemove={handleMouseMove}
+				onclick={resetZoom}
+				aria-label="Zoomable image, click to reset zoom"
 		>
 			<img
-				src={displaySrc}
-				alt={fileName}
-				style="transform: scale({zoomLevel}); transform-origin: {zoomX}% {zoomY}%; display: block;"
+					src={displaySrc}
+					alt={fileName}
+					style:transform="scale({zoomLevel})"
+					style:transform-origin="{zoomX}% {zoomY}%"
 			/>
 		</button>
+
 		<div class="lightbox-meta">
 			<span class="lightbox-name">{fileName}</span>
 			<span class="lightbox-path">{imagePath}</span>
 			<span class="lightbox-score">Match: {(score * 100).toFixed(1)}%</span>
 			<span class="lightbox-zoom">{Math.round(zoomLevel * 100)}%</span>
 			{#if onAddToCollection}
-				<button
-					class="btn btn-secondary"
-					onclick={onAddToCollection}
-					title="Add to collection"
-				>
-					<IconLibrary size={22}/>
+				<button class="btn btn-secondary" onclick={onAddToCollection} title="Add to collection">
+					<IconLibrary size={22} />
 				</button>
 			{/if}
 		</div>
+
 		<button class="lightbox-close" onclick={onClose}>✕</button>
 	</div>
 </div>
 
 <style>
+	.lightbox-backdrop {
+		display: grid;
+		place-items: center;
+	}
+
+	.lightbox-inner {
+		z-index: 1;
+	}
+
+	.lightbox-img-wrap {
+		cursor: zoom-in;
+	}
+
+	.lightbox-img-wrap.zoomed {
+		cursor: zoom-out;
+	}
+	
 	.lightbox-inner {
 		position: relative;
 		width: fit-content;
