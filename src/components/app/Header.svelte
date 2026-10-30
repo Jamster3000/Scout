@@ -215,7 +215,7 @@
 	}
 
 	.status-text {
-		font-size: var(--font-very-small);
+		font-size: var(--font-xsmall);
 		letter-spacing: 2px;
 		color: var(--primary-very-light);
 		text-transform: uppercase;
@@ -223,7 +223,7 @@
 	}
 
 	.count-text {
-		font-size: var(--font-very-small);
+		font-size: var(--font-xsmall);
 		color: var(--primary-very-light);
 		letter-spacing: 1px;
 	}

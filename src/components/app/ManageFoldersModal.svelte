@@ -344,7 +344,7 @@
 	}
 
 	.folder-count {
-		font-size: var(--font-very-small);
+		font-size: var(--font-xsmall);
 		color: var(--primary-light);
 		background: var(--primary-dark);
 		padding: 3px 8px;
@@ -451,7 +451,7 @@
 	}
 
 	.folder-path {
-		font-size: var(--font-very-small);
+		font-size: var(--font-xsmall);
 		color: var(--primary-very-light);
 		white-space: nowrap;
 		overflow: hidden;
@@ -467,7 +467,7 @@
 		display: flex;
 		align-items: center;
 		gap: 4px;
-		font-size: var(--font-very-small);
+		font-size: var(--font-xsmall);
 		color: var(--primary-very-light);
 		background: var(--primary-dark);
 		border: var(--border-small) solid var(--primary-dark);
@@ -589,7 +589,7 @@
 		min-width: 150px;
 		flex-shrink: 0;
 		padding-top: 1px;
-		font-size: var(--font-very-small);
+		font-size: var(--font-xsmall);
 		letter-spacing: 1px;
 	}
 
@@ -602,7 +602,7 @@
 
 	.detail-value.monospace {
 		font-family: var(--font-primary),serif;
-		font-size: var(--font-very-small);
+		font-size: var(--font-xsmall);
 	}
 
 	.detail-value.accent {
@@ -678,7 +678,7 @@
 	}
 
 	.confirm-path {
-		font-size: var(--font-very-small);
+		font-size: var(--font-xsmall);
 		color: var(--primary-very-light);
 		background: var(--header-background);
 		border: var(--border-small) solid var(--primary-dark);
@@ -688,7 +688,7 @@
 	}
 
 	.confirm-count {
-		font-size: var(--font-very-small);
+		font-size: var(--font-xsmall);
 		color: var(--primary-very-light);
 	}
 

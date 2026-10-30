@@ -101,7 +101,7 @@
 	}
 
 	.confirm-path {
-		font-size: var(--font-very-small);
+		font-size: var(--font-xsmall);
 		color: var(--primary-light);
 		padding: 8px 12px;
 		background: var(--background);

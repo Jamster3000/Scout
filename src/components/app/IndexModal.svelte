@@ -220,7 +220,7 @@
 		justify-content: center;
 		gap: 10px;
 		color: var(--primary-light);
-		font-size: var(--font-very-small);
+		font-size: var(--font-xsmall);
 	}
 
 	.options {
@@ -241,7 +241,7 @@
 	}
 
 	.option-hint {
-		font-size: var(--font-very-small);
+		font-size: var(--font-xsmall);
 		color: var(--primary-very-light);
 	}
 

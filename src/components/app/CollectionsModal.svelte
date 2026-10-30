@@ -14,12 +14,15 @@
 		IconTrashX,
 		IconX
 	} from "@tabler/icons-svelte-runes";
+	import Button from "$components/ui/Button.svelte"
 
 	let {
 		collections = $bindable([]),
 	}: {
 		collections: Collection[];
 	} = $props();
+
+	//TODO: Clean up TypeScript. Too much and can be made less cluttered
 
 	type CollectionImage = [string, number, number, number[] | null, null];
 
@@ -304,6 +307,7 @@
 </script>
 
 {#if collectionIsOpen}
+	<!--TODO: make modal component -->
 	<div
 			class="modal-backdrop"
 			role="button"
@@ -317,28 +321,29 @@
 		<div class="collections-modal-content">
 			<div class="collections-modal-header">
 				<h2>Collections</h2>
-				<button
-						class="modal-close"
-						type="button"
+				<Button
+						variant="transparent"
+						iconOnly={true}
 						onclick={() => modals.close("collection")}
-						aria-label="Close modal"
+						ariaLabel="Close modal"
+						title="Close modal"
 				>
 					<IconX />
-				</button>
+				</Button>
 			</div>
 
 			<div class="collections-modal-body">
 				<div class="collections-sidebar">
 					<div class="sidebar-header">
 						<h3>Collections</h3>
-						<button
-								class="btn btn-secondary"
-								type="button"
+						<Button
+								variant="transparent"
 								onclick={() => (newForm.open = !newForm.open)}
 								title="New collection"
+								iconOnly={true}
 						>
 							<IconPlus size={18} />
-						</button>
+						</Button>
 					</div>
 
 					{#if newForm.open}
@@ -346,6 +351,7 @@
 							{#if error}
 								<div class="error-message" role="alert">{error}</div>
 							{/if}
+							<!-- TODO: create input component which can optionally support textarea -->
 							<input
 									type="text"
 									placeholder="Collection name"
@@ -358,27 +364,29 @@
 									bind:value={newForm.description}
 									rows="2"
 							></textarea>
-							<button
-									class="btn-create"
-									type="button"
+							<Button
+									variant="secondary"
+									fontSize="small"
 									onclick={createCollection}
 									disabled={loading || !newForm.name.trim()}
 							>
 								Create
-							</button>
+							</Button>
 						</div>
 					{/if}
 
 					<div class="collections-list">
 						{#each collections as collection (collection.id)}
-							<button
-									class="collection-item"
-									class:active={selectedCollectionId === collection.id}
-									type="button"
-									onclick={() => selectCollection(collection.id)}
-							>
-								<span class="collection-item-name">{collection.name}</span>
-							</button>
+							<div class="collection-item-wrapper" class:active={selectedCollectionId === collection.id}>
+								<!-- TODO: the wrapper (or new div) needs to make this button fill out the max width -->
+								<Button
+										variant="transparent"
+										type="button"
+										onclick={() => selectCollection(collection.id)}
+								>
+									{collection.name}
+								</Button>
+							</div>
 						{/each}
 					</div>
 				</div>
@@ -393,33 +401,34 @@
 								{/if}
 							</div>
 							<div class="header-buttons">
-								<button
-										class="btn-action"
-										type="button"
+								<Button
+										variant="transparent"
+										iconOnly={true}
 										onclick={editCollection}
 										title="Edit collection name and description"
 								>
 									<IconEdit size={25} />
-								</button>
-								<button
-										class="btn-action"
-										type="button"
+								</Button>
+								<Button
+										variant="transparent"
+										iconOnly={true}
 										onclick={clearCollectionImages}
 										title="Remove all images from collection"
 								>
 									<IconPhotoX size={25} />
-								</button>
-								<button
-										class="btn-delete"
-										type="button"
+								</Button>
+								<Button
+										variant="transparent"
+										iconOnly={true}
 										onclick={deleteCollection}
 										title="Delete collection"
 								>
 									<IconTrash size={25} />
-								</button>
+								</Button>
 							</div>
 						</div>
 
+						<!-- TODO: This whole gallery block is extremely long and complex for absolutely no reason -->
 						<div class="gallery-wrapper">
 							{#if collectionImages.length > 0}
 								<Gallery
@@ -469,6 +478,7 @@
 							{/if}
 						</div>
 
+						<!-- TODO: Create new context menu component -->
 						{#if contextMenu}
 							{@const menu = contextMenu}
 							<div
@@ -515,6 +525,7 @@
 	/>
 {/if}
 
+<!-- TODO: This is a modal, should use a new modal component -->
 {#if editing}
 	<div
 		class="modal-overlay"
@@ -531,10 +542,12 @@
 		<div class="edit-modal">
 			<div class="edit-header">
 				<h3>Edit Collection</h3>
-				<button
-					class="close-btn"
-					type="button"
-					onclick={cancelEditCollection}>✕</button
+				<Button
+					variant="transparent"
+					iconOnly={true}
+					onclick={cancelEditCollection}>
+					<IconX />
+				</Button
 				>
 			</div>
 			<div class="edit-body">
@@ -557,15 +570,13 @@
 					></textarea>
 				</div>
 				<div class="edit-actions">
-					<button
-						class="btn btn-primary"
-						type="button"
-						onclick={cancelEditCollection}>Cancel</button
+					<Button
+						variant="primary"
+						onclick={cancelEditCollection}>Cancel</Button
 					>
-					<button
-						class="btn btn-primary"
-						type="button"
-						onclick={saveEditCollection}>Save</button
+					<Button
+						variant="secondary"
+						onclick={saveEditCollection}>Save</Button
 					>
 				</div>
 			</div>
@@ -573,6 +584,7 @@
 	</div>
 {/if}
 
+<!-- TODO: This needs to be a new modal component too -->
 {#if confirmAction?.type === "deleteCollection"}
 	<div
 		class="modal-overlay"
@@ -587,19 +599,6 @@
 		}}
 	>
 		<div class="confirm-box">
-			<div class="confirm-icon danger">
-				<svg
-					width="20"
-					height="20"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.8"
-					><polyline points="3 6 5 6 21 6" /><path
-						d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"
-					/><path d="M9 6V4h6v2" /></svg
-				>
-			</div>
 			<span class="confirm-title">Delete this collection?</span>
 			<p class="confirm-desc">
 				This will permanently delete the collection "<strong
@@ -607,21 +606,20 @@
 				>". Images will remain on disk and in the database.
 			</p>
 			<div class="confirm-actions">
-				<button
-					class="btn btn-primary"
-					type="button"
-					onclick={cancelConfirm}>Cancel</button
+				<Button
+					variant="primary"
+					onclick={cancelConfirm}>Cancel</Button
 				>
-				<button
-					class="btn btn-primary danger"
-					type="button"
-					onclick={executeDeleteCollection}>Delete Collection</button
+				<Button
+					variant="secondary"
+					onclick={executeDeleteCollection}>Delete Collection</Button
 				>
 			</div>
 		</div>
 	</div>
 {/if}
 
+<!-- TODO: make this into a new modal component -->
 {#if confirmAction?.type === "clearCollection"}
 	<div
 		class="modal-overlay"
@@ -636,19 +634,6 @@
 		}}
 	>
 		<div class="confirm-box">
-			<div class="confirm-icon warn">
-				<svg
-					width="20"
-					height="20"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.8"
-					><polyline points="3 6 5 6 21 6" /><path
-						d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"
-					/></svg
-				>
-			</div>
 			<span class="confirm-title">Remove all images?</span>
 			<p class="confirm-desc">
 				This will remove all <strong>{collectionImages.length}</strong>
@@ -656,21 +641,20 @@
 				Images will not be deleted from the database or system.
 			</p>
 			<div class="confirm-actions">
-				<button
-					class="btn btn-primary"
-					type="button"
-					onclick={cancelConfirm}>Cancel</button
+				<Button
+					variant="primary"
+					onclick={cancelConfirm}>Cancel</Button
 				>
-				<button
-					class="btn btn-primary warn"
-					type="button"
-					onclick={executeClearCollection}>Remove All</button
+				<Button
+					variant="secondary"
+					onclick={executeClearCollection}>Remove All</Button
 				>
 			</div>
 		</div>
 	</div>
 {/if}
 
+<!-- TODO: Use new modal component here -->
 {#if confirmAction?.type === "removeFromCollection"}
 	<div
 		class="modal-overlay"
@@ -685,40 +669,26 @@
 		}}
 	>
 		<div class="confirm-box">
-			<div class="confirm-icon warn">
-				<svg
-					width="20"
-					height="20"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.8"
-					><polyline points="3 6 5 6 21 6" /><path
-						d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"
-					/></svg
-				>
-			</div>
 			<span class="confirm-title">Remove from collection?</span>
 			<p class="confirm-desc">
 				This will remove this image from the collection. The image will
 				remain in the database and on your system.
 			</p>
 			<div class="confirm-actions">
-				<button
-					class="btn btn-primary"
-					type="button"
-					onclick={cancelConfirm}>Cancel</button
+				<Button
+					variant="primary"
+					onclick={cancelConfirm}>Cancel</Button
 				>
-				<button
-					class="btn btn-primary warn"
-					type="button"
-					onclick={executeRemoveFromCollection}>Remove</button
+				<Button
+					variant="secondary"
+					onclick={executeRemoveFromCollection}>Remove</Button
 				>
 			</div>
 		</div>
 	</div>
 {/if}
 
+<!-- TODO: add as a new modal component -->
 {#if confirmAction?.type === "deleteFromDb"}
 	<div
 		class="modal-overlay"
@@ -733,40 +703,26 @@
 		}}
 	>
 		<div class="confirm-box">
-			<div class="confirm-icon warn">
-				<svg
-					width="20"
-					height="20"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.8"
-					><polyline points="3 6 5 6 21 6" /><path
-						d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"
-					/></svg
-				>
-			</div>
 			<span class="confirm-title">Delete from database?</span>
 			<p class="confirm-desc">
 				This will remove this image from Scout's index. The image file
 				will remain on your system.
 			</p>
 			<div class="confirm-actions">
-				<button
-					class="btn btn-primary"
-					type="button"
-					onclick={cancelConfirm}>Cancel</button
+				<Button
+					variant="primary"
+					onclick={cancelConfirm}>Cancel</Button
 				>
-				<button
-					class="btn btn-primary warn"
-					type="button"
-					onclick={executeDeleteImageFromDb}>Delete from index</button
+				<Button
+					variant="secondary"
+					onclick={executeDeleteImageFromDb}>Delete from index</Button
 				>
 			</div>
 		</div>
 	</div>
 {/if}
 
+<!-- TODO: another modal -->
 {#if confirmAction?.type === "deleteFromSystem"}
 	<div
 		class="modal-overlay"
@@ -781,19 +737,6 @@
 		}}
 	>
 		<div class="confirm-box">
-			<div class="confirm-icon danger">
-				<svg
-					width="20"
-					height="20"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.8"
-					><polyline points="3 6 5 6 21 6" /><path
-						d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"
-					/><path d="M9 6V4h6v2" /></svg
-				>
-			</div>
 			<span class="confirm-title">Delete from system?</span>
 			<p class="confirm-desc">
 				<strong
@@ -802,15 +745,13 @@
 				> This action cannot be undone.
 			</p>
 			<div class="confirm-actions">
-				<button
-					class="btn btn-primary"
-					type="button"
-					onclick={cancelConfirm}>Cancel</button
+				<Button
+					variant="primary"
+					onclick={cancelConfirm}>Cancel</Button
 				>
-				<button
-					class="btn btn-primary danger"
-					type="button"
-					onclick={executeDeleteImageFromSystem}>Delete file</button
+				<Button
+					variant="secondary"
+					onclick={executeDeleteImageFromSystem}>Delete file</Button
 				>
 			</div>
 		</div>
@@ -930,27 +871,6 @@
 		border-color: var(--primary);
 	}
 
-	.btn-create {
-		background: var(--primary-dark);
-		border: none;
-		color: var(--primary-light);
-		padding: 6px 10px;
-		border-radius: 4px;
-		font-size: 11px;
-		font-weight: 600;
-		cursor: pointer;
-		transition: background 0.2s;
-	}
-
-	.btn-create:hover:not(:disabled) {
-		background: var(--primary);
-	}
-
-	.btn-create:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
-	}
-
 	.collections-list {
 		flex: 1;
 		overflow-y: auto;
@@ -958,39 +878,6 @@
 		flex-direction: column;
 		gap: 2px;
 		padding: 8px;
-	}
-
-	.collection-item {
-		background: transparent;
-		border: 1px solid transparent;
-		color: var(--primary-very-light);
-		padding: 10px 12px;
-		border-radius: 6px;
-		cursor: pointer;
-		text-align: left;
-		font-size: var(--font-small);
-		transition: all 0.15s;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		flex-shrink: 0;
-	}
-
-	.collection-item:hover {
-		background: rgba(124, 58, 237, 0.1);
-		color: #c4b5fd;
-	}
-
-	.collection-item.active {
-		background: rgba(124, 58, 237, 0.2);
-		color: var(--primary-very-light);
-		border-color: var(--primary);
-	}
-
-	.collection-item-name {
-		display: block;
-		overflow: hidden;
-		text-overflow: ellipsis;
 	}
 
 	.collections-content {
@@ -1036,44 +923,6 @@
 		align-items: center;
 		gap: 6px;
 		flex-shrink: 0;
-	}
-
-	.btn-action {
-		background: none;
-		border: var(--border-small) solid var(--primary-dark);
-		color: var(--primary-very-light);
-		cursor: pointer;
-		padding: 6px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		border-radius: 4px;
-		transition: all 0.2s;
-	}
-
-	.btn-action:hover {
-		background: rgba(124, 58, 237, 0.1);
-		color: var(--primary-very-light);
-		border-color: var(--primary);
-	}
-
-	.btn-delete {
-		background: none;
-		border: var(--border-small) solid transparent;
-		color: var(--primary-very-light);
-		cursor: pointer;
-		padding: 6px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		border-radius: 4px;
-		transition: all 0.2s;
-	}
-
-	.btn-delete:hover {
-		background: rgba(239, 68, 68, 0.1);
-		color: var(--primary-danger);
-		border-color: var(--primary-danger);
 	}
 
 	.gallery-wrapper {
@@ -1193,19 +1042,6 @@
 		color: var(--primary-very-light);
 	}
 
-	.close-btn {
-		background: none;
-		border: none;
-		color: var(--primary-very-light);
-		cursor: pointer;
-		font-size: var(--font-small);
-		transition: color 0.2s;
-	}
-
-	.close-btn:hover {
-		color: var(--primary-light);
-	}
-
 	.edit-body {
 		padding: 20px 24px;
 		display: flex;
@@ -1263,28 +1099,6 @@
 		flex-direction: column;
 		gap: 16px;
 		box-shadow: 0 32px 80px rgba(0, 0, 0, 0.8);
-	}
-
-	.confirm-icon {
-		width: 48px;
-		height: 48px;
-		border-radius: 12px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		flex-shrink: 0;
-	}
-
-	.confirm-icon.danger {
-		background: rgba(239, 68, 68, 0.15);
-		color: var(--primary-danger);
-		border: var(--border-small) solid rgba(239, 68, 68, 0.3);
-	}
-
-	.confirm-icon.warn {
-		background: rgba(251, 146, 60, 0.15);
-		color: var(--primary-warn);
-		border: var(--border-small) solid rgba(251, 146, 60, 0.3);
 	}
 
 	.confirm-title {

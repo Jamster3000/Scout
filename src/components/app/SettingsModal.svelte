@@ -427,7 +427,7 @@
 	}
 
 	.settings-hint {
-		font-size: var(--font-very-small);
+		font-size: var(--font-xsmall);
 		color: var(--text-colour);
 		line-height: 1.4;
 	}

@@ -161,7 +161,7 @@
 	}
 
 	.lightbox-path {
-		font-size: var(--font-very-small);
+		font-size: var(--font-xsmall);
 		color: var(--primary-very-light);
 		flex: 1;
 		overflow: hidden;
@@ -196,7 +196,7 @@
 		border: var(--border-medium) solid var(--primary-dark);
 		color: var(--primary-very-light);
 		cursor: pointer;
-		font-size: var(--font-very-small);
+		font-size: var(--font-xsmall);
 		display: flex;
 		align-items: center;
 		justify-content: center;

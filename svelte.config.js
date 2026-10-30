@@ -11,6 +11,7 @@ const config = {
             $src: path.resolve("./src"),
             $types: path.resolve("./src/lib/types"),
             $modalStore: path.resolve("./src/lib/stores/modalStore"),
+            $components: path.resolve("./src/components")
         },
     },
 };
