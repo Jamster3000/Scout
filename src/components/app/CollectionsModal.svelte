@@ -11,10 +11,10 @@
 		IconPhotoX,
 		IconPlus,
 		IconTrash,
-		IconTrashX,
-		IconX
+		IconTrashX
 	} from "@tabler/icons-svelte-runes";
 	import Button from "$components/ui/Button.svelte"
+	import Modal from "$components/ui/Modal.svelte"
 
 	let {
 		collections = $bindable([]),
@@ -22,27 +22,25 @@
 		collections: Collection[];
 	} = $props();
 
-	//TODO: Clean up TypeScript. Too much and can be made less cluttered
-
 	type CollectionImage = [string, number, number, number[] | null, null];
 
 	type SelectedImage = { path: string; score: number };
 
 	type ConfirmAction =
-		| { type: "deleteCollection"; collectionId: number }
-		| { type: "clearCollection"; collectionId: number }
-		| { type: "removeFromCollection"; imagePath: string }
-		| { type: "deleteFromDb"; imagePath: string }
-		| { type: "deleteFromSystem"; imagePath: string };
+			| { type: "deleteCollection"; collectionId: number }
+			| { type: "clearCollection"; collectionId: number }
+			| { type: "removeFromCollection"; imagePath: string }
+			| { type: "deleteFromDb"; imagePath: string }
+			| { type: "deleteFromSystem"; imagePath: string };
 
 	let selectedCollectionId: number | null = $state(null);
 	let selectedCollection = $derived(
-		collections.find((c) => c.id === selectedCollectionId) ?? null,
+			collections.find((c) => c.id === selectedCollectionId) ?? null,
 	);
 	let collectionImages: CollectionImage[] = $state([]);
 	let selectedImagePaths: Set<string> = $state(new Set());
 	let contextMenu: { x: number; y: number; path: string } | null =
-		$state(null);
+			$state(null);
 	let newForm = $state({ open: false, name: "", description: "" });
 	let loading = $state(false);
 	let deletingPaths: Set<string> = $state(new Set());
@@ -50,16 +48,16 @@
 	let confirmAction: ConfirmAction | null = $state(null);
 	let selectedImage: SelectedImage | null = $state(null);
 	let editing: { id: number; name: string; description: string } | null =
-		$state(null);
+			$state(null);
 
 	let collectionIsOpen = $derived($modals.collection);
 
 	$effect(() => {
 		if (!collectionIsOpen) return;
 		api
-			.getCollections()
-			.then((list) => (collections = list))
-			.catch((e) => console.error("Failed to load collections:", e));
+				.getCollections()
+				.then((list) => (collections = list))
+				.catch((e) => console.error("Failed to load collections:", e));
 	});
 
 	function showError(message: string, duration: number) {
@@ -69,7 +67,7 @@
 
 	function dropFromSelection(imagePath: string) {
 		selectedImagePaths = new Set(
-			[...selectedImagePaths].filter((p) => p !== imagePath),
+				[...selectedImagePaths].filter((p) => p !== imagePath),
 		);
 	}
 
@@ -81,13 +79,13 @@
 		try {
 			const items = await api.getCollectionItems(collectionId);
 			collectionImages = items.map(
-				(item): CollectionImage => [
-					item.path,
-					0,
-					item.aspect_ratio,
-					item.thumbnail,
-					null,
-				],
+					(item): CollectionImage => [
+						item.path,
+						0,
+						item.aspect_ratio,
+						item.thumbnail,
+						null,
+					],
 			);
 		} catch (e) {
 			console.error("Failed to load collection items:", e);
@@ -100,7 +98,7 @@
 		if (!name) return;
 
 		if (
-			collections.some((c) => c.name.toLowerCase() === name.toLowerCase())
+				collections.some((c) => c.name.toLowerCase() === name.toLowerCase())
 		) {
 			showError("A collection with this name already exists", 3000);
 			return;
@@ -190,7 +188,7 @@
 
 			await api.removeFromCollection(selectedCollectionId, imagePath);
 			collectionImages = collectionImages.filter(
-				([p]) => p !== imagePath,
+					([p]) => p !== imagePath,
 			);
 			dropFromSelection(imagePath);
 		} catch (e) {
@@ -215,7 +213,7 @@
 
 			await api.deleteFromDb(imagePath);
 			collectionImages = collectionImages.filter(
-				([p]) => p !== imagePath,
+					([p]) => p !== imagePath,
 			);
 			dropFromSelection(imagePath);
 		} catch (e) {
@@ -240,7 +238,7 @@
 
 			await api.deleteFromSystem(imagePath);
 			collectionImages = collectionImages.filter(
-				([p]) => p !== imagePath,
+					([p]) => p !== imagePath,
 			);
 			dropFromSelection(imagePath);
 		} catch (e) {
@@ -291,9 +289,9 @@
 		try {
 			await api.renameCollection(id, name);
 			collections = collections.map((c) =>
-				c.id === id
-					? { ...c, name, description: description.trim() || null }
-					: c,
+					c.id === id
+							? { ...c, name, description: description.trim() || null }
+							: c,
 			);
 			editing = null;
 		} catch (e) {
@@ -306,489 +304,328 @@
 	}
 </script>
 
-{#if collectionIsOpen}
-	<!--TODO: make modal component -->
-	<div
-			class="modal-backdrop"
-			role="button"
-			tabindex="0"
-			aria-label="Close Collections Modal"
-			onclick={(e: MouseEvent) =>
-			e.target === e.currentTarget && modals.close("collection")}
-			onkeydown={(e: KeyboardEvent) =>
-			(e.key === "Enter" || e.key === " ") && modals.close("collection")}
-	>
-		<div class="collections-modal-content">
-			<div class="collections-modal-header">
-				<h2>Collections</h2>
-				<Button
-						variant="transparent"
-						iconOnly={true}
-						onclick={() => modals.close("collection")}
-						ariaLabel="Close modal"
-						title="Close modal"
-				>
-					<IconX />
-				</Button>
-			</div>
+<Modal
+		isOpen={collectionIsOpen}
+		width="min(1400px, 95vw)"
+		padding="none"
+		onClose={() => modals.close("collection")}
+>
+	<div class="collections-modal-content">
+		<div class="collections-modal-body">
+			<div class="collections-sidebar">
+				<div class="sidebar-header">
+					<h3>Collections</h3>
+					<Button
+							variant="transparent"
+							iconOnly={true}
+							onclick={() => (newForm.open = !newForm.open)}
+							title="New collection"
+					>
+						<IconPlus size={18} />
+					</Button>
+				</div>
 
-			<div class="collections-modal-body">
-				<div class="collections-sidebar">
-					<div class="sidebar-header">
-						<h3>Collections</h3>
+				{#if newForm.open}
+					<div class="new-form">
+						{#if error}
+							<div class="error-message" role="alert">{error}</div>
+						{/if}
+						<input
+								type="text"
+								placeholder="Collection name"
+								bind:value={newForm.name}
+								onkeydown={(e: KeyboardEvent) => e.key === "Enter" && createCollection()}
+						/>
+						<textarea
+								placeholder="Description (optional)"
+								bind:value={newForm.description}
+								rows="2"
+						></textarea>
 						<Button
-								variant="transparent"
-								onclick={() => (newForm.open = !newForm.open)}
-								title="New collection"
-								iconOnly={true}
+								variant="secondary"
+								fontSize="small"
+								onclick={createCollection}
+								disabled={loading || !newForm.name.trim()}
 						>
-							<IconPlus size={18} />
+							Create
 						</Button>
 					</div>
+				{/if}
 
-					{#if newForm.open}
-						<div class="new-form">
-							{#if error}
-								<div class="error-message" role="alert">{error}</div>
-							{/if}
-							<!-- TODO: create input component which can optionally support textarea -->
-							<input
-									type="text"
-									placeholder="Collection name"
-									bind:value={newForm.name}
-									onkeydown={(e: KeyboardEvent) =>
-									e.key === "Enter" && createCollection()}
-							/>
-							<textarea
-									placeholder="Description (optional)"
-									bind:value={newForm.description}
-									rows="2"
-							></textarea>
+				<div class="collections-list">
+					{#each collections as collection (collection.id)}
+						<div
+								class="collection-item-wrapper"
+								class:active={selectedCollectionId === collection.id}
+						>
 							<Button
-									variant="secondary"
-									fontSize="small"
-									onclick={createCollection}
-									disabled={loading || !newForm.name.trim()}
+									variant="transparent"
+									type="button"
+									onclick={() => selectCollection(collection.id)}
 							>
-								Create
+								{collection.name}
 							</Button>
 						</div>
-					{/if}
-
-					<div class="collections-list">
-						{#each collections as collection (collection.id)}
-							<div class="collection-item-wrapper" class:active={selectedCollectionId === collection.id}>
-								<!-- TODO: the wrapper (or new div) needs to make this button fill out the max width -->
-								<Button
-										variant="transparent"
-										type="button"
-										onclick={() => selectCollection(collection.id)}
-								>
-									{collection.name}
-								</Button>
-							</div>
-						{/each}
-					</div>
+					{/each}
 				</div>
+			</div>
 
-				<div class="collections-content">
-					{#if selectedCollection}
-						<div class="content-header">
-							<div class="header-title">
-								<h3>{selectedCollection.name}</h3>
-								{#if selectedCollection.description}
-									<p class="header-description">{selectedCollection.description}</p>
-								{/if}
-							</div>
-							<div class="header-buttons">
-								<Button
-										variant="transparent"
-										iconOnly={true}
-										onclick={editCollection}
-										title="Edit collection name and description"
-								>
-									<IconEdit size={25} />
-								</Button>
-								<Button
-										variant="transparent"
-										iconOnly={true}
-										onclick={clearCollectionImages}
-										title="Remove all images from collection"
-								>
-									<IconPhotoX size={25} />
-								</Button>
-								<Button
-										variant="transparent"
-										iconOnly={true}
-										onclick={deleteCollection}
-										title="Delete collection"
-								>
-									<IconTrash size={25} />
-								</Button>
-							</div>
-						</div>
-
-						<!-- TODO: This whole gallery block is extremely long and complex for absolutely no reason -->
-						<div class="gallery-wrapper">
-							{#if collectionImages.length > 0}
-								<Gallery
-										results={collectionImages}
-										count={collectionImages.length}
-										selectedPaths={selectedImagePaths}
-										feedbackFlash={new Map()}
-										{deletingPaths}
-										layout="grid"
-										onCardClick={(e, path) => {
-										if (e.ctrlKey || e.metaKey) {
-											const next = new Set(selectedImagePaths);
-											if (next.has(path)) next.delete(path);
-											else next.add(path);
-											selectedImagePaths = next;
-										} else {
-											selectedImagePaths = new Set([path]);
-											openLightbox(path);
-										}
-									}}
-										onCardRightClick={(e, path) => {
-										e.preventDefault();
-										if (!selectedImagePaths.has(path)) {
-											selectedImagePaths = new Set([path]);
-										}
-										const menuW = 200;
-										const menuH = selectedImagePaths.size > 1 ? 140 : 160;
-										contextMenu = {
-											x: e.clientX + menuW > window.innerWidth
-												? e.clientX - menuW
-												: e.clientX,
-											y: e.clientY + menuH > window.innerHeight
-												? e.clientY - menuH
-												: e.clientY,
-											path,
-										};
-									}}
-										onGridClick={() => {
-										selectedImagePaths = new Set();
-										contextMenu = null;
-									}}
-								/>
-							{:else}
-								<div class="empty-state">
-									<p>No images in this collection</p>
-								</div>
+			<div class="collections-content">
+				{#if selectedCollection}
+					<div class="content-header">
+						<div class="header-title">
+							<h3>{selectedCollection.name}</h3>
+							{#if selectedCollection.description}
+								<p class="header-description">{selectedCollection.description}</p>
 							{/if}
 						</div>
-
-						<!-- TODO: Create new context menu component -->
-						{#if contextMenu}
-							{@const menu = contextMenu}
-							<div
-									class="collection-context-menu"
-									style:left="{menu.x}px"
-									style:top="{menu.y}px"
-									role="menu"
+						<div class="header-buttons">
+							<Button
+									variant="transparent"
+									iconOnly={true}
+									onclick={editCollection}
+									title="Edit collection name and description"
 							>
-								{#if selectedImagePaths.size > 1}
-									<div class="ctx-header">
-										{selectedImagePaths.size} images selected
-									</div>
-								{/if}
-								<button type="button" class="menu-item" onclick={() => openLightbox(menu.path)}>
-									<IconPhoto size={22} /> Open
-								</button>
-								<button type="button" class="menu-item" onclick={() => removeFromCollection(menu.path)}>
-									<IconMinus size={22} /> Remove from collection
-								</button>
-								<button type="button" class="menu-item menu-warn" onclick={() => deleteImageFromDb(menu.path)}>
-									<IconTrashX size={22} /> Delete from database
-								</button>
-								<button type="button" class="menu-item menu-danger" onclick={() => deleteImageFromSystem(menu.path)}>
-									<IconTrash size={22} /> Delete from system
-								</button>
+								<IconEdit size={25} />
+							</Button>
+							<Button
+									variant="transparent"
+									iconOnly={true}
+									onclick={clearCollectionImages}
+									title="Remove all images from collection"
+							>
+								<IconPhotoX size={25} />
+							</Button>
+							<Button
+									variant="transparent"
+									iconOnly={true}
+									onclick={deleteCollection}
+									title="Delete collection"
+							>
+								<IconTrash size={25} />
+							</Button>
+						</div>
+					</div>
+
+					<div class="gallery-wrapper">
+						{#if collectionImages.length > 0}
+							<Gallery
+									results={collectionImages}
+									count={collectionImages.length}
+									selectedPaths={selectedImagePaths}
+									feedbackFlash={new Map()}
+									{deletingPaths}
+									layout="grid"
+									onCardClick={(e, path) => {
+									if (e.ctrlKey || e.metaKey) {
+										const next = new Set(selectedImagePaths);
+										if (next.has(path)) next.delete(path);
+										else next.add(path);
+										selectedImagePaths = next;
+									} else {
+										selectedImagePaths = new Set([path]);
+										openLightbox(path);
+									}
+								}}
+									onCardRightClick={(e, path) => {
+									e.preventDefault();
+									if (!selectedImagePaths.has(path)) {
+										selectedImagePaths = new Set([path]);
+									}
+									const menuW = 200;
+									const menuH = selectedImagePaths.size > 1 ? 140 : 160;
+									contextMenu = {
+										x: e.clientX + menuW > window.innerWidth
+											? e.clientX - menuW
+											: e.clientX,
+										y: e.clientY + menuH > window.innerHeight
+											? e.clientY - menuH
+											: e.clientY,
+										path,
+									};
+								}}
+									onGridClick={() => {
+									selectedImagePaths = new Set();
+									contextMenu = null;
+								}}
+							/>
+						{:else}
+							<div class="empty-state">
+								<p>No images in this collection</p>
 							</div>
 						{/if}
-					{:else}
-						<div class="empty-state">
-							<p>Select a collection to view images</p>
+					</div>
+
+					{#if contextMenu}
+						{@const menu = contextMenu}
+						<div
+								class="collection-context-menu"
+								style:left="{menu.x}px"
+								style:top="{menu.y}px"
+								role="menu"
+						>
+							{#if selectedImagePaths.size > 1}
+								<div class="ctx-header">{selectedImagePaths.size} images selected</div>
+							{/if}
+							<button type="button" class="menu-item" onclick={() => openLightbox(menu.path)}>
+								<IconPhoto size={22} /> Open
+							</button>
+							<button type="button" class="menu-item" onclick={() => removeFromCollection(menu.path)}>
+								<IconMinus size={22} /> Remove from collection
+							</button>
+							<button type="button" class="menu-item menu-warn" onclick={() => deleteImageFromDb(menu.path)}>
+								<IconTrashX size={22} /> Delete from database
+							</button>
+							<button type="button" class="menu-item menu-danger" onclick={() => deleteImageFromSystem(menu.path)}>
+								<IconTrash size={22} /> Delete from system
+							</button>
 						</div>
 					{/if}
-				</div>
+				{:else}
+					<div class="empty-state">
+						<p>Select a collection to view images</p>
+					</div>
+				{/if}
 			</div>
 		</div>
 	</div>
-{/if}
+</Modal>
 
 {#if selectedImage}
 	<Lightbox
-		imagePath={selectedImage.path}
-		score={selectedImage.score}
-		onClose={() => (selectedImage = null)}
+			imagePath={selectedImage.path}
+			score={selectedImage.score}
+			onClose={() => (selectedImage = null)}
 	/>
 {/if}
 
-<!-- TODO: This is a modal, should use a new modal component -->
-{#if editing}
-	<div
-		class="modal-overlay"
-		role="button"
-		tabindex="0"
-		aria-label="Cancel editing"
-		onclick={(e: MouseEvent) => {
-			if (e.target === e.currentTarget) cancelEditCollection();
-		}}
-		onkeydown={(e: KeyboardEvent) => {
-			if (e.key === "Enter" || e.key === " ") cancelEditCollection();
-		}}
-	>
-		<div class="edit-modal">
-			<div class="edit-header">
-				<h3>Edit Collection</h3>
-				<Button
-					variant="transparent"
-					iconOnly={true}
-					onclick={cancelEditCollection}>
-					<IconX />
-				</Button
-				>
-			</div>
-			<div class="edit-body">
-				<div class="edit-field">
-					<label for="edit-name-input">Name</label>
-					<input
+<Modal
+		isOpen={!!editing}
+		width="480px"
+		title="Edit Collection"
+		onClose={cancelEditCollection}
+>
+	{#if editing}
+		<div class="edit-body">
+			<div class="edit-field">
+				<label for="edit-name-input">Name</label>
+				<input
 						id="edit-name-input"
 						type="text"
 						bind:value={editing.name}
 						placeholder="Collection name"
-					/>
-				</div>
-				<div class="edit-field">
-					<label for="edit-desc-input">Description</label>
-					<textarea
+				/>
+			</div>
+			<div class="edit-field">
+				<label for="edit-desc-input">Description</label>
+				<textarea
 						id="edit-desc-input"
 						bind:value={editing.description}
 						placeholder="Description (optional)"
 						rows="3"
-					></textarea>
-				</div>
-				<div class="edit-actions">
-					<Button
-						variant="primary"
-						onclick={cancelEditCollection}>Cancel</Button
-					>
-					<Button
-						variant="secondary"
-						onclick={saveEditCollection}>Save</Button
-					>
-				</div>
+				></textarea>
 			</div>
 		</div>
-	</div>
-{/if}
+	{/if}
+	{#snippet footer()}
+		<Button variant="primary" onclick={cancelEditCollection}>Cancel</Button>
+		<Button variant="secondary" onclick={saveEditCollection}>Save</Button>
+	{/snippet}
+</Modal>
 
-<!-- TODO: This needs to be a new modal component too -->
-{#if confirmAction?.type === "deleteCollection"}
-	<div
-		class="modal-overlay"
-		role="button"
-		tabindex="0"
-		aria-label="Cancel confirmation"
-		onclick={(e: MouseEvent) => {
-			if (e.target === e.currentTarget) cancelConfirm();
-		}}
-		onkeydown={(e: KeyboardEvent) => {
-			if (e.key === "Enter" || e.key === " ") cancelConfirm();
-		}}
-	>
-		<div class="confirm-box">
-			<span class="confirm-title">Delete this collection?</span>
-			<p class="confirm-desc">
-				This will permanently delete the collection "<strong
-					>{selectedCollection?.name}</strong
-				>". Images will remain on disk and in the database.
-			</p>
-			<div class="confirm-actions">
-				<Button
-					variant="primary"
-					onclick={cancelConfirm}>Cancel</Button
-				>
-				<Button
-					variant="secondary"
-					onclick={executeDeleteCollection}>Delete Collection</Button
-				>
-			</div>
-		</div>
-	</div>
-{/if}
+<Modal
+		isOpen={confirmAction?.type === "deleteCollection"}
+		width="420px"
+		title="Delete this collection?"
+		onClose={cancelConfirm}
+>
+	<p class="confirm-desc">
+		This will permanently delete the collection "<strong>{selectedCollection?.name}</strong>".
+		Images will remain on disk and in the database.
+	</p>
+	{#snippet footer()}
+		<Button variant="primary" onclick={cancelConfirm}>Cancel</Button>
+		<Button variant="secondary" onclick={executeDeleteCollection}>Delete Collection</Button>
+	{/snippet}
+</Modal>
 
-<!-- TODO: make this into a new modal component -->
-{#if confirmAction?.type === "clearCollection"}
-	<div
-		class="modal-overlay"
-		role="button"
-		tabindex="0"
-		aria-label="Cancel confirmation"
-		onclick={(e: MouseEvent) => {
-			if (e.target === e.currentTarget) cancelConfirm();
-		}}
-		onkeydown={(e: KeyboardEvent) => {
-			if (e.key === "Enter" || e.key === " ") cancelConfirm();
-		}}
-	>
-		<div class="confirm-box">
-			<span class="confirm-title">Remove all images?</span>
-			<p class="confirm-desc">
-				This will remove all <strong>{collectionImages.length}</strong>
-				image{collectionImages.length !== 1 ? "s" : ""} from this collection.
-				Images will not be deleted from the database or system.
-			</p>
-			<div class="confirm-actions">
-				<Button
-					variant="primary"
-					onclick={cancelConfirm}>Cancel</Button
-				>
-				<Button
-					variant="secondary"
-					onclick={executeClearCollection}>Remove All</Button
-				>
-			</div>
-		</div>
-	</div>
-{/if}
+<Modal
+		isOpen={confirmAction?.type === "clearCollection"}
+		width="420px"
+		title="Remove all images?"
+		onClose={cancelConfirm}
+>
+	<p class="confirm-desc">
+		This will remove all <strong>{collectionImages.length}</strong>
+		image{collectionImages.length !== 1 ? "s" : ""} from this collection.
+		Images will not be deleted from the database or system.
+	</p>
+	{#snippet footer()}
+		<Button variant="primary" onclick={cancelConfirm}>Cancel</Button>
+		<Button variant="secondary" onclick={executeClearCollection}>Remove All</Button>
+	{/snippet}
+</Modal>
 
-<!-- TODO: Use new modal component here -->
-{#if confirmAction?.type === "removeFromCollection"}
-	<div
-		class="modal-overlay"
-		role="button"
-		tabindex="0"
-		aria-label="Cancel confirmation"
-		onclick={(e: MouseEvent) => {
-			if (e.target === e.currentTarget) cancelConfirm();
-		}}
-		onkeydown={(e: KeyboardEvent) => {
-			if (e.key === "Enter" || e.key === " ") cancelConfirm();
-		}}
-	>
-		<div class="confirm-box">
-			<span class="confirm-title">Remove from collection?</span>
-			<p class="confirm-desc">
-				This will remove this image from the collection. The image will
-				remain in the database and on your system.
-			</p>
-			<div class="confirm-actions">
-				<Button
-					variant="primary"
-					onclick={cancelConfirm}>Cancel</Button
-				>
-				<Button
-					variant="secondary"
-					onclick={executeRemoveFromCollection}>Remove</Button
-				>
-			</div>
-		</div>
-	</div>
-{/if}
+<Modal
+		isOpen={confirmAction?.type === "removeFromCollection"}
+		width="420px"
+		title="Remove from collection?"
+		onClose={cancelConfirm}
+>
+	<p class="confirm-desc">
+		This will remove this image from the collection. The image will remain in the
+		database and on your system.
+	</p>
+	{#snippet footer()}
+		<Button variant="primary" onclick={cancelConfirm}>Cancel</Button>
+		<Button variant="secondary" onclick={executeRemoveFromCollection}>Remove</Button>
+	{/snippet}
+</Modal>
 
-<!-- TODO: add as a new modal component -->
-{#if confirmAction?.type === "deleteFromDb"}
-	<div
-		class="modal-overlay"
-		role="button"
-		tabindex="0"
-		aria-label="Cancel confirmation"
-		onclick={(e: MouseEvent) => {
-			if (e.target === e.currentTarget) cancelConfirm();
-		}}
-		onkeydown={(e: KeyboardEvent) => {
-			if (e.key === "Enter" || e.key === " ") cancelConfirm();
-		}}
-	>
-		<div class="confirm-box">
-			<span class="confirm-title">Delete from database?</span>
-			<p class="confirm-desc">
-				This will remove this image from Scout's index. The image file
-				will remain on your system.
-			</p>
-			<div class="confirm-actions">
-				<Button
-					variant="primary"
-					onclick={cancelConfirm}>Cancel</Button
-				>
-				<Button
-					variant="secondary"
-					onclick={executeDeleteImageFromDb}>Delete from index</Button
-				>
-			</div>
-		</div>
-	</div>
-{/if}
+<Modal
+		isOpen={confirmAction?.type === "deleteFromDb"}
+		width="420px"
+		title="Delete from database?"
+		onClose={cancelConfirm}
+>
+	<p class="confirm-desc">
+		This will remove this image from Scout's index. The image file will remain on your
+		system.
+	</p>
+	{#snippet footer()}
+		<Button variant="primary" onclick={cancelConfirm}>Cancel</Button>
+		<Button variant="secondary" onclick={executeDeleteImageFromDb}>Delete from index</Button>
+	{/snippet}
+</Modal>
 
-<!-- TODO: another modal -->
-{#if confirmAction?.type === "deleteFromSystem"}
-	<div
-		class="modal-overlay"
-		role="button"
-		tabindex="0"
-		aria-label="Cancel confirmation"
-		onclick={(e: MouseEvent) => {
-			if (e.target === e.currentTarget) cancelConfirm();
-		}}
-		onkeydown={(e: KeyboardEvent) => {
-			if (e.key === "Enter" || e.key === " ") cancelConfirm();
-		}}
-	>
-		<div class="confirm-box">
-			<span class="confirm-title">Delete from system?</span>
-			<p class="confirm-desc">
-				<strong
-					>This will permanently delete the image file from your
-					computer.</strong
-				> This action cannot be undone.
-			</p>
-			<div class="confirm-actions">
-				<Button
-					variant="primary"
-					onclick={cancelConfirm}>Cancel</Button
-				>
-				<Button
-					variant="secondary"
-					onclick={executeDeleteImageFromSystem}>Delete file</Button
-				>
-			</div>
-		</div>
-	</div>
-{/if}
+<Modal
+		isOpen={confirmAction?.type === "deleteFromSystem"}
+		width="420px"
+		title="Delete from system?"
+		onClose={cancelConfirm}
+>
+	<p class="confirm-desc">
+		<strong>This will permanently delete the image file from your computer.</strong>
+		This action cannot be undone.
+	</p>
+	{#snippet footer()}
+		<Button variant="primary" onclick={cancelConfirm}>Cancel</Button>
+		<Button variant="secondary" onclick={executeDeleteImageFromSystem}>Delete file</Button>
+	{/snippet}
+</Modal>
 
 <style>
 	.collections-modal-content {
 		background: var(--background);
 		border: var(--border-small) solid var(--primary-dark);
 		border-radius: 12px;
-		width: 95%;
-		height: 90vh;
-		max-width: 1400px;
+		width: 100%;
+		height: 80vh;
+		max-height: 85vh;
 		display: flex;
 		flex-direction: column;
 		box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
 		overflow: hidden;
-	}
-
-	.collections-modal-header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: 16px 20px;
-		border-bottom: var(--border-small) solid var(--primary-dark);
-		flex-shrink: 0;
-	}
-
-	.collections-modal-header h2 {
-		margin: 0;
-		font-size: 16px;
-		font-weight: 600;
-		color: var(--primary-light);
-		font-family: var(--secondary-font),serif;
-		letter-spacing: 3px;
-		text-transform: uppercase;
 	}
 
 	.collections-modal-body {
@@ -950,8 +787,8 @@
 		padding: 6px;
 		min-width: 200px;
 		box-shadow:
-			0 16px 48px rgba(0, 0, 0, 0.6),
-			0 0 0 1px rgba(124, 58, 237, 0.1);
+				0 16px 48px rgba(0, 0, 0, 0.6),
+				0 0 0 1px rgba(124, 58, 237, 0.1);
 		z-index: 100;
 		display: flex;
 		flex-direction: column;
@@ -1005,43 +842,6 @@
 		background: rgba(239, 68, 68, 0.1);
 	}
 
-	.modal-overlay {
-		position: fixed;
-		inset: 0;
-		background: rgba(4, 4, 10, 0.75);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		z-index: 200;
-		backdrop-filter: blur(4px);
-	}
-
-	.edit-modal {
-		background: var(--background);
-		border: var(--border-small) solid var(--primary-dark);
-		border-radius: 12px;
-		width: 440px;
-		box-shadow:
-			0 32px 80px rgba(0, 0, 0, 0.7),
-			0 0 0 1px rgba(124, 58, 237, 0.1);
-		overflow: hidden;
-	}
-
-	.edit-header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: 16px 20px;
-		border-bottom: var(--border-small) solid var(--primary-dark);
-	}
-
-	.edit-header h3 {
-		margin: 0;
-		font-size: var(--font-medium);
-		font-weight: 600;
-		color: var(--primary-very-light);
-	}
-
 	.edit-body {
 		padding: 20px 24px;
 		display: flex;
@@ -1081,32 +881,6 @@
 		border-color: var(--primary);
 	}
 
-	.edit-actions {
-		display: flex;
-		gap: 8px;
-		justify-content: flex-end;
-		padding-top: 8px;
-		border-top: var(--border-small) solid var(--primary-dark);
-	}
-
-	.confirm-box {
-		background: var(--background);
-		border: var(--border-small) solid var(--primary-dark);
-		border-radius: 12px;
-		width: 440px;
-		padding: 24px;
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-		box-shadow: 0 32px 80px rgba(0, 0, 0, 0.8);
-	}
-
-	.confirm-title {
-		font-size: var(--font-medium);
-		font-weight: 600;
-		color: var(--primary-very-light);
-	}
-
 	.confirm-desc {
 		font-size: var(--font-small);
 		color: var(--primary-very-light);
@@ -1116,14 +890,6 @@
 
 	.confirm-desc strong {
 		color: var(--primary-very-light);
-	}
-
-	.confirm-actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: 8px;
-		padding-top: 12px;
-		border-top: var(--border-small) solid var(--primary-dark);
 	}
 
 	.collections-list::-webkit-scrollbar {
