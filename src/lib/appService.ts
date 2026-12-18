@@ -1,5 +1,6 @@
 import * as api from "$lib/api/index";
 import {appStore} from "$lib/stores/appStore";
+import {appSettings} from "$lib/stores/settingsStore";
 
 export async function refreshIndexedCount() {
     try {
@@ -10,8 +11,18 @@ export async function refreshIndexedCount() {
     }
 }
 
-export async function initApp() {
-    await refreshIndexedCount();
+export async function refreshSettings() {
+    try {
+        const settings = await api.getSettings();
+        appSettings.set(settings);
+    } catch(e) {
+        console.error("Failed to get settings: ", e);
+    }
+}
 
-    //TODO: loading settings, collections or anything else that should initialise on app start can go here.
+export async function initApp() {
+    await Promise.all([
+        refreshSettings(),
+        refreshIndexedCount(),
+    ]);
 }
