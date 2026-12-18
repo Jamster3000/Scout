@@ -1,4 +1,5 @@
 import {invoke} from '@tauri-apps/api/core';
+import {refreshIndexedCount} from "$lib/appService";
 
 export async function getThumbnails(
     paths: string[],
@@ -7,5 +8,8 @@ export async function getThumbnails(
 }
 
 export async function regenerateThumbnails(size: number): Promise<void> {
-    await invoke("regenerate_thumbnails", { size });
+    let regenerate: void = await invoke("regenerate_thumbnails", { size });
+    await refreshIndexedCount();
+
+    return regenerate;
 }

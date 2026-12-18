@@ -1,51 +1,33 @@
 <script lang="ts">
 	import {convertFileSrc} from "@tauri-apps/api/core";
 	import {thumbUrl} from "$lib/thumbs";
-
-	type Hit = [string, number, number, number[] | null, number[] | null];
-	type Flash = "correct" | "incorrect" | "collection";
+	import {searchStore} from "$lib/stores/searchStore";
+	import {appSettings} from "$lib/stores/settingsStore";
+	import {selectionStore} from "$lib/stores/selectionStore";
+	import {clearSelection, handleCardClick, openCardMenu} from "$lib/selection";
+	import {handleGalleryScroll} from "$lib/search";
+	import {appStore} from "$lib/stores/appStore";
+	import Spinner from "$components/ui/Spinner.svelte";
+	import Lightbox from "$components/app/Lightbox.svelte";
+	import ContextMenu from "$components/app/ContextMenu.svelte";
+	import type {Hit} from "$types/search";
 
 	let {
-		results,
-		count,
-		selectedPaths,
-		feedbackFlash,
-		deletingPaths,
-		contextMenuPath = null,
-		layout,
-		onCardClick,
-		onCardRightClick,
-		onScroll = () => {},
-		onGridClick,
+		items = null,
+		subtitle = null,
+		showTotalSearchCount = true
 	}: {
-		results: Hit[];
-		count: number;
-		selectedPaths: Set<string>;
-		feedbackFlash: Map<string, Flash>;
-		deletingPaths: Set<string>;
-		contextMenuPath?: string | null;
-		layout: "grid" | "masonry";
-		onCardClick: (
-			e: MouseEvent,
-			path: string,
-			index: number,
-			rawPreview: number[] | null,
-		) => void;
-		onCardRightClick: (
-			e: MouseEvent,
-			path: string,
-			score: number,
-			index: number,
-			rawPreview: number[] | null,
-		) => void;
-		onScroll?: (e: Event) => void;
-		onGridClick: (e: MouseEvent) => void;
+		items?: Hit[] | null;
+		subtitle?: string | null;
+		showTotalSearchCount?: boolean;
 	} = $props();
+	let displayResults = $derived(items ?? $searchStore.visibleResults);
 
 	const GAP = 12;
 	const MIN_COL_WIDTH = 200;
 
 	let gridEl: HTMLDivElement | null = $state(null);
+	let layout = $derived($appSettings.image_layout === "masonry" ? "masonry" : "grid");
 
 	function clearMasonryStyles() {
 		if (!gridEl) return;
@@ -65,14 +47,14 @@
 
 		const containerWidth = gridEl.clientWidth;
 		const colCount = Math.max(
-			1,
-			Math.floor((containerWidth + GAP) / (MIN_COL_WIDTH + GAP)),
+				1,
+				Math.floor((containerWidth + GAP) / (MIN_COL_WIDTH + GAP)),
 		);
 		const colWidth = (containerWidth - GAP * (colCount - 1)) / colCount;
 		const colHeights: number[] = new Array(colCount).fill(0);
 
 		gridEl.querySelectorAll<HTMLElement>(".card").forEach((card, i) => {
-			const ratio = results[i]?.[2] ?? 1;
+			const ratio = displayResults[i]?.[2] ?? 1;
 			const cardHeight = colWidth / ratio;
 			const col = colHeights.indexOf(Math.min(...colHeights));
 
@@ -89,18 +71,30 @@
 		gridEl.style.height = `${Math.max(...colHeights)}px`;
 	}
 
-	// Re-layout when the results or layout change; clear styles otherwise.
+	function addCurrentImageToCollection() {
+		const img = $selectionStore.selectedImage;
+		if (!img) return;
+		const { path } = img;
+		selectionStore.update((s: any) => ({
+			...s,
+			selectedPaths: new Set([path]),
+			contextMenu: {
+				x: window.innerWidth / 2,
+				y: window.innerHeight / 2,
+				path,
+			}
+		}));
+	}
+
 	$effect(() => {
-		if (layout !== "masonry" || !gridEl || results.length === 0) {
+		if (layout !== "masonry" || !gridEl || displayResults.length === 0) {
 			clearMasonryStyles();
 			return;
 		}
-		// Wait a tick so the new cards are in the DOM before measuring
 		const id = setTimeout(layoutMasonry, 0);
 		return () => clearTimeout(id);
 	});
 
-	// Re-layout on resize while in masonry mode
 	$effect(() => {
 		if (!gridEl) return;
 		const observer = new ResizeObserver(() => {
@@ -111,59 +105,56 @@
 	});
 </script>
 
-<main onscroll={onScroll}>
-	<div class="count-bar">
-		<span>{count} images indexed</span>
-		{#if results.length > 0}
-			<span class="result-count">{results.length} results</span>
-		{/if}
-	</div>
+<main onscroll={handleGalleryScroll}>
+	{#if showTotalSearchCount}
+		<div class="count-bar">
+			<span>{$appStore.count} images indexed</span>
+			{#if displayResults.length > 0}
+				<span class="result-count">{displayResults.length} results</span>
+			{/if}
+		</div>
+	{/if}
 
-	{#if results.length === 0}
+	{#if displayResults.length === 0}
 		<div class="empty">
 			<div class="empty-radar">
-				<div class="radar-ring r1"></div>
-				<div class="radar-ring r2"></div>
-				<div class="radar-ring r3"></div>
-				<div class="radar-sweep"></div>
-				<div class="radar-dot"></div>
+				<Spinner large={true}/>
 			</div>
 			<p class="empty-text">
-				Search for images or drag and drop files here
+				{subtitle}
 			</p>
 		</div>
 	{:else}
 		<div
-			class="grid"
-			class:masonry={layout === "masonry"}
-			onclick={onGridClick}
-			role="presentation"
-			bind:this={gridEl}
+				class="grid"
+				class:masonry={layout === "masonry"}
+				onclick={clearSelection}
+				role="presentation"
+				bind:this={gridEl}
 		>
-			{#each results as [path, score, , thumb, rawWebp], i (path)}
-				{@const flash = feedbackFlash.get(path)}
+			{#each displayResults as [path, score, , thumb, rawWebp], i (path)}
+				{@const flash = $selectionStore.feedbackFlash.get(path)}
 				{@const name = path.split("\\").pop()}
 				<button
-					class="card"
-					class:selected={selectedPaths.has(path) || contextMenuPath === path}
-					class:flash-correct={flash === "correct"}
-					class:flash-incorrect={flash === "incorrect"}
-					class:flash-collection={flash === "collection"}
-					class:deleting={deletingPaths.has(path)}
-					style:--i={Math.min(i, 40)}
-					onclick={(e: MouseEvent) => {
+						class="card"
+						class:selected={$selectionStore.selectedPaths.has(path) || $selectionStore.contextMenu?.path === path}
+						class:flash-correct={flash === "correct"}
+						class:flash-incorrect={flash === "incorrect"}
+						class:flash-collection={flash === "collection"}
+						class:deleting={$selectionStore.deletingPaths.has(path)}
+						style:--i={Math.min(i, 40)}
+						onclick={(e: MouseEvent) => {
 						e.stopPropagation();
-						onCardClick(e, path, i, rawWebp);
+						handleCardClick(e, path, i, rawWebp);
 					}}
-					oncontextmenu={(e: MouseEvent) =>
-						onCardRightClick(e, path, score, i, rawWebp)}
+						oncontextmenu={(e: MouseEvent) => openCardMenu(e, path, i)}
 				>
 					<img
-						src={thumbUrl(path, thumb) ?? convertFileSrc(path)}
-						alt={name}
-						loading="lazy"
-						decoding="async"
-						fetchpriority={i < 12 ? "high" : "auto"}
+							src={thumbUrl(path, thumb) ?? convertFileSrc(path)}
+							alt={name}
+							loading="lazy"
+							decoding="async"
+							fetchpriority={i < 12 ? "high" : "auto"}
 					/>
 					<span class="card-overlay">
 						<span class="card-name">{name}</span>
@@ -174,6 +165,18 @@
 		</div>
 	{/if}
 </main>
+
+{#if $selectionStore.selectedImage}
+	<Lightbox
+			imagePath={$selectionStore.selectedImage.path}
+			score={$selectionStore.selectedImage.score}
+			rawPreview={$selectionStore.selectedImage.rawPreview}
+			onClose={() => selectionStore.update((s: any) => ({ ...s, selectedImage: null }))}
+			onAddToCollection={addCurrentImageToCollection}
+	/>
+{/if}
+
+<ContextMenu />
 
 <style>
 	main {
@@ -227,57 +230,9 @@
 		position: relative;
 		width: 140px;
 		height: 140px;
-	}
-
-	.radar-ring {
-		position: absolute;
-		border-radius: 50%;
-		border: var(--border-small) solid rgba(124, 58, 237, 0.25);
-		top: 50%;
-		left: 50%;
-		transform: translate(-50%, -50%);
-	}
-
-	.r1 {
-		width: 140px;
-		height: 140px;
-	}
-	.r2 {
-		width: 95px;
-		height: 95px;
-		border-color: rgba(124, 58, 237, 0.45);
-	}
-	.r3 {
-		width: 50px;
-		height: 50px;
-		border-color: rgba(124, 58, 237, 0.65);
-	}
-
-	.radar-sweep {
-		position: absolute;
-		top: 50%;
-		left: 50%;
-		width: 70px;
-		height: 2px;
-		transform-origin: left center;
-		background: linear-gradient(
-			90deg,
-			rgba(124, 58, 237, 0.9),
-			transparent
-		);
-		animation: sweep 3s linear infinite;
-	}
-
-	.radar-dot {
-		position: absolute;
-		width: 6px;
-		height: 6px;
-		background: var(--primary);
-		border-radius: 50%;
-		top: 50%;
-		left: 50%;
-		transform: translate(-50%, -50%);
-		box-shadow: 0 0 8px var(--primary);
+		display: flex;
+		align-items: center;
+		justify-content: center;
 	}
 
 	.empty-text {
@@ -309,9 +264,9 @@
 		animation: card-appear 0.25s ease-out both;
 		animation-delay: calc(var(--i, 0) * 15ms);
 		transition:
-			border-color 0.2s,
-			transform 0.2s,
-			box-shadow 0.2s;
+				border-color 0.2s,
+				transform 0.2s,
+				box-shadow 0.2s;
 	}
 
 	@keyframes card-appear {
@@ -375,8 +330,8 @@
 	.card.selected {
 		border-color: var(--primary);
 		box-shadow:
-			0 0 0 2px rgba(124, 58, 237, 0.4),
-			0 6px 20px rgba(124, 58, 237, 0.25);
+				0 0 0 2px rgba(124, 58, 237, 0.4),
+				0 6px 20px rgba(124, 58, 237, 0.25);
 	}
 
 	.card.selected img {
@@ -395,8 +350,8 @@
 	@keyframes flash-correct {
 		0% {
 			box-shadow:
-				0 0 0 3px rgba(74, 222, 128, 0.9),
-				0 0 20px rgba(74, 222, 128, 0.5);
+					0 0 0 3px rgba(74, 222, 128, 0.9),
+					0 0 20px rgba(74, 222, 128, 0.5);
 			border-color: #4ade80;
 		}
 		100% {
@@ -408,8 +363,8 @@
 	@keyframes flash-incorrect {
 		0% {
 			box-shadow:
-				0 0 0 3px rgba(248, 113, 113, 0.9),
-				0 0 20px rgba(248, 113, 113, 0.5);
+					0 0 0 3px rgba(248, 113, 113, 0.9),
+					0 0 20px rgba(248, 113, 113, 0.5);
 			border-color: #f87171;
 		}
 		100% {
@@ -421,15 +376,15 @@
 	@keyframes flash-collection {
 		0% {
 			box-shadow:
-				0 0 0 5px rgba(139, 92, 246, 1),
-				0 0 30px rgba(139, 92, 246, 0.7);
+					0 0 0 5px rgba(139, 92, 246, 1),
+					0 0 30px rgba(139, 92, 246, 0.7);
 			border-color: #c4b5fd;
 			transform: scale(1.02);
 		}
 		50% {
 			box-shadow:
-				0 0 0 5px rgba(167, 139, 250, 0.5),
-				0 0 20px rgba(139, 92, 246, 0.4);
+					0 0 0 5px rgba(167, 139, 250, 0.5),
+					0 0 20px rgba(139, 92, 246, 0.4);
 		}
 		100% {
 			box-shadow: none;
@@ -446,14 +401,14 @@
 	}
 	.card.flash-collection {
 		animation: flash-collection 0.8s cubic-bezier(0.34, 1.56, 0.64, 1)
-			forwards;
+		forwards;
 	}
 
 	@keyframes card-delete {
 		0% {
 			box-shadow:
-				0 0 0 3px rgba(248, 113, 113, 0.9),
-				0 0 20px rgba(248, 113, 113, 0.5);
+					0 0 0 3px rgba(248, 113, 113, 0.9),
+					0 0 20px rgba(248, 113, 113, 0.5);
 			border-color: #f87171;
 			opacity: 1;
 			transform: scale(1);

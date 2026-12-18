@@ -16,43 +16,43 @@
     let dialogElement: HTMLDialogElement;
 
     function handleCloseClick() {
-        isOpen = false;
         onclose?.();
     }
 
     function handleKeyDown(e: KeyboardEvent) {
         if (e.key === "Escape") {
+            e.preventDefault();
             handleCloseClick();
         }
     }
 
     $effect(() => {
-        if (isOpen) {
-            dialogElement?.show?.();
-        } else {
-            dialogElement?.close?.();
+        if (isOpen && dialogElement && !dialogElement.open) {
+            dialogElement.show();
         }
     });
 </script>
 
-<dialog
-        bind:this={dialogElement}
-        class="dialog-backdrop"
-        data-testid="popup-backdrop"
-        onkeydown={handleKeyDown}
-        transition:fade={{ duration: 500 }}
->
-    <div
-            class="dialog-container"
-            transition:fly={{ y: 20, duration: 500, easing: quintOut }}
+{#if isOpen}
+    <dialog
+            bind:this={dialogElement}
+            class="dialog-backdrop"
+            data-testid="popup-backdrop"
+            onkeydown={handleKeyDown}
+            transition:fade={{ duration: 200 }}
     >
-        <div class="content-wrapper">
-            {#if children}
-                {@render children()}
-            {/if}
+        <div
+                class="dialog-container"
+                transition:fly={{ y: 20, duration: 250, easing: quintOut }}
+        >
+            <div class="content-wrapper">
+                {#if children}
+                    {@render children()}
+                {/if}
+            </div>
         </div>
-    </div>
-</dialog>
+    </dialog>
+{/if}
 
 <style>
     dialog.dialog-backdrop {
@@ -69,7 +69,7 @@
         padding: 0;
         margin: 0;
         border: none;
-        background: rgba(0, 0, 0, 0.6);
+        background: var(--overlay-dim);
         z-index: 1000;
     }
 

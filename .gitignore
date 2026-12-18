@@ -1,8 +1,4 @@
-﻿################################################################################
-# This .gitignore file was automatically created by Microsoft(R) Visual Studio.
-################################################################################
-
-/.svelte-kit
+﻿/.svelte-kit
 /.vs
 /models
 /node_modules
@@ -10,3 +6,4 @@
 *.db
 *.db-shm
 *.db-wal
+/.idea

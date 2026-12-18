@@ -89,24 +89,23 @@
         gap: 6px;
     }
 
-    /* Primary Variant matching Settings component style */
     .primary {
-        background: var(--primary);
-        color: #ffffff;
-        border-color: var(--primary);
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        background: color-mix(in srgb, var(--primary) 22%, transparent);
+        color: var(--primary-light);
+        border-color: color-mix(in srgb, var(--primary) 65%, var(--primary-dark));
+        box-shadow: none;
     }
 
     .primary:hover:not(.disabled):not(:disabled) {
-        background: color-mix(in srgb, var(--primary) 88%, black);
-        border-color: color-mix(in srgb, var(--primary) 88%, black);
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
+        background: color-mix(in srgb, var(--primary) 32%, transparent);
+        border-color: var(--primary);
+        color: #ffffff;
+        box-shadow: none;
     }
 
     .primary:active:not(.disabled):not(:disabled) {
-        background: color-mix(in srgb, var(--primary) 80%, black);
-        border-color: color-mix(in srgb, var(--primary) 80%, black);
-        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
+        background: color-mix(in srgb, var(--primary) 40%, transparent);
+        border-color: var(--primary-light);
         transform: scale(0.99);
     }
 
@@ -181,7 +180,7 @@
 
     .btn:disabled,
     .btn.disabled {
-        opacity: 0.55;
+        opacity: 0.3;
         cursor: not-allowed;
     }
 

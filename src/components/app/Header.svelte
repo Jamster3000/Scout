@@ -1,62 +1,24 @@
 <script lang="ts">
-	import {formatTime} from "$lib/format";
-	import {
-		IconClock,
-		IconFolder,
-		IconLibrary,
-		IconMenu2,
-		IconSearch,
-		IconUpload,
-		IconX
-	} from "@tabler/icons-svelte-runes"
-
-	let {
-		status,
-		count,
-		indexing,
-		indexDone,
-		indexTotal,
-		indexEstimatedMs,
-		searching,
-		query,
-		showHamburger,
-		onIndexClick,
-		onSettingsClick,
-		onQueryInput,
-		onHamburgerToggle,
-		onManageFoldersClick,
-		onCollectionsClick,
-	}: {
-		status: string;
-		count: number;
-		indexing: boolean;
-		indexDone: number;
-		indexTotal: number;
-		indexEstimatedMs: number | null;
-		searching: boolean;
-		query: string;
-		showHamburger: boolean;
-		onIndexClick: () => void;
-		onSettingsClick: () => void;
-		onQueryInput: (e: Event) => void;
-		onHamburgerToggle: () => void;
-		onManageFoldersClick: () => void;
-		onCollectionsClick: () => void;
-	} = $props();
+    import {formatTime} from "$lib/format";
+    import {appStore} from "$lib/stores/appStore"
+    import {modals} from "$modalStore";
+    import {searchStore} from "$lib/stores/searchStore";
+    import Spinner from "$components/ui/Spinner.svelte";
+    import {scheduleSearch} from "$lib/search";
+    import {
+        IconClock,
+        IconFolder,
+        IconLibrary,
+        IconMenu2,
+        IconSearch,
+        IconUpload,
+        IconX
+    } from "@tabler/icons-svelte-runes"
 </script>
 
-{#snippet radar()}
-	<div class="mini-radar">
-		<div class="mini-ring mr1"></div>
-		<div class="mini-ring mr2"></div>
-		<div class="mini-sweep"></div>
-		<div class="mini-dot"></div>
-	</div>
-{/snippet}
-
 {#snippet progressText()}
-	{#if indexTotal > 0}
-		<span>{indexDone} / {indexTotal}</span>
+	{#if $appStore.indexTotal > 0}
+		<span>{$appStore.indexDone} / {$appStore.indexTotal}</span>
 	{:else}
 		<span>Indexing...</span>
 	{/if}
@@ -69,31 +31,31 @@
 			<div class="brand-line"></div>
 		</div>
 		<div class="header-meta">
-			<span class="status-text">{status}</span>
-			<span class="count-text">{count} images indexed</span>
+			<span class="status-text">{$appStore.status}</span>
+			<span class="count-text">{$appStore.count} images indexed</span>
 		</div>
 	</div>
 
 	<nav>
-		<div class="status-pill" class:active={indexing || status !== "Ready"}>
-			{#if indexing}
-				{@render radar()}
+		<div class="status-pill" class:active={$appStore.indexing || $appStore.status !== "Ready"}>
+			{#if $appStore.indexing}
+				<Spinner />
 				{@render progressText()}
-				{#if indexTotal > 0 && indexEstimatedMs}
-					<span class="estimate-time">{formatTime(indexEstimatedMs)}</span>
+				{#if $appStore.indexTotal > 0 && $appStore.indexEstimatedMs}
+					<span class="estimate-time">{formatTime($appStore.indexEstimatedMs)}</span>
 				{/if}
-			{:else if status !== "Ready"}
-				<span>{status}</span>
+			{:else if $appStore.status !== "Ready"}
+				<span>{$appStore.status}</span>
 			{/if}
 		</div>
 
 		<button
-			class="btn btn-primary hide-sm"
-			onclick={onIndexClick}
-			disabled={indexing}
+				class="btn btn-primary hide-sm"
+				onclick={() => modals.open("index", { mode: "folder", path: "" })}
+				disabled={$appStore.indexing}
 		>
-			{#if indexing}
-				{@render radar()}
+			{#if $appStore.indexing}
+				<Spinner />
 				{@render progressText()}
 			{:else}
 				<IconUpload size={18}/>
@@ -101,44 +63,49 @@
 			{/if}
 		</button>
 
-		{#if indexing && indexEstimatedMs !== null}
+		{#if $appStore.indexing && $appStore.indexEstimatedMs !== null}
 			<div class="estimate-pill hide-sm">
 				<IconClock size={18} />
-				{formatTime(indexEstimatedMs)} left
+				{formatTime($appStore.indexEstimatedMs)} left
 			</div>
 		{/if}
 
-		<button class="btn btn-primary hide-sm" onclick={onManageFoldersClick}>
+		<button class="btn btn-primary hide-sm" onclick={() => modals.open("manageFolders")}>
 			<IconFolder size={18} />
 			Manage Folders
 		</button>
 
-		<button class="btn btn-primary hide-sm" onclick={onCollectionsClick}>
+		<button class="btn btn-primary hide-sm" onclick={() => modals.open("collection")}>
 			<IconLibrary size={18} />
 			Collections
 		</button>
 
 		<div class="search-wrap">
 			<span class="search-icon"><IconSearch size={18} /></span>
+			<!-- TODO: Need a cross thing to get rid of the search query -->
 			<input
-				class="search-input input"
-				value={query}
-				placeholder="Search images..."
-				oninput={onQueryInput}
-				disabled={indexing}
+					class="search-input input"
+					value={$searchStore.query}
+					placeholder="Search images..."
+					oninput={(e) => {
+						const val = (e.target as HTMLInputElement).value;
+						searchStore.update(s => ({ ...s, query: val }));
+						scheduleSearch();
+					}}
+					disabled={$appStore.indexing}
 			/>
-			{#if searching}
-				<div class="search-radar" role="status" aria-label="Searching">
-					{@render radar()}
+			{#if $searchStore.searching}
+				<div class="search-radar">
+					<Spinner />
 				</div>
 			{/if}
 		</div>
 
 		<button
-			class="setting-btn hide-sm"
-			title="Settings"
-			aria-label="Settings"
-			onclick={onSettingsClick}
+				class="setting-btn hide-sm"
+				title="Settings"
+				aria-label="Settings"
+				onclick={() => modals.open("settings")}
 		>
 			<span class="bar bar1"></span>
 			<span class="bar bar2"></span>
@@ -146,15 +113,15 @@
 		</button>
 
 		<button
-			class="btn btn-secondary show-sm"
-			aria-label="Menu"
-			aria-expanded={showHamburger}
-			onclick={(e: MouseEvent) => {
+				class="btn btn-secondary show-sm"
+				aria-label="Menu"
+				aria-expanded={$appStore.showHamburger}
+				onclick={(e: MouseEvent) => {
 				e.stopPropagation();
-				onHamburgerToggle();
+				appStore.update(s => ({ ...s, showHamburger: !s.showHamburger }));
 			}}
 		>
-			{#if showHamburger}
+			{#if $appStore.showHamburger}
 				<IconX />
 			{:else}
 				<IconMenu2 />
@@ -278,7 +245,6 @@
 		cursor: not-allowed;
 	}
 
-	.mini-radar,
 	.search-radar {
 		position: relative;
 		width: 16px;
@@ -289,49 +255,6 @@
 	.search-radar {
 		position: absolute;
 		right: 10px;
-	}
-
-	.mini-ring {
-		position: absolute;
-		border-radius: 50%;
-		top: 50%;
-		left: 50%;
-		transform: translate(-50%, -50%);
-		border: var(--border-small) solid rgba(124, 58, 237, 0.5);
-	}
-
-	.mr1 {
-		width: 16px;
-		height: 16px;
-	}
-
-	.mr2 {
-		width: 9px;
-		height: 9px;
-		border-color: rgba(124, 58, 237, 0.8);
-	}
-
-	.mini-sweep {
-		position: absolute;
-		top: 50%;
-		left: 50%;
-		width: 8px;
-		height: 1px;
-		transform-origin: left center;
-		background: linear-gradient(90deg, rgba(124, 58, 237, 1), transparent);
-		animation: sweep 1.5s linear infinite;
-	}
-
-	.mini-dot {
-		position: absolute;
-		width: 3px;
-		height: 3px;
-		background: var(--primary);
-		border-radius: 50%;
-		top: 50%;
-		left: 50%;
-		transform: translate(-50%, -50%);
-		box-shadow: 0 0 4px var(--primary);
 	}
 
 	.status-pill {
@@ -362,8 +285,8 @@
 		cursor: pointer;
 		border: var(--border-small) solid var(--primary-dark);
 		transition:
-			border-color 0.2s,
-			background-color 0.2s;
+				border-color 0.2s,
+				background-color 0.2s;
 		flex-shrink: 0;
 	}
 

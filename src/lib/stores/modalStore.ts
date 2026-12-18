@@ -1,8 +1,8 @@
 import {writable} from 'svelte/store';
 
 export type ModalType =
-    | 'collection'
-	| 'deleteConfirmation'
+	| 'collection'
+	| 'confirmation'
 	| 'duplicates'
 	| 'index'
 	| 'manageFolders'
@@ -14,8 +14,8 @@ type ModalData = Record<string, unknown>;
 type EscapeHandler = () => boolean;
 
 const initialState: ModalStore = {
-    collection: false,
-	deleteConfirmation: false,
+	collection: false,
+	confirmation: false,
 	duplicates: false,
 	index: false,
 	manageFolders: false,
@@ -23,7 +23,7 @@ const initialState: ModalStore = {
 };
 
 function createModalStore() {
-    const { subscribe, update } = writable<ModalStore>(initialState);
+	const { subscribe, update } = writable<ModalStore>(initialState);
 	let modalData: Partial<Record<ModalType, ModalData>> = {};
 	let openOrder: ModalType[] = [];
 	const escapeHandlers: Partial<Record<ModalType, EscapeHandler>> = {};
@@ -40,7 +40,7 @@ function createModalStore() {
 		const top = openOrder[openOrder.length - 1];
 		if (!top) return;
 		if (escapeHandlers[top]?.()) return;
-		setOpen(top, true);
+		setOpen(top, false);
 	}
 
 	if (typeof window !== "undefined") {
@@ -51,6 +51,7 @@ function createModalStore() {
 		subscribe,
 		open: (modal: ModalType, data?: ModalData) => {
 			if (data) modalData[modal] = data;
+			else delete modalData[modal];
 			setOpen(modal, true);
 		},
 		close: (modal: ModalType) => setOpen(modal, false),

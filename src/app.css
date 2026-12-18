@@ -17,6 +17,42 @@
     --primary-success: #4ade80;
     --primary-dark-success: #052e16;
     --text-color: #e0dff0;
+
+    /* Raw channels, for use inside rgba(var(...), alpha) */
+    --primary-rgb: 124, 58, 237;
+    --danger-rgb: 248, 113, 113;
+    --primary-danger-rgb: 239, 68, 68;
+    --success-rgb: 74, 222, 128;
+    --warn-rgb: 251, 146, 60;
+    --black-rgb: 0, 0, 0;
+
+    /* Alpha tints built from the channels above */
+    --primary-tint-whisper: rgba(var(--primary-rgb), 0.03);
+    --primary-tint-faint: rgba(var(--primary-rgb), 0.08);
+    --primary-tint-soft: rgba(var(--primary-rgb), 0.1);
+    --primary-tint-medium: rgba(var(--primary-rgb), 0.2);
+    --primary-tint-strong: rgba(var(--primary-rgb), 0.3);
+    --primary-tint-hover: rgba(var(--primary-rgb), 0.4);
+    --primary-tint-half: rgba(var(--primary-rgb), 0.5);
+    --primary-tint-accent: rgba(var(--primary-rgb), 0.8);
+    --primary-focus-ring: rgba(var(--primary-rgb), 0.12);
+    --danger-tint: rgba(var(--danger-rgb), 0.1);
+    --primary-danger-tint: rgba(var(--primary-danger-rgb), 0.1);
+    --warn-tint: rgba(var(--warn-rgb), 0.1);
+    --danger-solid: rgba(var(--danger-rgb), 0.85);
+    --success-solid: rgba(var(--success-rgb), 0.85);
+
+    /* Scrims and overlays */
+    --scrim-faint: rgba(var(--black-rgb), 0.2);
+    --scrim-soft: rgba(var(--black-rgb), 0.25);
+    --scrim-mid: rgba(var(--black-rgb), 0.3);
+    --overlay-dim: rgba(var(--black-rgb), 0.75);
+
+    /* Shadows */
+    --shadow-soft: 0 1px 3px rgba(var(--black-rgb), 0.4);
+    --shadow-card: 0 4px 12px rgba(var(--black-rgb), 0.3);
+    --shadow-modal: 0 32px 80px rgba(var(--black-rgb), 0.7), 0 0 0 1px var(--primary-tint-soft);
+
     /* font */
     --main-font: 'Inter', sans-serif;
     --secondary-font: 'Rajdhani', sans-serif;
@@ -26,6 +62,7 @@
     --font-medium: calc(1.125rem * var(--font-scale));
     --font-large: calc(1.375rem * var(--font-scale));
     --font-xlarge: calc(1.75rem * var(--font-scale));
+
     /* border */
     --border-small: 1px;
     --border-medium: 2px;
@@ -64,11 +101,11 @@ body {
     font-size: var(--font-small);
 }
 
-    .btn-primary:hover:not(:disabled) {
-        border-color: var(--primary);
-        color: var(--primary-light);
-        background: rgba(124, 58, 237, 0.08);
-    }
+.btn-primary:hover:not(:disabled) {
+    border-color: var(--primary);
+    color: var(--primary-light);
+    background: var(--primary-tint-faint);
+}
 
 .btn:disabled {
     opacity: 0.4;
@@ -78,7 +115,7 @@ body {
 .btn-primary.active {
     border-color: var(--primary);
     color: var(--primary-very-light);
-    background: rgba(124, 58, 237, 0.1);
+    background: var(--primary-tint-soft);
 }
 
 .warn {
@@ -87,7 +124,7 @@ body {
     border: var(--border-small) solid var(--primary-warn);
     border-color: var(--primary-warn);
     color: var(--primary-light-warm);
-    background: rgba(248, 113, 113, 0.1);
+    background: var(--danger-tint);
 }
 
 .danger {
@@ -96,25 +133,23 @@ body {
     border: var(--border-small) solid var(--primary-danger);
     border-color: var(--primary-danger);
     color: var(--primary-light-danger);
-    background: rgba(248, 113, 113, 0.1);
+    background: var(--danger-tint);
 }
 
-
-
 .btn-secondary {
-    background: rgba(124, 58, 237, 0.2);
-    border: 1px solid rgba(124, 58, 237, 0.3);
+    background: var(--primary-tint-medium);
+    border: var(--border-small) solid var(--primary-tint-strong);
     width: 32px;
     height: 32px;
     border-radius: 4px;
     justify-content: center;
 }
 
-    .btn-secondary:hover:not(:disabled) {
-        border-color: var(--primary);
-        color: var(--primary-very-light);
-        background: rgba(124, 58, 237, 0.40);
-    }
+.btn-secondary:hover:not(:disabled) {
+    border-color: var(--primary);
+    color: var(--primary-very-light);
+    background: var(--primary-tint-hover);
+}
 
 .input {
     padding: 7px 32px 7px 30px;
@@ -128,14 +163,14 @@ body {
     transition: all 0.2s;
 }
 
-    .input::placeholder {
-        color: var(--primary-very-light);
-    }
+.input::placeholder {
+    color: var(--primary-very-light);
+}
 
-    .input:focus {
-        border-color: var(--primary);
-        box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12);
-    }
+.input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-focus-ring);
+}
 
 .modal-backdrop {
     position: fixed;
@@ -154,7 +189,7 @@ body {
     border-radius: 12px;
     max-height: 80vh;
     width: 460px;
-    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(124, 58, 237, 0.1);
+    box-shadow: var(--shadow-modal);
     display: flex;
     flex-direction: column;
 }
@@ -186,9 +221,9 @@ body {
     transition: color 0.2s;
 }
 
-    .modal-close:hover {
-        color: var(--primary-light);
-    }
+.modal-close:hover {
+    color: var(--primary-light);
+}
 
 .modal-body {
     overflow-y: auto;
@@ -199,14 +234,14 @@ body {
     gap: 8px;
 }
 
-    .modal-body::-webkit-scrollbar {
-        width: 4px;
-    }
+.modal-body::-webkit-scrollbar {
+    width: 4px;
+}
 
-    .modal-body::-webkit-scrollbar-thumb {
-        background: var(--primary-dark);
-        border-radius: 2px;
-    }
+.modal-body::-webkit-scrollbar-thumb {
+    background: var(--primary-dark);
+    border-radius: 2px;
+}
 
 @keyframes sweep {
     from {
@@ -217,4 +252,3 @@ body {
         transform: rotate(360deg);
     }
 }
-

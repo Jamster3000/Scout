@@ -14,64 +14,49 @@
 </script>
 
 <div class="close-button-wrapper">
-    <!--TODO: create tooltip componetn and make it work like other projects -->
+    <!--TODO: create tooltip component and make it work like other projects -->
     <!--<Tooltip text={tooltipText} position="top">-->
-        <button
-                class="close-button"
-                onclick={onclick}
-                aria-label={tooltipText}
-                type="button"
-        >
-            <IconX {size} />
-        </button>
+    <button
+            class="close-button"
+            onclick={onclick}
+            aria-label={tooltipText}
+            type="button"
+    >
+        <IconX {size} />
+    </button>
     <!--</Tooltip>-->
 </div>
 
 <style>
     .close-button-wrapper {
         position: absolute;
-        top: 16px;
-        right: 16px;
+        top: 32px;
+        right: 32px;
         z-index: 10;
     }
 
     .close-button {
         background: transparent;
-        border: 1px solid var(--primary-colour);
-        color: var(--text-colour, #fff);
+        border: none;
+        color: var(--text-color);
         cursor: pointer;
-        padding: 8px;
+        padding: 4px;
         display: flex;
         align-items: center;
         justify-content: center;
         border-radius: 6px;
         transition:
-                background var(--xshort-transition-duration) ease,
-                border-color var(--xshort-transition-duration) ease;
+                background 0.15s ease,
+                border-color 0.15s ease;
     }
 
     .close-button:hover {
-        background: color-mix(
-                in srgb,
-                var(--primary-colour, #4a7c59) 40%,
-                transparent
-        );
-        border-color: var(--primary-colour, #4a7c59);
+        background: rgba(124, 58, 237, 0.15);
+        border-color: var(--primary);
     }
 
     .close-button:active {
-        background: color-mix(
-                in srgb,
-                var(--primary-colour, #4a7c59) 20%,
-                transparent
-        );
-    }
-
-    :root[data-theme="high-contrast-dark"] .close-button {
-        background: var(--primary-colour);
-    }
-
-    :root[data-theme="high-contrast-light"] .close-button {
-        background: var(--primary-colour);
+        background: rgba(124, 58, 237, 0.25);
+        border-color: var(--primary-light);
     }
 </style>

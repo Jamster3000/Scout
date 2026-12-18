@@ -1,9 +1,9 @@
 ﻿<script lang="ts">
-	import Gallery from "./Gallery.svelte";
-	import Lightbox from "./Lightbox.svelte";
-	import type {Collection} from "$types/collection";
-	import * as api from "$lib/api/index";
+	import Gallery from "$components/app/Gallery.svelte";
+	import Lightbox from "$components/app/Lightbox.svelte";
+	import * as api from "$lib/api";
 	import {modals} from "$modalStore";
+	import {collectionStore, loadCollections} from "$lib/stores/collectionStore";
 	import {
 		IconEdit,
 		IconMinus,
@@ -13,17 +13,12 @@
 		IconTrash,
 		IconTrashX
 	} from "@tabler/icons-svelte-runes";
-	import Button from "$components/ui/Button.svelte"
-	import Modal from "$components/ui/Modal.svelte"
-
-	let {
-		collections = $bindable([]),
-	}: {
-		collections: Collection[];
-	} = $props();
+	import Button from "$components/ui/Button.svelte";
+	import Modal from "$components/ui/Modal.svelte";
+	import EditCollectionModal from "./EditCollectionModal.svelte";
+	import CreateCollectionModal from "./CreateCollectionModal.svelte";
 
 	type CollectionImage = [string, number, number, number[] | null, null];
-
 	type SelectedImage = { path: string; score: number };
 
 	type ConfirmAction =
@@ -35,39 +30,75 @@
 
 	let selectedCollectionId: number | null = $state(null);
 	let selectedCollection = $derived(
-			collections.find((c) => c.id === selectedCollectionId) ?? null,
+			$collectionStore.collections.find((c) => c.id === selectedCollectionId) ?? null
 	);
 	let collectionImages: CollectionImage[] = $state([]);
 	let selectedImagePaths: Set<string> = $state(new Set());
-	let contextMenu: { x: number; y: number; path: string } | null =
-			$state(null);
-	let newForm = $state({ open: false, name: "", description: "" });
-	let loading = $state(false);
+	let contextMenu: { x: number; y: number; path: string } | null = $state(null);
 	let deletingPaths: Set<string> = $state(new Set());
-	let error: string | null = $state(null);
 	let confirmAction: ConfirmAction | null = $state(null);
 	let selectedImage: SelectedImage | null = $state(null);
-	let editing: { id: number; name: string; description: string } | null =
-			$state(null);
+	let editing: { id: number; name: string; description: string } | null = $state(null);
+	let createModalOpen = $state(false);
 
 	let collectionIsOpen = $derived($modals.collection);
 
 	$effect(() => {
 		if (!collectionIsOpen) return;
-		api
-				.getCollections()
-				.then((list) => (collections = list))
-				.catch((e) => console.error("Failed to load collections:", e));
+		loadCollections();
 	});
 
-	function showError(message: string, duration: number) {
-		error = message;
-		setTimeout(() => (error = null), duration);
+	let confirmShown: ConfirmAction | null = $state(null);
+
+	function confirmSpec(action: ConfirmAction): { title: string; confirmText: string } {
+		switch (action.type) {
+			case "deleteCollection":
+				return { title: "Delete this collection?", confirmText: "Delete Collection" };
+			case "clearCollection":
+				return { title: "Remove all images?", confirmText: "Remove All" };
+			case "removeFromCollection":
+				return { title: "Remove from collection?", confirmText: "Remove" };
+			case "deleteFromDb":
+				return { title: "Delete from database?", confirmText: "Delete from index" };
+			case "deleteFromSystem":
+				return { title: "Delete from system?", confirmText: "Delete file" };
+		}
+	}
+
+	function openConfirm(action: ConfirmAction) {
+		confirmAction = action;
+		confirmShown = action;
+		const spec = confirmSpec(action);
+		modals.open("confirmation", {
+			title: spec.title,
+			confirmText: spec.confirmText,
+			body: confirmBody,
+			onConfirm: runConfirm,
+			onCancel: () => {
+				confirmAction = null;
+				confirmShown = null;
+			},
+		});
+	}
+
+	async function runConfirm() {
+		switch (confirmAction?.type) {
+			case "deleteCollection":
+				return executeDeleteCollection();
+			case "clearCollection":
+				return executeClearCollection();
+			case "removeFromCollection":
+				return executeRemoveFromCollection();
+			case "deleteFromDb":
+				return executeDeleteImageFromDb();
+			case "deleteFromSystem":
+				return executeDeleteImageFromSystem();
+		}
 	}
 
 	function dropFromSelection(imagePath: string) {
 		selectedImagePaths = new Set(
-				[...selectedImagePaths].filter((p) => p !== imagePath),
+				[...selectedImagePaths].filter((p) => p !== imagePath)
 		);
 	}
 
@@ -85,7 +116,7 @@
 						item.aspect_ratio,
 						item.thumbnail,
 						null,
-					],
+					]
 			);
 		} catch (e) {
 			console.error("Failed to load collection items:", e);
@@ -93,55 +124,9 @@
 		}
 	}
 
-	async function createCollection() {
-		const name = newForm.name.trim();
-		if (!name) return;
-
-		if (
-				collections.some((c) => c.name.toLowerCase() === name.toLowerCase())
-		) {
-			showError("A collection with this name already exists", 3000);
-			return;
-		}
-
-		loading = true;
-		const description = newForm.description.trim() || null;
-		try {
-			const id = await api.createCollection(name, description);
-			collections = [
-				...collections,
-				{
-					id,
-					name,
-					description,
-					created_at: Date.now(),
-					updated_at: Date.now(),
-				},
-			];
-			newForm = { open: false, name: "", description: "" };
-			error = null;
-		} catch (e) {
-			console.error("Failed to create collection:", e);
-			const message = String(e);
-
-			if (message.includes("UNIQUE constraint")) {
-				showError("A collection with this name already exists", 4000);
-			} else if (message.includes("database is locked")) {
-				showError("Database is busy, please try again", 4000);
-			} else {
-				showError(`Error: ${e}`, 4000);
-			}
-		} finally {
-			loading = false;
-		}
-	}
-
 	function deleteCollection() {
 		if (!selectedCollectionId) return;
-		confirmAction = {
-			type: "deleteCollection",
-			collectionId: selectedCollectionId,
-		};
+		openConfirm({ type: "deleteCollection", collectionId: selectedCollectionId });
 	}
 
 	async function executeDeleteCollection() {
@@ -149,16 +134,12 @@
 		const collectionId = confirmAction.collectionId;
 		try {
 			await api.deleteCollection(collectionId);
-			collections = collections.filter((c) => c.id !== collectionId);
+			await loadCollections();
 			selectedCollectionId = null;
 			collectionImages = [];
 		} catch (e) {
 			console.error("Failed to delete collection:", e);
 		}
-		confirmAction = null;
-	}
-
-	function cancelConfirm() {
 		confirmAction = null;
 	}
 
@@ -172,7 +153,7 @@
 
 	function removeFromCollection(imagePath: string) {
 		if (!selectedCollectionId) return;
-		confirmAction = { type: "removeFromCollection", imagePath };
+		openConfirm({ type: "removeFromCollection", imagePath });
 		contextMenu = null;
 	}
 
@@ -187,9 +168,7 @@
 			await new Promise((r) => setTimeout(r, 500));
 
 			await api.removeFromCollection(selectedCollectionId, imagePath);
-			collectionImages = collectionImages.filter(
-					([p]) => p !== imagePath,
-			);
+			collectionImages = collectionImages.filter(([p]) => p !== imagePath);
 			dropFromSelection(imagePath);
 		} catch (e) {
 			console.error("Failed to remove from collection:", e);
@@ -199,7 +178,7 @@
 
 	function deleteImageFromDb(imagePath: string) {
 		if (!selectedCollectionId) return;
-		confirmAction = { type: "deleteFromDb", imagePath };
+		openConfirm({ type: "deleteFromDb", imagePath });
 		contextMenu = null;
 	}
 
@@ -212,9 +191,7 @@
 			await new Promise((r) => setTimeout(r, 500));
 
 			await api.deleteFromDb(imagePath);
-			collectionImages = collectionImages.filter(
-					([p]) => p !== imagePath,
-			);
+			collectionImages = collectionImages.filter(([p]) => p !== imagePath);
 			dropFromSelection(imagePath);
 		} catch (e) {
 			console.error("Failed to delete from database:", e);
@@ -224,7 +201,7 @@
 
 	function deleteImageFromSystem(imagePath: string) {
 		if (!selectedCollectionId) return;
-		confirmAction = { type: "deleteFromSystem", imagePath };
+		openConfirm({ type: "deleteFromSystem", imagePath });
 		contextMenu = null;
 	}
 
@@ -237,9 +214,7 @@
 			await new Promise((r) => setTimeout(r, 500));
 
 			await api.deleteFromSystem(imagePath);
-			collectionImages = collectionImages.filter(
-					([p]) => p !== imagePath,
-			);
+			collectionImages = collectionImages.filter(([p]) => p !== imagePath);
 			dropFromSelection(imagePath);
 		} catch (e) {
 			console.error("Failed to delete from system:", e);
@@ -249,10 +224,7 @@
 
 	function clearCollectionImages() {
 		if (!selectedCollectionId) return;
-		confirmAction = {
-			type: "clearCollection",
-			collectionId: selectedCollectionId,
-		};
+		openConfirm({ type: "clearCollection", collectionId: selectedCollectionId });
 	}
 
 	async function executeClearCollection() {
@@ -283,24 +255,16 @@
 		};
 	}
 
-	async function saveEditCollection() {
+	async function saveEditCollection(name: string, description: string) {
 		if (!editing) return;
-		const { id, name, description } = editing;
+		const id = editing.id;
 		try {
 			await api.renameCollection(id, name);
-			collections = collections.map((c) =>
-					c.id === id
-							? { ...c, name, description: description.trim() || null }
-							: c,
-			);
+			await loadCollections();
 			editing = null;
 		} catch (e) {
 			console.error("Failed to edit collection:", e);
 		}
-	}
-
-	function cancelEditCollection() {
-		editing = null;
 	}
 </script>
 
@@ -318,42 +282,15 @@
 					<Button
 							variant="transparent"
 							iconOnly={true}
-							onclick={() => (newForm.open = !newForm.open)}
+							onclick={() => (createModalOpen = true)}
 							title="New collection"
 					>
 						<IconPlus size={18} />
 					</Button>
 				</div>
 
-				{#if newForm.open}
-					<div class="new-form">
-						{#if error}
-							<div class="error-message" role="alert">{error}</div>
-						{/if}
-						<input
-								type="text"
-								placeholder="Collection name"
-								bind:value={newForm.name}
-								onkeydown={(e: KeyboardEvent) => e.key === "Enter" && createCollection()}
-						/>
-						<textarea
-								placeholder="Description (optional)"
-								bind:value={newForm.description}
-								rows="2"
-						></textarea>
-						<Button
-								variant="secondary"
-								fontSize="small"
-								onclick={createCollection}
-								disabled={loading || !newForm.name.trim()}
-						>
-							Create
-						</Button>
-					</div>
-				{/if}
-
 				<div class="collections-list">
-					{#each collections as collection (collection.id)}
+					{#each $collectionStore.collections as collection (collection.id)}
 						<div
 								class="collection-item-wrapper"
 								class:active={selectedCollectionId === collection.id}
@@ -410,44 +347,9 @@
 					<div class="gallery-wrapper">
 						{#if collectionImages.length > 0}
 							<Gallery
-									results={collectionImages}
-									count={collectionImages.length}
-									selectedPaths={selectedImagePaths}
-									feedbackFlash={new Map()}
-									{deletingPaths}
-									layout="grid"
-									onCardClick={(e, path) => {
-									if (e.ctrlKey || e.metaKey) {
-										const next = new Set(selectedImagePaths);
-										if (next.has(path)) next.delete(path);
-										else next.add(path);
-										selectedImagePaths = next;
-									} else {
-										selectedImagePaths = new Set([path]);
-										openLightbox(path);
-									}
-								}}
-									onCardRightClick={(e, path) => {
-									e.preventDefault();
-									if (!selectedImagePaths.has(path)) {
-										selectedImagePaths = new Set([path]);
-									}
-									const menuW = 200;
-									const menuH = selectedImagePaths.size > 1 ? 140 : 160;
-									contextMenu = {
-										x: e.clientX + menuW > window.innerWidth
-											? e.clientX - menuW
-											: e.clientX,
-										y: e.clientY + menuH > window.innerHeight
-											? e.clientY - menuH
-											: e.clientY,
-										path,
-									};
-								}}
-									onGridClick={() => {
-									selectedImagePaths = new Set();
-									contextMenu = null;
-								}}
+									items={collectionImages}
+									subtitle="No images in this collection. Search for some images first."
+									showTotalSearchCount={false}
 							/>
 						{:else}
 							<div class="empty-state">
@@ -499,120 +401,48 @@
 	/>
 {/if}
 
-<Modal
+<CreateCollectionModal
+		isOpen={createModalOpen}
+		onClose={() => (createModalOpen = false)}
+/>
+
+<EditCollectionModal
 		isOpen={!!editing}
-		width="480px"
-		title="Edit Collection"
-		onClose={cancelEditCollection}
->
-	{#if editing}
-		<div class="edit-body">
-			<div class="edit-field">
-				<label for="edit-name-input">Name</label>
-				<input
-						id="edit-name-input"
-						type="text"
-						bind:value={editing.name}
-						placeholder="Collection name"
-				/>
-			</div>
-			<div class="edit-field">
-				<label for="edit-desc-input">Description</label>
-				<textarea
-						id="edit-desc-input"
-						bind:value={editing.description}
-						placeholder="Description (optional)"
-						rows="3"
-				></textarea>
-			</div>
-		</div>
+		initialName={editing?.name ?? ""}
+		initialDescription={editing?.description ?? ""}
+		onSave={saveEditCollection}
+		onClose={() => (editing = null)}
+/>
+
+{#snippet confirmBody()}
+	{#if confirmShown?.type === "deleteCollection"}
+		<p>
+			This will permanently delete the collection "<strong>{selectedCollection?.name}</strong>".
+			Images will remain on disk and in the database.
+		</p>
+	{:else if confirmShown?.type === "clearCollection"}
+		<p>
+			This will remove all <strong>{collectionImages.length}</strong>
+			image{collectionImages.length !== 1 ? "s" : ""} from this collection.
+			Images will not be deleted from the database or system.
+		</p>
+	{:else if confirmShown?.type === "removeFromCollection"}
+		<p>
+			This will remove this image from the collection. The image will remain in the
+			database and on your system.
+		</p>
+	{:else if confirmShown?.type === "deleteFromDb"}
+		<p>
+			This will remove this image from Scout's index. The image file will remain on your
+			system.
+		</p>
+	{:else if confirmShown?.type === "deleteFromSystem"}
+		<p>
+			<strong>This will permanently delete the image file from your computer.</strong>
+			This action cannot be undone.
+		</p>
 	{/if}
-	{#snippet footer()}
-		<Button variant="primary" onclick={cancelEditCollection}>Cancel</Button>
-		<Button variant="secondary" onclick={saveEditCollection}>Save</Button>
-	{/snippet}
-</Modal>
-
-<Modal
-		isOpen={confirmAction?.type === "deleteCollection"}
-		width="420px"
-		title="Delete this collection?"
-		onClose={cancelConfirm}
->
-	<p class="confirm-desc">
-		This will permanently delete the collection "<strong>{selectedCollection?.name}</strong>".
-		Images will remain on disk and in the database.
-	</p>
-	{#snippet footer()}
-		<Button variant="primary" onclick={cancelConfirm}>Cancel</Button>
-		<Button variant="secondary" onclick={executeDeleteCollection}>Delete Collection</Button>
-	{/snippet}
-</Modal>
-
-<Modal
-		isOpen={confirmAction?.type === "clearCollection"}
-		width="420px"
-		title="Remove all images?"
-		onClose={cancelConfirm}
->
-	<p class="confirm-desc">
-		This will remove all <strong>{collectionImages.length}</strong>
-		image{collectionImages.length !== 1 ? "s" : ""} from this collection.
-		Images will not be deleted from the database or system.
-	</p>
-	{#snippet footer()}
-		<Button variant="primary" onclick={cancelConfirm}>Cancel</Button>
-		<Button variant="secondary" onclick={executeClearCollection}>Remove All</Button>
-	{/snippet}
-</Modal>
-
-<Modal
-		isOpen={confirmAction?.type === "removeFromCollection"}
-		width="420px"
-		title="Remove from collection?"
-		onClose={cancelConfirm}
->
-	<p class="confirm-desc">
-		This will remove this image from the collection. The image will remain in the
-		database and on your system.
-	</p>
-	{#snippet footer()}
-		<Button variant="primary" onclick={cancelConfirm}>Cancel</Button>
-		<Button variant="secondary" onclick={executeRemoveFromCollection}>Remove</Button>
-	{/snippet}
-</Modal>
-
-<Modal
-		isOpen={confirmAction?.type === "deleteFromDb"}
-		width="420px"
-		title="Delete from database?"
-		onClose={cancelConfirm}
->
-	<p class="confirm-desc">
-		This will remove this image from Scout's index. The image file will remain on your
-		system.
-	</p>
-	{#snippet footer()}
-		<Button variant="primary" onclick={cancelConfirm}>Cancel</Button>
-		<Button variant="secondary" onclick={executeDeleteImageFromDb}>Delete from index</Button>
-	{/snippet}
-</Modal>
-
-<Modal
-		isOpen={confirmAction?.type === "deleteFromSystem"}
-		width="420px"
-		title="Delete from system?"
-		onClose={cancelConfirm}
->
-	<p class="confirm-desc">
-		<strong>This will permanently delete the image file from your computer.</strong>
-		This action cannot be undone.
-	</p>
-	{#snippet footer()}
-		<Button variant="primary" onclick={cancelConfirm}>Cancel</Button>
-		<Button variant="secondary" onclick={executeDeleteImageFromSystem}>Delete file</Button>
-	{/snippet}
-</Modal>
+{/snippet}
 
 <style>
 	.collections-modal-content {
@@ -649,9 +479,11 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		padding: 16px;
+		padding: 16px 20px;
 		border-bottom: var(--border-small) solid var(--primary-dark);
 		flex-shrink: 0;
+		height: 75px;
+		box-sizing: border-box;
 	}
 
 	.sidebar-header h3 {
@@ -663,58 +495,29 @@
 		letter-spacing: 1px;
 	}
 
-	.new-form {
-		padding: 12px;
-		border-bottom: var(--border-small) solid var(--primary-dark);
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		flex-shrink: 0;
-	}
-
-	.error-message {
-		font-size: 12px;
-		color: var(--primary-danger);
-		background: rgba(248, 113, 113, 0.1);
-		border: 1px solid rgba(248, 113, 113, 0.3);
-		padding: 8px 10px;
-		border-radius: 4px;
-	}
-
-	.new-form input {
-		background: rgba(0, 0, 0, 0.3);
-		border: 1px solid rgba(124, 58, 237, 0.3);
-		border-radius: 4px;
-		color: var(--primary-very-light);
-		padding: 6px 10px;
-		font-size: 12px;
-	}
-
-	.new-form textarea {
-		background: rgba(0, 0, 0, 0.3);
-		border: 1px solid rgba(124, 58, 237, 0.3);
-		border-radius: 4px;
-		color: var(--primary-very-light);
-		padding: 6px 10px;
-		font-size: 12px;
-		font-family: inherit;
-		resize: vertical;
-		min-height: 50px;
-	}
-
-	.new-form input:focus,
-	.new-form textarea:focus {
-		outline: none;
-		border-color: var(--primary);
-	}
-
 	.collections-list {
 		flex: 1;
 		overflow-y: auto;
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
-		padding: 8px;
+		gap: 6px;
+		padding: 12px 8px;
+	}
+
+	.collection-item-wrapper {
+		width: 100%;
+		display: flex;
+		justify-content: center;
+	}
+
+	.collection-item-wrapper :global(.btn) {
+		width: 92%;
+		justify-content: flex-start;
+	}
+
+	.collection-item-wrapper.active :global(.btn) {
+		border-color: var(--primary);
+		background: rgba(124, 58, 237, 0.15);
 	}
 
 	.collections-content {
@@ -730,10 +533,12 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		padding: 16px 20px;
+		padding: 16px 50px;
 		border-bottom: var(--border-small) solid var(--primary-dark);
 		flex-shrink: 0;
 		gap: 12px;
+		height: 75px;
+		box-sizing: border-box;
 	}
 
 	.header-title {
@@ -768,6 +573,7 @@
 		flex-direction: column;
 		overflow: hidden;
 		min-height: 0;
+		padding-top: 15px;
 	}
 
 	.empty-state {
@@ -823,7 +629,7 @@
 
 	.menu-item:hover {
 		background: rgba(124, 58, 237, 0.1);
-		color: var(--primary-very-light);
+		color: var(--text-color);
 	}
 
 	.menu-warn {
@@ -840,56 +646,6 @@
 
 	.menu-danger:hover {
 		background: rgba(239, 68, 68, 0.1);
-	}
-
-	.edit-body {
-		padding: 20px 24px;
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-	}
-
-	.edit-field {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-	}
-
-	.edit-field label {
-		font-size: 12px;
-		color: var(--primary-light);
-		font-weight: 500;
-		text-transform: uppercase;
-		letter-spacing: 1px;
-	}
-
-	.edit-field input,
-	.edit-field textarea {
-		background: var(--background);
-		border: var(--border-small) solid var(--primary-dark);
-		border-radius: 7px;
-		color: var(--primary-very-light);
-		padding: 8px 12px;
-		font-size: var(--font-small);
-		outline: none;
-		transition: border-color 0.2s;
-		font-family: inherit;
-	}
-
-	.edit-field input:focus,
-	.edit-field textarea:focus {
-		border-color: var(--primary);
-	}
-
-	.confirm-desc {
-		font-size: var(--font-small);
-		color: var(--primary-very-light);
-		line-height: 1.6;
-		margin: 0;
-	}
-
-	.confirm-desc strong {
-		color: var(--primary-very-light);
 	}
 
 	.collections-list::-webkit-scrollbar {

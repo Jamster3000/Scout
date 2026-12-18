@@ -1,0 +1,1 @@
+export type Flash = "correct" | "incorrect" | "collection";
