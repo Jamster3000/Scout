@@ -6,10 +6,12 @@
 pub const DATABASE_FILE_NAME: &str = "scout.db";
 
 // Duplicate configuration
-pub const DUPLICATE_THRESHOLD: f32 = 0.99; //threshold to determin what is and isn't a duplicate
+pub const DUPLICATE_THRESHOLD: f32 = 0.99; //threshold to determine what is and isn't a duplicate
 
 // watcher
-pub static EXTENSIONS: &[&str] = &["jpg", "jpeg", "png", "webp", "bmp", "JPG", "JPEG", "PNG", "WEBP", "BMP"]; //image extentions to watch for.
+pub static EXTENSIONS: &[&str] = &[
+    "jpg", "jpeg", "png", "webp", "bmp", "JPG", "JPEG", "PNG", "WEBP", "BMP",
+]; //image extensions to watch for.
 pub const DEBOUNCE_TIME: u64 = 2; // How long to wait before processing new files
 
 // search
@@ -28,8 +30,8 @@ pub const BATCH_SIZE: usize = 1; //Anything above 1 didn't really provide a smal
 pub const CHANNEL_BUFFER: usize = 32; // The number of images to buffer in the channel before processing.
 pub const COMMIT_INTERVAL: usize = 500; // The number of images to process before committing to the database.
 pub const ALL_IMAGE_EXTENSIONS: &[&str] = &[
-    "jpg", "jpeg", "png", "webp", "tiff", "bmp", "avif", "heic", "heif",
-    "dds", "exr", "ff", "hrd", "ico", "pnm", "qoi", "tga", "jxl", "svg",
+    "jpg", "jpeg", "png", "webp", "tiff", "bmp", "avif", "heic", "heif", "dds", "exr", "ff", "hrd",
+    "ico", "pnm", "qoi", "tga", "jxl", "svg",
 ];
 pub const DIR_WALK_DEPTH: usize = 2; // The maximum depth to walk when indexing directories.
 pub const DIR_COUNT_CONDITION: usize = 4; // Num of directories that chooses between two different walkers

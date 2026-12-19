@@ -2,16 +2,16 @@
 //!
 //! It includes functions to check if a file is an image, if it is already indexed, and to retrieve folders marked for automatic indexing. The module also handles emitting progress events to the Tauri application during indexing operations.
 
-use tauri::{AppHandle, Emitter};
+use crate::config::{DEBOUNCE_TIME, EXTENSIONS};
+use crate::db::open;
 use crate::models::index::IndexProgress;
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
-use std::time::Duration;
 use notify_debouncer_mini::{new_debouncer, notify::RecursiveMode, DebounceEventResult};
 use ort::session::Session;
 use rusqlite::Connection;
-use crate::config::{EXTENSIONS, DEBOUNCE_TIME};
-use crate::db::open;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tauri::{AppHandle, Emitter};
 
 /// Checks if the given path has an image file extension.
 ///
@@ -50,7 +50,9 @@ fn is_already_indexed(path: &Path, conn: &Connection) -> bool {
         "SELECT COUNT(*) FROM images WHERE path = ?1",
         rusqlite::params![path.to_str().unwrap_or("")],
         |r: &rusqlite::Row| r.get::<_, i64>(0),
-    ).unwrap_or(0) > 0
+    )
+    .unwrap_or(0)
+        > 0
 }
 
 /// Retrieves a list of folders that are marked for automatic indexing from the database.
@@ -63,9 +65,7 @@ fn is_already_indexed(path: &Path, conn: &Connection) -> bool {
 /// # Returns
 /// * `Vec<String>` - A vector of strings, where each string is a path to a folder that should be automatically indexed.
 fn get_auto_index_folders(conn: &Connection) -> Vec<String> {
-    let mut stmt = match conn.prepare(
-        "SELECT path FROM watched_folders WHERE auto_index = 1"
-    ) {
+    let mut stmt = match conn.prepare("SELECT path FROM watched_folders WHERE auto_index = 1") {
         Ok(s) => s,
         Err(_) => return vec![],
     };
@@ -120,7 +120,9 @@ pub fn startup_auto_index(
             get_auto_index_folders(&c)
         };
 
-        if folders.is_empty() { return; }
+        if folders.is_empty() {
+            return;
+        }
 
         let db_path = get_db_path(&conn);
         let index_conn = match db_path.as_deref().and_then(|p| open(p).ok()) {
@@ -136,23 +138,40 @@ pub fn startup_auto_index(
             let mut session = image_session.lock().unwrap();
 
             // Read thumbnail size from settings
-            let thumbnail_size: u32 = index_conn.query_row(
-                "SELECT value FROM settings WHERE key = 'thumbnail_size'",
-                [],
-                |r| r.get::<_, String>(0),
-            ).ok()
+            let thumbnail_size: u32 = index_conn
+                .query_row(
+                    "SELECT value FROM settings WHERE key = 'thumbnail_size'",
+                    [],
+                    |r| r.get::<_, String>(0),
+                )
+                .ok()
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(224);
 
-            crate::indexer::index_directory(&folder, &mut session, &index_conn, thumbnail_size, |done, total, estimated_remaining_ms| {
-                let _ = app_clone.emit("index-progress", IndexProgress { done, total, estimated_remaining_ms });
-            });
+            crate::indexer::index_directory(
+                &folder,
+                &mut session,
+                &index_conn,
+                thumbnail_size,
+                |done, total, estimated_remaining_ms| {
+                    let _ = app_clone.emit(
+                        "index-progress",
+                        IndexProgress {
+                            done,
+                            total,
+                            estimated_remaining_ms,
+                        },
+                    );
+                },
+            );
             drop(session);
 
-            index_conn.execute(
-                "UPDATE watched_folders SET last_indexed = unixepoch() WHERE path = ?1",
-                rusqlite::params![folder],
-            ).ok();
+            index_conn
+                .execute(
+                    "UPDATE watched_folders SET last_indexed = unixepoch() WHERE path = ?1",
+                    rusqlite::params![folder],
+                )
+                .ok();
 
             let _ = app.emit("index-complete", ());
         }
@@ -205,8 +224,13 @@ pub fn start_watching(
 
                             // Handle file deletion/removal - check if file no longer exists
                             if !path.exists() {
-                                if !is_image(&path, &conn_for_handler.lock().unwrap()) { continue; }
-                                eprintln!("[watcher] Deleting from DB: {:?}", path.to_str().unwrap_or(""));
+                                if !is_image(&path, &conn_for_handler.lock().unwrap()) {
+                                    continue;
+                                }
+                                eprintln!(
+                                    "[watcher] Deleting from DB: {:?}",
+                                    path.to_str().unwrap_or("")
+                                );
                                 let c = conn_for_handler.lock().unwrap();
                                 match c.execute(
                                     "DELETE FROM images WHERE path = ?1",
@@ -220,23 +244,30 @@ pub fn start_watching(
                             }
 
                             // Handle file creation/modification
-                            if !is_image(&path, &conn_for_handler.lock().unwrap()) { continue; }
+                            if !is_image(&path, &conn_for_handler.lock().unwrap()) {
+                                continue;
+                            }
                             {
                                 let c = conn_for_handler.lock().unwrap();
-                                if is_already_indexed(&path, &c) { continue; }
+                                if is_already_indexed(&path, &c) {
+                                    continue;
+                                }
                             }
-                            let parent = path.parent()
+                            let parent = path
+                                .parent()
                                 .map(|p| p.to_path_buf())
                                 .unwrap_or_else(|| path.clone());
                             let mut session = session_for_handler.lock().unwrap();
                             let conn = conn_for_handler.lock().unwrap();
 
                             // Read thumbnail size from settings
-                            let thumbnail_size: u32 = conn.query_row(
-                                "SELECT value FROM settings WHERE key = 'thumbnail_size'",
-                                [],
-                                |r| r.get::<_, String>(0),
-                            ).ok()
+                            let thumbnail_size: u32 = conn
+                                .query_row(
+                                    "SELECT value FROM settings WHERE key = 'thumbnail_size'",
+                                    [],
+                                    |r| r.get::<_, String>(0),
+                                )
+                                .ok()
                                 .and_then(|v| v.parse().ok())
                                 .unwrap_or(224);
 
@@ -247,7 +278,14 @@ pub fn start_watching(
                                 &conn,
                                 thumbnail_size,
                                 |done, total, estimated_remaining_ms| {
-                                    let _ = app_clone.emit("index-progress", IndexProgress { done, total, estimated_remaining_ms });
+                                    let _ = app_clone.emit(
+                                        "index-progress",
+                                        IndexProgress {
+                                            done,
+                                            total,
+                                            estimated_remaining_ms,
+                                        },
+                                    );
                                 },
                             );
                             drop(conn);
@@ -257,8 +295,9 @@ pub fn start_watching(
                     }
                     Err(e) => eprintln!("[watcher] error: {:?}", e),
                 }
-            }
-        ).unwrap();
+            },
+        )
+        .unwrap();
 
         let mut watched: std::collections::HashSet<String> = std::collections::HashSet::new();
 
@@ -270,7 +309,8 @@ pub fn start_watching(
 
             for folder in &folders {
                 if !watched.contains(folder) {
-                    debouncer.watcher()
+                    debouncer
+                        .watcher()
                         .watch(Path::new(folder), RecursiveMode::Recursive)
                         .ok();
                     watched.insert(folder.clone());
