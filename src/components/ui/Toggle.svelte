@@ -1,14 +1,14 @@
 <script lang="ts">
-    import type {Snippet} from "svelte";
+	import type {Snippet} from "svelte";
 
-    let {
+	let {
         checked = $bindable(false),
         id = undefined,
         name = undefined,
         disabled = false,
         label = "",
         hint = "",
-        size = "md",
+        size = "medium",
         ariaLabel = "",
         onchange,
         children,
@@ -19,7 +19,7 @@
         disabled?: boolean;
         label?: string;
         hint?: string;
-        size?: "sm" | "md";
+        size?: "small" | "medium";
         ariaLabel?: string;
         onchange?: (checked: boolean) => void;
         children?: Snippet;
@@ -95,12 +95,12 @@
         transition: background-color 0.25s ease, border-color 0.25s ease;
     }
 
-    .md .track {
+    .medium .track {
         width: 36px;
         height: 20px;
     }
 
-    .sm .track {
+    .small .track {
         width: 32px;
         height: 18px;
     }
@@ -116,12 +116,12 @@
         transition: transform 0.25s ease, background-color 0.25s ease;
     }
 
-    .md .thumb {
+    .medium .thumb {
         width: 14px;
         height: 14px;
     }
 
-    .sm .thumb {
+    .small .thumb {
         width: 12px;
         height: 12px;
     }
@@ -135,11 +135,11 @@
         background: var(--text-color);
     }
 
-    .md input:checked ~ .track .thumb {
+    .medium input:checked ~ .track .thumb {
         transform: translate(16px, -50%);
     }
 
-    .sm input:checked ~ .track .thumb {
+    .small input:checked ~ .track .thumb {
         transform: translate(14px, -50%);
     }
 
@@ -169,12 +169,12 @@
         line-height: 1.35;
     }
 
-    .sm {
+    .small {
         align-items: center;
         gap: 6px;
     }
 
-    .sm .label {
+    .small .label {
         font-size: var(--font-xsmall);
         letter-spacing: 1px;
         color: var(--primary-very-light);
