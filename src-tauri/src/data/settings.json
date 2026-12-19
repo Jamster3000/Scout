@@ -1,0 +1,76 @@
+{
+  "$comment": "Source of truth for every setting. Values are stored as text in the settings table, so every default is a string. Booleans use \"1\" and \"0\".",
+  "settings": [
+    {
+      "key": "model_family",
+      "type": "string",
+      "default": "CLIP ViT-B-16",
+      "label": "Embedding model family"
+    },
+    {
+      "key": "image_model",
+      "type": "string",
+      "default": "CLIP ViT-B-16/image_encoder.onnx",
+      "label": "Image encoder path"
+    },
+    {
+      "key": "text_model",
+      "type": "string",
+      "default": "CLIP ViT-B-16/text_encoder.onnx",
+      "label": "Text encoder path"
+    },
+    {
+      "key": "thumbnail_size",
+      "type": "int",
+      "default": "224",
+      "min": 64,
+      "max": 512,
+      "step": 32,
+      "label": "Thumbnail size (px)"
+    },
+    {
+      "key": "image_layout",
+      "type": "enum",
+      "default": "grid",
+      "options": ["grid", "masonry"],
+      "label": "Image layout"
+    },
+    {
+      "key": "excluded_file_types",
+      "type": "string",
+      "default": "",
+      "label": "Excluded file types"
+    },
+    {
+      "key": "notify_on_complete",
+      "type": "bool",
+      "default": "1",
+      "label": "Notify on indexing complete"
+    },
+    {
+      "key": "prompt_delete_db",
+      "type": "bool",
+      "default": "1",
+      "label": "Prompt before removing from database"
+    },
+    {
+      "key": "prompt_delete_system",
+      "type": "bool",
+      "default": "1",
+      "label": "Prompt before deleting from system"
+    },
+    {
+      "key": "deduplicate_mode",
+      "type": "enum",
+      "default": "db",
+      "options": ["db"],
+      "label": "Duplicate detection mode"
+    },
+    {
+      "key": "auto_deduplicate",
+      "type": "bool",
+      "default": "0",
+      "label": "Automatically remove duplicates"
+    }
+  ]
+}
