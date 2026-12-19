@@ -8,6 +8,7 @@
 	import {IconFile, IconFolder, IconUpload} from "@tabler/icons-svelte-runes";
 	import Modal from "$components/ui/Modal.svelte";
 	import Button from "$components/ui/Button.svelte";
+	import Input from "$components/ui/Input.svelte";
 	import Tooltip from "$components/ui/Tooltip.svelte";
 	import Toggle from "$components/ui/Toggle.svelte";
 
@@ -92,35 +93,6 @@
 	}
 </script>
 
-{#snippet optionToggle(
-		id: string,
-		checked: boolean,
-		title: string,
-		hint: string,
-		tooltip: string,
-		onChange: (checked: boolean) => void,
-)}
-	<Tooltip text={tooltip} position="right">
-		<label class="option-label" for={id}>
-			<span class="custom-checkbox">
-				<input
-						{id}
-						type="checkbox"
-						{checked}
-						onchange={(e) => onChange(e.currentTarget.checked)}
-				/>
-				<span class="checkbox-track">
-					<span class="checkbox-thumb"></span>
-				</span>
-			</span>
-			<span class="option-text">
-				<span class="option-title">{title}</span>
-				<span class="option-hint">{hint}</span>
-			</span>
-		</label>
-	</Tooltip>
-{/snippet}
-
 <Modal isOpen={isOpen} width="60vw" title="Index Images" onClose={close}>
 	<div class="index-body">
 		<div class="toggle-group" role="group" aria-label="Index mode">
@@ -146,16 +118,18 @@
 
 		<div class="pick-row">
 			<Tooltip text={pathTooltip} position="bottom">
-				<div class="picked-path">
-					{#if path}
-						<span class="path-text">{path}</span>
-					{:else}
-						{#key mode}
-							<span class="path-placeholder" in:fade={{ duration: 160 }}>
-								No {modeNoun} selected...
-							</span>
-						{/key}
-					{/if}
+				<div class="pick-input-wrap">
+					{#key mode}
+						<div in:fade={{ duration: 160 }}>
+							<Input
+									class="path-input"
+									readonly
+									bind:value={path}
+									placeholder={`No ${modeNoun} selected...`}
+									ariaLabel={`Selected ${modeNoun} path`}
+							/>
+						</div>
+					{/key}
 				</div>
 			</Tooltip>
 			<Tooltip text={browseTooltip}>
@@ -238,35 +212,24 @@
 		align-items: center;
 	}
 
-	.picked-path {
+	.pick-input-wrap {
 		flex: 1;
-		display: flex;
-		align-items: center;
-		padding: 10px 14px;
-		background: var(--scrim-soft);
-		border: var(--border-small) solid var(--primary-dark);
-		border-radius: 8px;
 		min-width: 0;
-		overflow: hidden;
-		cursor: default;
-		height: 42px;
-		box-sizing: border-box;
 	}
 
-	.path-text {
-		font-size: var(--font-small);
-		color: var(--text-color);
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		width: 100%;
+	.pick-input-wrap :global(.readonly) {
+		opacity: 1;
+	}
+
+	.pick-input-wrap :global(input) {
 		direction: rtl;
 		text-align: left;
+		cursor: default;
 	}
 
-	.path-placeholder {
-		font-size: var(--font-small);
-		color: var(--primary-very-light);
+	.pick-input-wrap :global(input::placeholder) {
+		direction: ltr;
+		text-align: left;
 		opacity: 0.7;
 	}
 
