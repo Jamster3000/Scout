@@ -11,6 +11,8 @@
         tooltipText?: string;
         size?: number;
     } = $props();
+
+    //TODO: do we need a close button?
 </script>
 
 <div class="close-button-wrapper">
@@ -29,8 +31,8 @@
 <style>
     .close-button-wrapper {
         position: absolute;
-        top: 32px;
-        right: 32px;
+        top: 20px;
+        right: 20px;
         z-index: 10;
     }
 

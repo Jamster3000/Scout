@@ -2,6 +2,7 @@ import {writable} from 'svelte/store';
 
 export type ModalType =
 	| 'collection'
+	| 'collectionForm'
 	| 'confirmation'
 	| 'duplicates'
 	| 'index'
@@ -15,6 +16,7 @@ type EscapeHandler = () => boolean;
 
 const initialState: ModalStore = {
 	collection: false,
+	collectionForm: false,
 	confirmation: false,
 	duplicates: false,
 	index: false,
