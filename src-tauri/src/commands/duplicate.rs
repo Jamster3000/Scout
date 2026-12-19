@@ -1,10 +1,10 @@
 //! This module contains commands for finding and removing duplicate images in the database.
 
-use rusqlite::params;
-use tauri::{AppHandle, Manager};
 use crate::duplicate::{find_groups, load_embeddings, paths_to_remove};
 use crate::state::AppState;
 use crate::{time_block, time_end, time_start};
+use rusqlite::params;
+use tauri::{AppHandle, Emitter, Manager};
 
 /// Finds duplicate images in the database based on their embeddings and returns groups of duplicate image paths.
 ///
@@ -25,10 +25,16 @@ pub async fn find_duplicates(app: AppHandle) -> Result<Vec<Vec<String>>, String>
             "find_duplicates: load embeddings",
             load_embeddings(&conn).map_err(|e| e.to_string())?
         );
-        eprintln!("[timing] find_duplicates: {} embeddings loaded", images.len());
+        eprintln!(
+            "[timing] find_duplicates: {} embeddings loaded",
+            images.len()
+        );
 
         let groups = time_block!("find_duplicates: pairwise comparison", find_groups(&images));
-        eprintln!("[timing] find_duplicates: {} duplicate groups found", groups.len());
+        eprintln!(
+            "[timing] find_duplicates: {} duplicate groups found",
+            groups.len()
+        );
 
         time_end!(t_dup, "find_duplicates: total");
         Ok(groups)
@@ -58,12 +64,19 @@ pub async fn remove_duplicates(mode: String, app: AppHandle) -> Result<usize, St
             load_embeddings(&conn).map_err(|e| e.to_string())?
         );
 
-        let to_remove = time_block!("remove_duplicates: pairwise comparison", paths_to_remove(&images));
-        eprintln!("[timing] remove_duplicates: {} duplicates to remove", to_remove.len());
+        let to_remove = time_block!(
+            "remove_duplicates: pairwise comparison",
+            paths_to_remove(&images)
+        );
+        eprintln!(
+            "[timing] remove_duplicates: {} duplicates to remove",
+            to_remove.len()
+        );
 
         time_block!("remove_duplicates: DB delete", {
             for path in &to_remove {
-                conn.execute("DELETE FROM images WHERE path = ?1", params![path]).ok();
+                conn.execute("DELETE FROM images WHERE path = ?1", params![path])
+                    .ok();
                 if mode == "system" {
                     std::fs::remove_file(path).ok();
                 }
@@ -71,6 +84,7 @@ pub async fn remove_duplicates(mode: String, app: AppHandle) -> Result<usize, St
         });
 
         time_end!(t_dedup, "remove_duplicates: total");
+        let _ = app.emit("index-complete", ());
         Ok(to_remove.len())
     })
     .await

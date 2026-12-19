@@ -1,5 +1,4 @@
 import {invoke} from '@tauri-apps/api/core';
-import {refreshIndexedCount} from "$lib/appService";
 import type {Folder} from "$lib/types/folder";
 
 export async function setFolderAutoIndex(path: string, autoIndex: boolean): Promise<void> {
@@ -7,17 +6,11 @@ export async function setFolderAutoIndex(path: string, autoIndex: boolean): Prom
 }
 
 export async function deleteFolderFromSystem(path: string): Promise<number> {
-    let delete_folder: number = await invoke("delete_folder_from_system", { path });
-    await refreshIndexedCount();
-
-    return delete_folder;
+    return await invoke("delete_folder_from_system", { path });
 }
 
 export async function unindexFolder(path: string): Promise<number> {
-    let unindex: number = await invoke("unindex_folder", { path });
-    await refreshIndexedCount();
-
-    return unindex;
+    return await invoke("unindex_folder", { path });
 }
 
 export async function saveFolder(path: string, autoIndex: boolean): Promise<void> {

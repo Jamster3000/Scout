@@ -1,10 +1,10 @@
 //! This module contains Tauri commands related to indexing directories and managing indexed images.
 
-use tauri::{AppHandle, Manager, Emitter, State};
-use crate::state::AppState;
 use crate::indexer;
 use crate::models::index::IndexProgress;
 use crate::platform::taskbar::{clear_progress, set_progress};
+use crate::state::AppState;
+use tauri::{AppHandle, Emitter, Manager, State};
 
 /// Indexes a directory and its subdirectories, emitting progress events to the frontend.
 ///
@@ -15,10 +15,7 @@ use crate::platform::taskbar::{clear_progress, set_progress};
 /// # Returns
 /// A `Result` containing a success message or an error string.
 #[tauri::command]
-pub async fn index_directory(
-    path: String,
-    app: AppHandle,
-) -> Result<String, String> {
+pub async fn index_directory(path: String, app: AppHandle) -> Result<String, String> {
     let path_clone = path.clone();
     let app_clone = app.clone();
 
@@ -28,19 +25,34 @@ pub async fn index_directory(
         let conn = state_ref.conn.lock().unwrap();
 
         // Read thumbnail size from settings
-        let thumbnail_size: u32 = conn.query_row(
-            "SELECT value FROM settings WHERE key = 'thumbnail_size'",
-            [],
-            |r| r.get::<_, String>(0),
-        ).ok()
+        let thumbnail_size: u32 = conn
+            .query_row(
+                "SELECT value FROM settings WHERE key = 'thumbnail_size'",
+                [],
+                |r| r.get::<_, String>(0),
+            )
+            .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(224);
 
-        indexer::index_directory(&path_clone, &mut session, &conn, thumbnail_size, |done, total, estimated_remaining_ms| {
-            let _ = app_clone.emit("index-progress", IndexProgress { done, total, estimated_remaining_ms });
-            let hwnd = app_clone.state::<AppState>().hwnd_get();
-            set_progress(hwnd, done, total);
-        });
+        indexer::index_directory(
+            &path_clone,
+            &mut session,
+            &conn,
+            thumbnail_size,
+            |done, total, estimated_remaining_ms| {
+                let _ = app_clone.emit(
+                    "index-progress",
+                    IndexProgress {
+                        done,
+                        total,
+                        estimated_remaining_ms,
+                    },
+                );
+                let hwnd = app_clone.state::<AppState>().hwnd_get();
+                set_progress(hwnd, done, total);
+            },
+        );
 
         clear_progress(app_clone.state::<AppState>().hwnd_get());
 
@@ -48,6 +60,8 @@ pub async fn index_directory(
     })
     .await
     .map_err(|e: tokio::task::JoinError| e.to_string())?;
+
+    let _ = app.emit("index-complete", ());
 
     Ok(format!("Indexing complete for {}", path))
 }
@@ -61,16 +75,22 @@ pub async fn index_directory(
 /// A `Result` containing the count of indexed images or an error string.
 #[tauri::command]
 pub fn get_indexed_count(state: State<'_, AppState>) -> Result<i64, String> {
-    let conn = state.conn.lock().map_err(|e: std::sync::PoisonError<_>| e.to_string())?;
-    let model_family = conn.query_row(
-        "SELECT value FROM settings WHERE key = 'model_family'",
-        [], |r| r.get::<_, String>(0)
-    ).unwrap_or_else(|_| "CLIP ViT-B-16".to_string());
+    let conn = state
+        .conn
+        .lock()
+        .map_err(|e: std::sync::PoisonError<_>| e.to_string())?;
+    let model_family = conn
+        .query_row(
+            "SELECT value FROM settings WHERE key = 'model_family'",
+            [],
+            |r| r.get::<_, String>(0),
+        )
+        .unwrap_or_else(|_| "CLIP ViT-B-16".to_string());
     let count: i64 = conn
         .query_row(
             "SELECT COUNT(*) FROM embeddings WHERE model_family = ?1",
             rusqlite::params![model_family],
-            |r: &rusqlite::Row| r.get(0)
+            |r: &rusqlite::Row| r.get(0),
         )
         .map_err(|e: rusqlite::Error| e.to_string())?;
     Ok(count)
@@ -85,7 +105,7 @@ pub fn get_indexed_count(state: State<'_, AppState>) -> Result<i64, String> {
 /// # Returns
 /// A `Result` containing the number of deleted images or an error string.
 #[tauri::command]
-pub fn unindex_folder(path: String, state: State<AppState>) -> Result<i64, String> {
+pub fn unindex_folder(path: String, app: AppHandle, state: State<AppState>) -> Result<i64, String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
 
     let like_pattern = format!("{}%", path.replace('\\', "/"));
@@ -110,6 +130,8 @@ pub fn unindex_folder(path: String, state: State<AppState>) -> Result<i64, Strin
         rusqlite::params![path],
     )
     .map_err(|e| e.to_string())?;
+
+    let _ = app.emit("index-complete", ());
 
     Ok(deleted)
 }
