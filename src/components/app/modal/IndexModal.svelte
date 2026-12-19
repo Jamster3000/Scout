@@ -1,5 +1,7 @@
 ﻿<script lang="ts">
 	import {open} from "@tauri-apps/plugin-dialog";
+	import {fade, slide} from "svelte/transition";
+	import {quintOut} from "svelte/easing";
 	import {modals} from "$modalStore";
 	import * as api from "$lib/api";
 	import {isPermissionGranted, requestPermission, sendNotification} from "@tauri-apps/plugin-notification";
@@ -17,6 +19,11 @@
 	let autoIndex = $state(false);
 
 	let isOpen = $derived($modals.index);
+	let isFolderMode = $derived(mode === "folder");
+	let modeNoun = $derived(isFolderMode ? "folder" : "file");
+	let pathTooltip = $derived(path || `No ${modeNoun} selected`);
+	let browseTooltip = $derived(isFolderMode ? "Choose a folder to index" : "Choose an image file to index");
+	let startTooltip = $derived(path ? "Begin indexing the selected path" : "Select a folder or file first");
 
 	$effect(() => {
 		if (!isOpen) return;
@@ -32,9 +39,9 @@
 	async function pickPath() {
 		try {
 			const selected = await open({
-				directory: mode === "folder",
+				directory: isFolderMode,
 				multiple: false,
-				title: mode === "folder" ? "Select Folder" : "Select Image",
+				title: isFolderMode ? "Select Folder" : "Select Image",
 			});
 			if (typeof selected === "string") path = selected;
 		} catch (e) {
@@ -45,8 +52,12 @@
 	async function notify(title: string, body: string) {
 		try {
 			let granted = await isPermissionGranted();
-			if (!granted) granted = (await requestPermission()) === "granted";
-			if (granted) sendNotification({ title, body });
+			if (!granted) {
+				granted = (await requestPermission()) === "granted";
+			}
+			if (granted) {
+				sendNotification({ title, body });
+			}
 		} catch (e) {
 			console.error("Notification failed:", e);
 		}
@@ -55,20 +66,20 @@
 	async function start() {
 		if (!path.trim()) return;
 
-		const currentPath = path;
-		const currentMode = mode;
-		const currentAutoIndex = autoIndex;
-
+		const targetPath = path;
+		const shouldSaveFolder = isFolderMode;
+		const shouldAutoIndex = autoIndex;
 		close();
 
 		try {
-			if (currentMode === "folder") {
-				await api.saveFolder(currentPath, currentAutoIndex);
+			if (shouldSaveFolder) {
+				await api.saveFolder(targetPath, shouldAutoIndex);
 			}
+
 			const settings = await api.getSettings().catch(() => null);
 			const notifyOnComplete = settings?.notify_on_complete === "1";
 
-			await api.indexDirectory(currentPath, notifyOnComplete);
+			await api.indexDirectory(targetPath, notifyOnComplete);
 			await api.getIndexedCount();
 
 			if (notifyOnComplete) {
@@ -80,12 +91,41 @@
 	}
 </script>
 
-<Modal isOpen={isOpen} width="520px" title="Index Images" onClose={close}>
+{#snippet optionToggle(
+		id: string,
+		checked: boolean,
+		title: string,
+		hint: string,
+		tooltip: string,
+		onChange: (checked: boolean) => void,
+)}
+	<Tooltip text={tooltip} position="right">
+		<label class="option-label" for={id}>
+			<span class="custom-checkbox">
+				<input
+						{id}
+						type="checkbox"
+						{checked}
+						onchange={(e) => onChange(e.currentTarget.checked)}
+				/>
+				<span class="checkbox-track">
+					<span class="checkbox-thumb"></span>
+				</span>
+			</span>
+			<span class="option-text">
+				<span class="option-title">{title}</span>
+				<span class="option-hint">{hint}</span>
+			</span>
+		</label>
+	</Tooltip>
+{/snippet}
+
+<Modal isOpen={isOpen} width="60vw" title="Index Images" onClose={close}>
 	<div class="index-body">
 		<div class="toggle-group" role="group" aria-label="Index mode">
 			<Tooltip text="Index an entire folder of images">
 				<Button
-						variant={mode === 'folder' ? 'primary' : 'secondary'}
+						variant={isFolderMode ? "primary" : "secondary"}
 						onclick={() => (mode = "folder")}
 				>
 					<IconFolder size={18} />
@@ -94,7 +134,7 @@
 			</Tooltip>
 			<Tooltip text="Index a single image file">
 				<Button
-						variant={mode === 'file' ? 'primary' : 'secondary'}
+						variant={!isFolderMode ? "primary" : "secondary"}
 						onclick={() => (mode = "file")}
 				>
 					<IconFile size={18} />
@@ -104,18 +144,20 @@
 		</div>
 
 		<div class="pick-row">
-			<Tooltip text={path || `No ${mode === "folder" ? "folder" : "file"} selected`} position="bottom">
+			<Tooltip text={pathTooltip} position="bottom">
 				<div class="picked-path">
 					{#if path}
 						<span class="path-text">{path}</span>
 					{:else}
-						<span class="path-placeholder">
-							No {mode === "folder" ? "folder" : "file"} selected...
-						</span>
+						{#key mode}
+							<span class="path-placeholder" in:fade={{ duration: 380 }}>
+								No {modeNoun} selected...
+							</span>
+						{/key}
 					{/if}
 				</div>
 			</Tooltip>
-			<Tooltip text={mode === "folder" ? "Choose a folder to index" : "Choose an image file to index"}>
+			<Tooltip text={browseTooltip}>
 				<Button variant="secondary" onclick={pickPath}>
 					<IconFolder size={16} />
 					Browse...
@@ -128,47 +170,28 @@
 			<span>Or drag and drop files anywhere on the app</span>
 		</div>
 
-		{#if mode === "folder"}
-			<div class="options">
-				<Tooltip text="Include images inside nested subdirectories" position="right">
-					<label class="option-label" for="recursive-check">
-						<span class="custom-checkbox">
-							<input
-									id="recursive-check"
-									type="checkbox"
-									checked={recursive}
-									onchange={(e) => (recursive = e.currentTarget.checked)}
-							/>
-							<span class="checkbox-track">
-								<span class="checkbox-thumb"></span>
-							</span>
-						</span>
-						<span class="option-text">
-							<span class="option-title">Include subfolders</span>
-							<span class="option-hint">Recursively index all images inside nested folders</span>
-						</span>
-					</label>
-				</Tooltip>
-
-				<Tooltip text="Watch and index new images automatically when Scout starts" position="right">
-					<label class="option-label" for="auto-index-check">
-						<span class="custom-checkbox">
-							<input
-									id="auto-index-check"
-									type="checkbox"
-									checked={autoIndex}
-									onchange={(e) => (autoIndex = e.currentTarget.checked)}
-							/>
-							<span class="checkbox-track">
-								<span class="checkbox-thumb"></span>
-							</span>
-						</span>
-						<span class="option-text">
-							<span class="option-title">Auto-index new images</span>
-							<span class="option-hint">Automatically index new images found on app start</span>
-						</span>
-					</label>
-				</Tooltip>
+		{#if isFolderMode}
+			<div
+					class="options"
+					in:slide={{ duration: 440, easing: quintOut }}
+					out:slide={{ duration: 280, easing: quintOut }}
+			>
+				{@render optionToggle(
+						"recursive-check",
+						recursive,
+						"Include subfolders",
+						"Recursively index all images inside nested folders",
+						"Include images inside nested subdirectories",
+						(v) => (recursive = v),
+				)}
+				{@render optionToggle(
+						"auto-index-check",
+						autoIndex,
+						"Auto-index new images",
+						"Automatically index new images found on app start",
+						"Watch and index new images automatically when Scout starts",
+						(v) => (autoIndex = v),
+				)}
 			</div>
 		{/if}
 	</div>
@@ -177,7 +200,7 @@
 		<Tooltip text="Cancel indexing">
 			<Button variant="secondary" onclick={close}>Cancel</Button>
 		</Tooltip>
-		<Tooltip text={path ? "Begin indexing the selected path" : "Select a folder or file first"}>
+		<Tooltip text={startTooltip}>
 			<Button variant="primary" onclick={start} disabled={!path}>
 				<IconUpload size={18} />
 				Start Indexing
@@ -190,7 +213,7 @@
 	.index-body {
 		display: flex;
 		flex-direction: column;
-		gap: 18px;
+		gap: 24px;
 		width: 100%;
 		box-sizing: border-box;
 		align-items: stretch;
@@ -246,26 +269,25 @@
 	}
 
 	.drop-zone {
-		border: 1px dashed var(--primary-dark);
+		border: var(--border-small) dashed var(--primary-dark);
 		border-radius: 8px;
-		padding: 14px;
+		padding: 20px;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 10px;
+		gap: 12px;
 		color: var(--primary-light);
-		font-size: var(--font-xsmall);
+		font-size: var(--font-small);
 		background: var(--primary-tint-whisper);
 	}
 
 	.options {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
-		padding-top: 4px;
-		border-top: 1px solid var(--primary-dark);
-		margin-top: 2px;
-		padding-top: 14px;
+		gap: 20px;
+		border-top: var(--border-small) solid var(--primary-dark);
+		padding-top: 20px;
+		overflow: hidden;
 	}
 
 	.option-label {
@@ -283,13 +305,13 @@
 	}
 
 	.option-title {
-		font-size: var(--font-small);
+		font-size: var(--font-medium);
 		color: var(--text-color);
 		font-weight: 500;
 	}
 
 	.option-hint {
-		font-size: var(--font-xsmall);
+		font-size: var(--font-small);
 		color: var(--primary-very-light);
 		line-height: 1.3;
 	}
@@ -315,7 +337,7 @@
 		height: 20px;
 		border-radius: 10px;
 		background: var(--primary-dark);
-		border: 1px solid var(--primary);
+		border: var(--border-small) solid var(--primary);
 		position: relative;
 		transition: all 0.3s ease;
 		display: flex;
