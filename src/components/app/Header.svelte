@@ -125,7 +125,6 @@
 						variant="secondary"
 						iconOnly
 						ariaLabel="Settings"
-						title="Settings"
 						onclick={() => modals.open("settings")}
 				>
 			<span class="setting-icon" aria-hidden="true">
