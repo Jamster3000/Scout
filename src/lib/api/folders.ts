@@ -1,6 +1,6 @@
 import {invoke} from '@tauri-apps/api/core';
-import type {Folder} from "$types/folder"
 import {refreshIndexedCount} from "$lib/appService";
+import type {Folder} from "$lib/types/folder";
 
 export async function setFolderAutoIndex(path: string, autoIndex: boolean): Promise<void> {
     await invoke("set_folder_auto_index", { path, autoIndex });
@@ -28,17 +28,6 @@ export async function showInFolder(path: string): Promise<void> {
     await invoke("show_in_folder", { path });
 }
 
-export async function getFolderStats(): Promise<{ totalFolders: number; totalImages: number }> {
-    return await invoke("get_folder_stats");
-}
-
-export async function getWatchedFolders(): Promise<Folder[]> {
-    const rows = await invoke<[string, boolean][]>("get_watched_folders");
-    return rows.map(([path, auto_index]) => ({
-        path,
-        auto_index,
-        image_count: null,
-        last_indexed: null,
-        last_image_path: null,
-    }));
+export async function getFolderStats(): Promise<Folder[]> {
+    return await invoke<Folder[]>("get_folder_stats");
 }

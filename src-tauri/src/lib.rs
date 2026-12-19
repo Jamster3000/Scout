@@ -1,29 +1,27 @@
-use ort::session::Session;
-use std::sync::{Arc, Mutex};
-use tauri::Manager;
-use tauri::Emitter;
+use crate::config::DATABASE_FILE_NAME;
 use crate::state::AppState;
 use instant_clip_tokenizer::Tokenizer;
-use crate::config::DATABASE_FILE_NAME;
+use ort::session::Session;
+use std::sync::{Arc, Mutex};
+use tauri::Emitter;
+use tauri::Manager;
 
-mod models;
-mod db;
-mod indexer;
-mod search;
-mod duplicate;
-mod state;
 mod commands;
-mod watcher;
-mod platform;
-mod diagnostics;
 mod config;
+mod db;
+mod diagnostics;
+mod duplicate;
+mod indexer;
+mod models;
+mod platform;
+mod search;
+mod state;
+mod watcher;
 
 pub fn get_setting(conn: &rusqlite::Connection, key: &str, default: &str) -> String {
-    conn.query_row(
-        "SELECT value FROM settings WHERE key = ?1",
-        [key],
-        |row| row.get(0),
-    )
+    conn.query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| {
+        row.get(0)
+    })
     .unwrap_or_else(|_| default.to_string())
 }
 
@@ -32,14 +30,20 @@ pub fn run() {
     std::env::set_var("ORT_RUST_LOG", "verbose");
 
     let exe_dir = std::env::current_exe()
-        .unwrap().parent().unwrap().to_path_buf();
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf();
 
     //Ensures the paths are correct for build relesae
     let (models_dir, db_path) = if cfg!(debug_assertions) {
         let root_dir = exe_dir.join("..").join("..").join("..");
         (root_dir.join("models"), root_dir.join(DATABASE_FILE_NAME))
     } else {
-        (exe_dir.join("_up_").join("models"), exe_dir.join(DATABASE_FILE_NAME))
+        (
+            exe_dir.join("_up_").join("models"),
+            exe_dir.join(DATABASE_FILE_NAME),
+        )
     };
 
     tauri::Builder::default()
@@ -48,9 +52,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .setup(move |app| {
             let conn = time_block!("Initialize database connection", {
-                Arc::new(Mutex::new(
-                    db::open(db_path.to_str().unwrap()).unwrap()
-                ))
+                Arc::new(Mutex::new(db::open(db_path.to_str().unwrap()).unwrap()))
             });
 
             let image_model_path = {
@@ -79,17 +81,29 @@ pub fn run() {
 
             let image_session = time_block!("Initialize image session", {
                 Arc::new(Mutex::new(
-                    Session::builder().unwrap()
-                        .with_execution_providers(&providers).unwrap()
-                        .commit_from_file(models_dir.join(image_model_path.replace("/", std::path::MAIN_SEPARATOR_STR))).unwrap()
+                    Session::builder()
+                        .unwrap()
+                        .with_execution_providers(&providers)
+                        .unwrap()
+                        .commit_from_file(
+                            models_dir
+                                .join(image_model_path.replace("/", std::path::MAIN_SEPARATOR_STR)),
+                        )
+                        .unwrap(),
                 ))
             });
 
             let text_session = time_block!("Initialize text session", {
                 Arc::new(Mutex::new(
-                    Session::builder().unwrap()
-                        .with_execution_providers(&providers).unwrap()
-                        .commit_from_file(models_dir.join(text_model_path.replace("/", std::path::MAIN_SEPARATOR_STR))).unwrap()
+                    Session::builder()
+                        .unwrap()
+                        .with_execution_providers(&providers)
+                        .unwrap()
+                        .commit_from_file(
+                            models_dir
+                                .join(text_model_path.replace("/", std::path::MAIN_SEPARATOR_STR)),
+                        )
+                        .unwrap(),
                 ))
             });
 
@@ -106,10 +120,11 @@ pub fn run() {
                 conn,
                 tokenizer,
                 hwnd: 0.into(),
-                models_dir
+                models_dir,
             });
 
-            let hwnd = app.get_webview_window("main")
+            let hwnd = app
+                .get_webview_window("main")
                 .and_then(|w| w.hwnd().ok())
                 .map(|h| h.0 as isize)
                 .unwrap_or(0);
@@ -118,7 +133,11 @@ pub fn run() {
 
             let handle = app.handle().clone();
             let handle2 = app.handle().clone();
-            watcher::startup_auto_index(Arc::clone(&image_session_watcher), Arc::clone(&conn_watcher), handle);
+            watcher::startup_auto_index(
+                Arc::clone(&image_session_watcher),
+                Arc::clone(&conn_watcher),
+                handle,
+            );
             watcher::start_watching(image_session_watcher, conn_watcher, handle2);
             Ok(())
         })
@@ -135,7 +154,6 @@ pub fn run() {
             commands::misc::mark_feedback,
             commands::misc::remove_feedback,
             commands::folder::save_folder,
-            commands::folder::get_watched_folders,
             commands::settings::set_setting,
             commands::settings::get_settings,
             commands::thumbnail::regenerate_thumbnails,

@@ -1,9 +1,9 @@
 //! This module contains commands related to folder management,
 //! including saving folders, retrieving watched folders, and getting folder statistics.
 
+use crate::models::folder::FolderInfo;
 use crate::state::AppState;
 use tauri::State;
-use crate::models::folder::FolderInfo;
 
 /// Opens the specified folder in the system's file explorer.
 ///
@@ -38,29 +38,9 @@ pub fn save_folder(path: String, auto_index: bool, state: State<AppState>) -> Re
         "INSERT INTO watched_folders (path, auto_index) VALUES (?1, ?2)
          ON CONFLICT(path) DO UPDATE SET auto_index = ?2",
         rusqlite::params![path, auto_index as i32],
-    ).map_err(|e| e.to_string())?;
+    )
+    .map_err(|e| e.to_string())?;
     Ok(())
-}
-
-/// Retrieves a list of watched folders from the database.
-///
-/// # Arguments
-/// * `state` - A reference to the application state containing the database connection.
-///
-/// # Returns
-/// * `Result<Vec<(String, bool)>, String>` - Returns a vector of tuples containing the folder path and auto_index status if successful, otherwise returns an error message as a `String`.
-#[tauri::command]
-pub fn get_watched_folders(state: State<AppState>) -> Result<Vec<(String, bool)>, String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-    let mut stmt = conn.prepare(
-        "SELECT path, auto_index FROM watched_folders"
-    ).map_err(|e| e.to_string())?;
-    let folders = stmt.query_map([], |row| {
-        Ok((row.get::<_, String>(0)?, row.get::<_, bool>(1)?))
-    }).map_err(|e| e.to_string())?
-    .filter_map(|r| r.ok())
-    .collect();
-    Ok(folders)
 }
 
 /// Retrieves statistics for each watched folder, including the number of images and the last indexed image path.
@@ -74,9 +54,9 @@ pub fn get_watched_folders(state: State<AppState>) -> Result<Vec<(String, bool)>
 pub fn get_folder_stats(state: State<AppState>) -> Result<Vec<FolderInfo>, String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
 
-    let mut stmt = conn.prepare(
-        "SELECT path, auto_index, last_indexed FROM watched_folders ORDER BY path"
-    ).map_err(|e| e.to_string())?;
+    let mut stmt = conn
+        .prepare("SELECT path, auto_index, last_indexed FROM watched_folders ORDER BY path")
+        .map_err(|e| e.to_string())?;
 
     let folders: Vec<(String, bool, Option<i64>)> = stmt
         .query_map([], |row| {
@@ -109,8 +89,8 @@ pub fn get_folder_stats(state: State<AppState>) -> Result<Vec<FolderInfo>, Strin
             .query_row(
                 "SELECT path FROM images WHERE (path LIKE ?1 OR path LIKE ?2)
                  ORDER BY indexed_at DESC LIMIT 1",
-                 rusqlite::params![like_pattern, like_pattern_win],
-                 |r| r.get(0),
+                rusqlite::params![like_pattern, like_pattern_win],
+                |r| r.get(0),
             )
             .ok();
 

@@ -24,14 +24,14 @@
 
 	//TODO: The folder names are gotten and paths look right, but information like total in the folder, etc. aren't correct
 	//TODO: Implement a Search feature to search for folders
-	//TODO: Consider using `svelte virtual`
 
 	async function loadFolders() {
 		loading = true;
 		expandedPath = null;
 		confirmAction = null;
 		try {
-			folders = await api.getWatchedFolders();
+			folders = await api.getFolderStats();
+			
 		} catch (e) {
 			console.error("Failed to load folders:", e);
 		} finally {
