@@ -12,6 +12,7 @@
 		removeFromCollection,
 		showInFolder
 	} from "$lib/selection";
+	import Tooltip from "$components/ui/Tooltip.svelte";
 	import {
 		IconArrowBadgeRight,
 		IconCheck,
@@ -29,6 +30,7 @@
 	//TODO: marking an image as correct or incorrect doesn't work, or at least doesn't provide feedback
 	//TODO: removing from index and from system, presumably doesn't work
 	//TODO: adding to a collection adds all images not just the selected one(s)
+	//TODO: should have a animation transition to appear and disappear
 
 	let menu = $derived($selectionStore.contextMenu);
 	let selectedPaths = $derived($selectionStore.selectedPaths);
@@ -64,92 +66,134 @@
 		{#if multiSelect}
 			<div class="ctx-header">{selectedPaths.size} images selected</div>
 		{:else}
-			<button class="ctx-item" role="menuitem" onclick={() => openImage(menu.path)}>
-				<IconPhoto size={18} /> Open
-			</button>
-			<button class="ctx-item" role="menuitem" onclick={() => showInFolder(menu.path)}>
-				<IconFolder size={18} /> Show in folder
-			</button>
-			<button class="ctx-item" role="menuitem" onclick={() => findSimilar(menu.path)}>
-				<IconListSearch size={18} /> Find similar
-			</button>
-			<button class="ctx-item" role="menuitem" onclick={() => copyPath(menu.path)}>
-				<IconCopy size={18} /> Copy path
-			</button>
+			<Tooltip text="Open the image in your default viewer" position="right">
+				<button class="ctx-item" role="menuitem" onclick={() => openImage(menu.path)}>
+					<IconPhoto size={18} /> Open
+				</button>
+			</Tooltip>
+			<Tooltip text="Reveal this file in your OS file manager" position="right">
+				<button class="ctx-item" role="menuitem" onclick={() => showInFolder(menu.path)}>
+					<IconFolder size={18} /> Show in folder
+				</button>
+			</Tooltip>
+			<Tooltip text="Search for visually similar images in your index" position="right">
+				<button class="ctx-item" role="menuitem" onclick={() => findSimilar(menu.path)}>
+					<IconListSearch size={18} /> Find similar
+				</button>
+			</Tooltip>
+			<Tooltip text="Copy the full file path to your clipboard" position="right">
+				<button class="ctx-item" role="menuitem" onclick={() => copyPath(menu.path)}>
+					<IconCopy size={18} /> Copy path
+				</button>
+			</Tooltip>
 			<div class="ctx-divider"></div>
 		{/if}
 
-		<div
-				class="ctx-item ctx-submenu-trigger"
-				role="menuitem"
-				tabindex="-1"
-				onmouseenter={() => (showCollectionSubmenu = true)}
-				onmouseleave={() => (showCollectionSubmenu = false)}
-				onkeydown={(e: KeyboardEvent) =>
-				(e.key === "Enter" || e.key === " ") &&
-				(showCollectionSubmenu = !showCollectionSubmenu)}
+		<Tooltip
+				text={multiSelect
+				? `Add or remove ${selectedPaths.size} selected images in collections`
+				: "Add or remove this image in collections"}
+				position="left"
 		>
-			<IconFileStack size={18} />
-			<span>Add to collection</span>
-			<span class="ctx-arrow"><IconArrowBadgeRight size={22} /></span>
+			<div
+					class="ctx-item ctx-submenu-trigger"
+					role="menuitem"
+					tabindex="-1"
+					onmouseenter={() => (showCollectionSubmenu = true)}
+					onmouseleave={() => (showCollectionSubmenu = false)}
+					onkeydown={(e: KeyboardEvent) =>
+					(e.key === "Enter" || e.key === " ") &&
+					(showCollectionSubmenu = !showCollectionSubmenu)}
+			>
+				<IconFileStack size={18} />
+				<span>Add to collection</span>
+				<span class="ctx-arrow"><IconArrowBadgeRight size={22} /></span>
 
-			{#if showCollectionSubmenu}
-				<div class="ctx-submenu" role="menu" tabindex="-1">
-					<div class="submenu-scroll">
-						{#if collections.length === 0}
-							<div class="ctx-empty">No collections yet</div>
-						{:else}
-							{#each collections as collection (collection.id)}
-								{@const inCollection = imageCollections.has(collection.id)}
-								<button
-										class="ctx-item ctx-collection-item"
-										class:in-collection={inCollection}
-										role="menuitem"
-										onclick={(e: MouseEvent) => toggleCollection(e, collection.id, inCollection)}
-								>
-									{#if inCollection}
-										<IconCheck size={12} />
-									{:else}
-										<IconPlus size={12} />
-									{/if}
-									{collection.name}
-								</button>
-							{/each}
-						{/if}
+				{#if showCollectionSubmenu}
+					<div class="ctx-submenu" role="menu" tabindex="-1">
+						<div class="submenu-scroll">
+							{#if collections.length === 0}
+								<div class="ctx-empty">No collections yet</div>
+							{:else}
+								{#each collections as collection (collection.id)}
+									{@const inCollection = imageCollections.has(collection.id)}
+									<Tooltip
+											text={inCollection
+											? `Remove from "${collection.name}"`
+											: `Add to "${collection.name}"`}
+											position="right"
+									>
+										<button
+												class="ctx-item ctx-collection-item"
+												class:in-collection={inCollection}
+												role="menuitem"
+												onclick={(e: MouseEvent) => toggleCollection(e, collection.id, inCollection)}
+										>
+											{#if inCollection}
+												<IconCheck size={12} />
+											{:else}
+												<IconPlus size={12} />
+											{/if}
+											{collection.name}
+										</button>
+									</Tooltip>
+								{/each}
+							{/if}
+						</div>
+						<div class="ctx-divider"></div>
+						<Tooltip text="Open the collections manager modal" position="right">
+							<button
+									class="ctx-item ctx-dim"
+									role="menuitem"
+									onclick={(e: MouseEvent) => {
+									e.stopPropagation();
+									selectionStore.update(s => ({ ...s, contextMenu: null }));
+									modals.open("collection");
+								}}
+							>
+								Manage collections...
+							</button>
+						</Tooltip>
 					</div>
-					<div class="ctx-divider"></div>
-					<button
-							class="ctx-item ctx-dim"
-							role="menuitem"
-							onclick={(e: MouseEvent) => {
-							e.stopPropagation();
-							selectionStore.update(s => ({ ...s, contextMenu: null }));
-							modals.open("collection");
-						}}
-					>
-						Manage collections...
-					</button>
-				</div>
-			{/if}
-		</div>
+				{/if}
+			</div>
+		</Tooltip>
 
 		<div class="ctx-divider"></div>
 
-		<button class="ctx-item ctx-correct" role="menuitem" onclick={() => markFeedback(1)}>
-			<IconCheck size={18} /> Relevant
-		</button>
-		<button class="ctx-item ctx-incorrect" role="menuitem" onclick={() => markFeedback(-1)}>
-			<IconX size={18} /> Not relevant
-		</button>
+		<Tooltip text="Mark as a good match to help improve search results" position="right">
+			<button class="ctx-item ctx-correct" role="menuitem" onclick={() => markFeedback(1)}>
+				<IconCheck size={18} /> Relevant
+			</button>
+		</Tooltip>
+		<Tooltip text="Mark as a poor match to help improve search results" position="right">
+			<button class="ctx-item ctx-incorrect" role="menuitem" onclick={() => markFeedback(-1)}>
+				<IconX size={18} /> Not relevant
+			</button>
+		</Tooltip>
 
 		<div class="ctx-divider"></div>
 
-		<button class="ctx-item ctx-warn" role="menuitem" onclick={() => deleteSelected("db")}>
-			<IconTrashX size={18} /> Remove from index
-		</button>
-		<button class="ctx-item ctx-danger" role="menuitem" onclick={() => deleteSelected("system")}>
-			<IconTrash size={18} /> Delete from system
-		</button>
+		<Tooltip
+				text={multiSelect
+				? `Remove ${selectedPaths.size} images from Scout's index (files stay on disk)`
+				: "Remove from Scout's index; the file remains on your system"}
+				position="right"
+		>
+			<button class="ctx-item ctx-warn" role="menuitem" onclick={() => deleteSelected("db")}>
+				<IconTrashX size={18} /> Remove from index
+			</button>
+		</Tooltip>
+		<Tooltip
+				text={multiSelect
+				? `Permanently delete ${selectedPaths.size} files from storage`
+				: "Permanently delete this file from storage"}
+				position="right"
+		>
+			<button class="ctx-item ctx-danger" role="menuitem" onclick={() => deleteSelected("system")}>
+				<IconTrash size={18} /> Delete from system
+			</button>
+		</Tooltip>
 	</div>
 {/if}
 
@@ -171,7 +215,7 @@
 	}
 	.ctx-header {
 		padding: 6px 10px 8px;
-		font-size: 11px;
+		font-size: var(--font-medium);
 		color: var(--primary-very-light);
 		text-transform: uppercase;
 		letter-spacing: 1px;
@@ -188,14 +232,14 @@
 		border: none;
 		color: var(--primary-very-light);
 		font-family: inherit;
-		font-size: 12px;
+		font-size: var(--font-medium);
 		cursor: pointer;
 		text-align: left;
 		transition: all 0.15s;
 		width: 100%;
 	}
 	.ctx-item:hover {
-		background: rgba(124, 58, 237, 0.1);
+		background: var(--primary-tint-medium);
 		color: var(--text-colour);
 	}
 	.ctx-divider {

@@ -6,6 +6,7 @@
 	import type {Model} from "$types/model";
 	import Modal from "$components/ui/Modal.svelte";
 	import Button from "$components/ui/Button.svelte";
+	import Tooltip from "$components/ui/Tooltip.svelte";
 	import {IconBorderAll, IconChevronRight, IconLayout2} from "@tabler/icons-svelte-runes";
 
 	let availableModels: Model[] = $state([]);
@@ -167,20 +168,24 @@
 					<span class="settings-hint">How search results are displayed</span>
 				</div>
 				<div class="toggle-group">
-					<Button
-							variant={$appSettings.image_layout === "grid" ? "primary" : "secondary"}
-							fontSize="small"
-							onclick={() => onSave("image_layout", "grid")}
-					>
-						<IconBorderAll size={18} /> Grid
-					</Button>
-					<Button
-							variant={$appSettings.image_layout === "masonry" ? "primary" : "secondary"}
-							fontSize="small"
-							onclick={() => onSave("image_layout", "masonry")}
-					>
-						<IconLayout2 size={18} /> Masonry
-					</Button>
+					<Tooltip text="Display results in an even square grid">
+						<Button
+								variant={$appSettings.image_layout === "grid" ? "primary" : "secondary"}
+								fontSize="small"
+								onclick={() => onSave("image_layout", "grid")}
+						>
+							<IconBorderAll size={18} /> Grid
+						</Button>
+					</Tooltip>
+					<Tooltip text="Display results in a variable-height masonry layout">
+						<Button
+								variant={$appSettings.image_layout === "masonry" ? "primary" : "secondary"}
+								fontSize="small"
+								onclick={() => onSave("image_layout", "masonry")}
+						>
+							<IconLayout2 size={18} /> Masonry
+						</Button>
+					</Tooltip>
 				</div>
 			</div>
 
@@ -192,21 +197,25 @@
 					</span>
 				</div>
 				<div class="settings-input-wrap">
-					<input
-							type="number"
-							class="settings-number-input"
-							min="64"
-							max="512"
-							step="32"
-							value={$appSettings.thumbnail_size}
-							oninput={(e) => {
-							onSave("thumbnail_size", e.currentTarget.value);
-							thumbnailSizeChanged = true;
-						}}
-					/>
+					<Tooltip text="Thumbnail dimension in pixels (64–512)">
+						<input
+								type="number"
+								class="settings-number-input"
+								min="64"
+								max="512"
+								step="32"
+								value={$appSettings.thumbnail_size}
+								oninput={(e) => {
+								onSave("thumbnail_size", e.currentTarget.value);
+								thumbnailSizeChanged = true;
+							}}
+						/>
+					</Tooltip>
 					<span class="settings-unit">px</span>
 					{#if thumbnailSizeChanged}
-						<Button variant="primary" fontSize="small" onclick={runRegen}>Regen</Button>
+						<Tooltip text="Rebuild existing thumbnails at the new size">
+							<Button variant="primary" fontSize="small" onclick={runRegen}>Regen</Button>
+						</Tooltip>
 					{/if}
 				</div>
 			</div>
@@ -217,13 +226,15 @@
 					<span class="settings-hint">Comma-separated list (e.g., gif,tiff,svg)</span>
 				</div>
 				<div class="settings-input-wrap">
-					<input
-							type="text"
-							class="setting-input"
-							value={$appSettings.excluded_file_types || ""}
-							placeholder="gif,tiff,svg"
-							oninput={(e) => onSave("excluded_file_types", e.currentTarget.value)}
-					/>
+					<Tooltip text="File extensions to skip during indexing">
+						<input
+								type="text"
+								class="setting-input"
+								value={$appSettings.excluded_file_types || ""}
+								placeholder="gif,tiff,svg"
+								oninput={(e) => onSave("excluded_file_types", e.currentTarget.value)}
+						/>
+					</Tooltip>
 				</div>
 			</div>
 		</div>
@@ -242,20 +253,22 @@
 				</div>
 				<div class="settings-input-wrap">
 					<div class="custom-select" bind:this={selectContainer}>
-						<button
-								type="button"
-								class="custom-select-button"
-								onclick={() => (showDropdown = !showDropdown)}
-						>
-							<span class="selected-text">
-								{availableModels.find((m) => m.id === $appSettings.model_family)?.name ??
-								"Select model"}
-							</span>
-							<IconChevronRight
-									size={18}
-									class={showDropdown ? "select-chevron open" : "select-chevron"}
-							/>
-						</button>
+						<Tooltip text="Choose the CLIP model used for image and text embeddings" position="left">
+							<button
+									type="button"
+									class="custom-select-button"
+									onclick={() => (showDropdown = !showDropdown)}
+							>
+								<span class="selected-text">
+									{availableModels.find((m) => m.id === $appSettings.model_family)?.name ??
+									"Select model"}
+								</span>
+								<IconChevronRight
+										size={18}
+										class={showDropdown ? "select-chevron open" : "select-chevron"}
+								/>
+							</button>
+						</Tooltip>
 
 						{#if showDropdown}
 							<div class="custom-select-dropdown">
@@ -286,9 +299,11 @@
 					<span>Notify on indexing complete</span>
 					<span class="settings-hint">Show a system notification when indexing finishes</span>
 				</div>
-				{@render toggle($appSettings.notify_on_complete === "1", (on) =>
-						onSave("notify_on_complete", on ? "1" : "0"),
-				)}
+				<Tooltip text="Toggle desktop notifications when indexing completes" position="left">
+					{@render toggle($appSettings.notify_on_complete === "1", (on) =>
+							onSave("notify_on_complete", on ? "1" : "0"),
+					)}
+				</Tooltip>
 			</div>
 		</div>
 
@@ -304,9 +319,11 @@
 						Show confirmation dialog before removing an image from the index
 					</span>
 				</div>
-				{@render toggle($appSettings.prompt_delete_db === "1", (on) =>
-						onSave("prompt_delete_db", on ? "1" : "0"),
-				)}
+				<Tooltip text="Ask for confirmation before unindexing images" position="left">
+					{@render toggle($appSettings.prompt_delete_db === "1", (on) =>
+							onSave("prompt_delete_db", on ? "1" : "0"),
+					)}
+				</Tooltip>
 			</div>
 
 			<div class="settings-row">
@@ -314,9 +331,11 @@
 					<span>Prompt before deleting from system</span>
 					<span class="settings-hint">Show confirmation dialog before permanently deleting a file</span>
 				</div>
-				{@render toggle($appSettings.prompt_delete_system === "1", (on) =>
-						onSave("prompt_delete_system", on ? "1" : "0"),
-				)}
+				<Tooltip text="Ask for confirmation before permanently deleting files" position="left">
+					{@render toggle($appSettings.prompt_delete_system === "1", (on) =>
+							onSave("prompt_delete_system", on ? "1" : "0"),
+					)}
+				</Tooltip>
 			</div>
 		</div>
 
@@ -331,14 +350,16 @@
 						{duplicateStatus ?? "Scan the current index for duplicate images and remove them"}
 					</span>
 				</div>
-				<Button
-						variant="primary"
-						fontSize="small"
-						disabled={findingDuplicates}
-						onclick={runDuplicateFind}
-				>
-					{findingDuplicates ? "Scanning..." : "Run now"}
-				</Button>
+				<Tooltip text="Scan indexed images for duplicates" position="left">
+					<Button
+							variant="primary"
+							fontSize="small"
+							disabled={findingDuplicates}
+							onclick={runDuplicateFind}
+					>
+						{findingDuplicates ? "Scanning..." : "Run now"}
+					</Button>
+				</Tooltip>
 			</div>
 		</div>
 
@@ -354,13 +375,15 @@
 						Files on disk are not deleted.
 					</span>
 				</div>
-				<Button
-						variant="danger"
-						fontSize="small"
-						onclick={openClearDatabase}
-				>
-					Clear Database
-				</Button>
+				<Tooltip text="Wipe all indexed data from SQLite (files on disk stay)" position="left">
+					<Button
+							variant="danger"
+							fontSize="small"
+							onclick={openClearDatabase}
+					>
+						Clear Database
+					</Button>
+				</Tooltip>
 			</div>
 		</div>
 	</div>

@@ -4,7 +4,7 @@
 	import type {Folder} from "$types/folder";
 	import {IconChevronRight, IconFolder, IconPhoto, IconTrash, IconTrashX} from "@tabler/icons-svelte-runes";
 	import Modal from "$components/ui/Modal.svelte";
-	import ConfirmModal from "$components/app/modal/ConfirmModal.svelte";
+	import Tooltip from "$components/ui/Tooltip.svelte";
 
 	type ConfirmAction = { type: "unindex" | "delete"; folder: Folder };
 
@@ -56,11 +56,7 @@
 	function close() {
 		modals.close("manageFolders");
 	}
-
-	function requestConfirm(type: ConfirmAction["type"], folder: Folder) {
-		confirmAction = { type, folder };
-	}
-
+	
 	function cancelConfirm() {
 		confirmAction = null;
 	}
@@ -91,6 +87,18 @@
 			console.error(e);
 		}
 	}
+
+	function requestConfirm(type: ConfirmAction["type"], folder: Folder) {
+		confirmAction = { type, folder };
+		modals.open("confirmation", {
+			title: type === "delete" ? "Delete files from system?" : "Remove from index?",
+			body: confirmBody,
+			confirmText: type === "delete" ? "Delete files" : "Remove from index",
+			confirmVariant: type === "delete" ? "danger" : "primary",
+			onConfirm: executeConfirm,
+			onCancel: cancelConfirm,
+		});
+	}
 </script>
 
 <Modal isOpen={isOpen} width="660px" title="Manage Folders" onClose={close}>
@@ -120,55 +128,67 @@
 					{@const count = folder.image_count ?? 0}
 					<div class="folder-card" class:expanded={isExpanded}>
 						<div class="folder-row">
-							<button
-									class="folder-expand-btn"
-									aria-label={isExpanded ? "Collapse" : "Expand"}
-									onclick={() => (expandedPath = isExpanded ? null : folder.path)}
-									type="button"
-							>
-								<IconChevronRight class={isExpanded ? "chevron open" : "chevron"} />
-							</button>
+							<Tooltip text={isExpanded ? "Collapse folder details" : "Expand folder details"}>
+								<button
+										class="folder-expand-btn"
+										aria-label={isExpanded ? "Collapse" : "Expand"}
+										onclick={() => (expandedPath = isExpanded ? null : folder.path)}
+										type="button"
+								>
+									<IconChevronRight class={isExpanded ? "chevron open" : "chevron"} />
+								</button>
+							</Tooltip>
 
 							<div class="folder-icon">
 								<IconFolder size={18} />
 							</div>
 
 							<div class="folder-info">
-								<span class="folder-name" title={folder.path}>{basename(folder.path)}</span>
+								<Tooltip text={folder.path} position="bottom">
+									<span class="folder-name">{basename(folder.path)}</span>
+								</Tooltip>
 								<span class="folder-path" title={folder.path}>{folder.path}</span>
 							</div>
 
 							<div class="folder-stats">
-								<span class="stat-pill"><IconPhoto size={14} /> {count}</span>
+								<Tooltip text={`${count} ${plural(count, "image")} indexed in this folder`}>
+									<span class="stat-pill"><IconPhoto size={14} /> {count}</span>
+								</Tooltip>
 							</div>
 
 							<div class="folder-controls">
-								<label class="auto-index-toggle" title="Auto-index new images">
-									<input
-											type="checkbox"
-											checked={folder.auto_index}
-											onchange={(e) => toggleAutoIndex(folder, e.currentTarget.checked)}
-									/>
-									<span class="toggle-track"><span class="toggle-thumb"></span></span>
-									<span class="toggle-label">Auto</span>
-								</label>
+								<Tooltip text="Automatically index new images added to this folder on startup">
+									<label class="auto-index-toggle">
+										<input
+												type="checkbox"
+												checked={folder.auto_index}
+												onchange={(e) => toggleAutoIndex(folder, e.currentTarget.checked)}
+										/>
+										<span class="toggle-track"><span class="toggle-thumb"></span></span>
+										<span class="toggle-label">Auto</span>
+									</label>
+								</Tooltip>
 
-								<button
-										class="icon-btn warn"
-										title="Remove all images from index (files stay on disk)"
-										onclick={() => requestConfirm("unindex", folder)}
-										type="button"
-								>
-									<IconTrash size={16} />
-								</button>
-								<button
-										class="icon-btn danger"
-										title="Delete all image files from disk permanently"
-										onclick={() => requestConfirm("delete", folder)}
-										type="button"
-								>
-									<IconTrashX size={16} />
-								</button>
+								<Tooltip text="Remove all images from index (files stay on disk)" position="left">
+									<button
+											class="icon-btn warn"
+											aria-label="Remove all images from index"
+											onclick={() => requestConfirm("unindex", folder)}
+											type="button"
+									>
+										<IconTrash size={16} />
+									</button>
+								</Tooltip>
+								<Tooltip text="Delete all image files from disk permanently" position="left">
+									<button
+											class="icon-btn danger"
+											aria-label="Delete all image files from disk"
+											onclick={() => requestConfirm("delete", folder)}
+											type="button"
+									>
+										<IconTrashX size={16} />
+									</button>
+								</Tooltip>
 							</div>
 						</div>
 
@@ -213,14 +233,7 @@
 	</div>
 </Modal>
 
-<ConfirmModal
-		isOpen={!!confirmAction}
-		title={isDelete ? "Delete files from system?" : "Remove from index?"}
-		confirmText={isDelete ? "Delete files" : "Remove from index"}
-		confirmVariant={isDelete ? "danger" : "secondary"}
-		onConfirm={executeConfirm}
-		onClose={cancelConfirm}
->
+{#snippet confirmBody()}
 	{#if confirmAction}
 		<div class="confirm-content-inner">
 			<p class="confirm-desc">
@@ -240,7 +253,7 @@
 			</div>
 		</div>
 	{/if}
-</ConfirmModal>
+{/snippet}
 
 <style>
 	.manage-body {

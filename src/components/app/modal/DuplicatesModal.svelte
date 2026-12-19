@@ -4,6 +4,7 @@
 	import {modals} from "$modalStore";
 	import Modal from "$components/ui/Modal.svelte";
 	import Button from "$components/ui/Button.svelte";
+	import Tooltip from "$components/ui/Tooltip.svelte";
 	import {IconTrash, IconTrashX} from "@tabler/icons-svelte-runes";
 
 	type DuplicatesData = { groups: string[][]; mode: "system" | "db" };
@@ -66,17 +67,23 @@
 				<div class="dup-group">
 					<div class="dup-group-images">
 						{#each group as path, gi}
-							<div
-									class="dup-img-wrap"
-									class:dup-keep={gi === 0}
-									class:dup-remove={gi !== 0}
+							<Tooltip
+									text={gi === 0
+									? `Keep: ${path}`
+									: `${isSystemMode ? "Delete" : "Remove"}: ${path}`}
 							>
-								<img
-										src={convertFileSrc(path)}
-										alt={path.split(/[\\/]/).pop() || path}
-								/>
-								<span class="dup-img-label">{gi === 0 ? "Keep" : "Remove"}</span>
-							</div>
+								<div
+										class="dup-img-wrap"
+										class:dup-keep={gi === 0}
+										class:dup-remove={gi !== 0}
+								>
+									<img
+											src={convertFileSrc(path)}
+											alt={path.split(/[\\/]/).pop() || path}
+									/>
+									<span class="dup-img-label">{gi === 0 ? "Keep" : "Remove"}</span>
+								</div>
+							</Tooltip>
 						{/each}
 					</div>
 				</div>
@@ -87,20 +94,30 @@
 		</div>
 	</div>
 
-	<Button variant="secondary" onclick={close} disabled={removing}>Cancel</Button>
-	<Button
-			variant={isSystemMode ? "danger" : "primary"}
-			onclick={handleRemove}
-			disabled={removing || groups.length === 0}
-	>
-		{#if isSystemMode}
-			<IconTrash size={18}/>
-			{removing ? "Deleting..." : "Delete from System"}
-		{:else}
-			<IconTrashX size={18}/>
-			{removing ? "Removing..." : "Remove from Index"}
-		{/if}
-	</Button>
+	{#snippet footer()}
+		<Tooltip text="Close without removing any duplicates">
+			<Button variant="secondary" onclick={close} disabled={removing}>Cancel</Button>
+		</Tooltip>
+		<Tooltip
+				text={isSystemMode
+				? `Permanently delete ${removeCount} duplicate file${removeCount !== 1 ? "s" : ""} from disk`
+				: `Remove ${removeCount} duplicate image${removeCount !== 1 ? "s" : ""} from Scout's index`}
+		>
+			<Button
+					variant={isSystemMode ? "danger" : "primary"}
+					onclick={handleRemove}
+					disabled={removing || groups.length === 0}
+			>
+				{#if isSystemMode}
+					<IconTrash size={18}/>
+					{removing ? "Deleting..." : "Delete from System"}
+				{:else}
+					<IconTrashX size={18}/>
+					{removing ? "Removing..." : "Remove from Index"}
+				{/if}
+			</Button>
+		</Tooltip>
+	{/snippet}
 </Modal>
 
 <style>

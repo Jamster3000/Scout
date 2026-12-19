@@ -1,6 +1,7 @@
 <script lang="ts">
     import Button from "$components/ui/Button.svelte";
     import Modal from "$components/ui/Modal.svelte";
+    import Tooltip from "$components/ui/Tooltip.svelte";
     import * as api from "$lib/api";
     import {collectionStore, loadCollections} from "$lib/stores/collectionStore";
 
@@ -70,27 +71,35 @@
         {/if}
         <div class="edit-field">
             <label for="create-name-input">Name</label>
-            <input
-                    id="create-name-input"
-                    type="text"
-                    bind:value={name}
-                    placeholder="Collection name"
-                    onkeydown={(e: KeyboardEvent) => e.key === "Enter" && createCollection()}
-            />
+            <Tooltip text="Enter a unique name for the collection" position="bottom">
+                <input
+                        id="create-name-input"
+                        type="text"
+                        bind:value={name}
+                        placeholder="Collection name"
+                        onkeydown={(e: KeyboardEvent) => e.key === "Enter" && createCollection()}
+                />
+            </Tooltip>
         </div>
         <div class="edit-field">
             <label for="create-desc-input">Description</label>
-            <textarea
-                    id="create-desc-input"
-                    bind:value={description}
-                    placeholder="Description (optional)"
-                    rows="3"
-            ></textarea>
+            <Tooltip text="Optional notes describing this collection" position="bottom">
+                <textarea
+                        id="create-desc-input"
+                        bind:value={description}
+                        placeholder="Description (optional)"
+                        rows="3"
+                ></textarea>
+            </Tooltip>
         </div>
     </div>
     {#snippet footer()}
-        <Button variant="secondary" onclick={onClose}>Cancel</Button>
-        <Button variant="primary" onclick={createCollection} disabled={loading || !name.trim()}>Create</Button>
+        <Tooltip text="Discard and close">
+            <Button variant="secondary" onclick={onClose}>Cancel</Button>
+        </Tooltip>
+        <Tooltip text={name.trim() ? "Create this collection" : "Enter a collection name first"}>
+            <Button variant="primary" onclick={createCollection} disabled={loading || !name.trim()}>Create</Button>
+        </Tooltip>
     {/snippet}
 </Modal>
 

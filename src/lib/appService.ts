@@ -15,8 +15,7 @@ export async function refreshSettings() {
     try {
         const settings = await api.getSettings();
         appSettings.set(settings);
-    } catch(e) {
-        console.error("Failed to get settings: ", e);
+    } catch(e) {        console.error("Failed to get settings: ", e);
     }
 }
 

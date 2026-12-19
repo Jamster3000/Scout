@@ -3,6 +3,7 @@
     import {modals} from "$modalStore";
     import Button from "$components/ui/Button.svelte";
     import Modal from "$components/ui/Modal.svelte";
+    import Tooltip from "$components/ui/Tooltip.svelte";
 
     type ConfirmData = {
         type?: "db" | "system";
@@ -84,19 +85,31 @@
                     This will remove the image from Scout's index. The file will remain on your system.
                 {/if}
             </p>
-            <p class="delete-path">
-                {paths.length > 1 ? `${paths.length} files selected` : paths[0]}
-            </p>
+            <Tooltip text={paths.length > 1 ? paths.join("\n") : paths[0]} position="bottom">
+                <p class="delete-path">
+                    {paths.length > 1 ? `${paths.length} files selected` : paths[0]}
+                </p>
+            </Tooltip>
         {:else}
             <p class="delete-copy">{data?.message ?? "Are you sure you want to continue?"}</p>
         {/if}
     </div>
 
     {#snippet footer()}
-        <Button variant="secondary" onclick={close} disabled={busy}>Cancel</Button>
-        <Button variant={confirmVariant} onclick={confirm} disabled={busy}>
-            {busy ? "Working..." : confirmText}
-        </Button>
+        <Tooltip text="Dismiss without making changes">
+            <Button variant="secondary" onclick={close} disabled={busy}>Cancel</Button>
+        </Tooltip>
+        <Tooltip
+                text={isDelete && data?.type === "system"
+                ? "Permanently delete from disk"
+                : isDelete
+                    ? "Remove from Scout's index only"
+                    : "Proceed with this action"}
+        >
+            <Button variant={confirmVariant} onclick={confirm} disabled={busy}>
+                {busy ? "Working..." : confirmText}
+            </Button>
+        </Tooltip>
     {/snippet}
 </Modal>
 

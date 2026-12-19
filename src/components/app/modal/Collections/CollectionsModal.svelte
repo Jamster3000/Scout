@@ -15,6 +15,7 @@
 	} from "@tabler/icons-svelte-runes";
 	import Button from "$components/ui/Button.svelte";
 	import Modal from "$components/ui/Modal.svelte";
+	import Tooltip from "$components/ui/Tooltip.svelte";
 	import EditCollectionModal from "./EditCollectionModal.svelte";
 	import CreateCollectionModal from "./CreateCollectionModal.svelte";
 
@@ -279,14 +280,16 @@
 			<div class="collections-sidebar">
 				<div class="sidebar-header">
 					<h3>Collections</h3>
-					<Button
-							variant="transparent"
-							iconOnly={true}
-							onclick={() => (createModalOpen = true)}
-							title="New collection"
-					>
-						<IconPlus size={18} />
-					</Button>
+					<Tooltip text="Create a new collection" position="left">
+						<Button
+								variant="transparent"
+								iconOnly={true}
+								onclick={() => (createModalOpen = true)}
+								ariaLabel="New collection"
+						>
+							<IconPlus size={18} />
+						</Button>
+					</Tooltip>
 				</div>
 
 				<div class="collections-list">
@@ -295,13 +298,15 @@
 								class="collection-item-wrapper"
 								class:active={selectedCollectionId === collection.id}
 						>
-							<Button
-									variant="transparent"
-									type="button"
-									onclick={() => selectCollection(collection.id)}
-							>
-								{collection.name}
-							</Button>
+							<Tooltip text={collection.description || `Open "${collection.name}"`} position="right">
+								<Button
+										variant="transparent"
+										type="button"
+										onclick={() => selectCollection(collection.id)}
+								>
+									{collection.name}
+								</Button>
+							</Tooltip>
 						</div>
 					{/each}
 				</div>
@@ -317,30 +322,36 @@
 							{/if}
 						</div>
 						<div class="header-buttons">
-							<Button
-									variant="transparent"
-									iconOnly={true}
-									onclick={editCollection}
-									title="Edit collection name and description"
-							>
-								<IconEdit size={25} />
-							</Button>
-							<Button
-									variant="transparent"
-									iconOnly={true}
-									onclick={clearCollectionImages}
-									title="Remove all images from collection"
-							>
-								<IconPhotoX size={25} />
-							</Button>
-							<Button
-									variant="transparent"
-									iconOnly={true}
-									onclick={deleteCollection}
-									title="Delete collection"
-							>
-								<IconTrash size={25} />
-							</Button>
+							<Tooltip text="Edit collection name and description" position="bottom">
+								<Button
+										variant="transparent"
+										iconOnly={true}
+										onclick={editCollection}
+										ariaLabel="Edit collection name and description"
+								>
+									<IconEdit size={25} />
+								</Button>
+							</Tooltip>
+							<Tooltip text="Remove all images from collection" position="bottom">
+								<Button
+										variant="transparent"
+										iconOnly={true}
+										onclick={clearCollectionImages}
+										ariaLabel="Remove all images from collection"
+								>
+									<IconPhotoX size={25} />
+								</Button>
+							</Tooltip>
+							<Tooltip text="Delete collection" position="bottom">
+								<Button
+										variant="transparent"
+										iconOnly={true}
+										onclick={deleteCollection}
+										ariaLabel="Delete collection"
+								>
+									<IconTrash size={25} />
+								</Button>
+							</Tooltip>
 						</div>
 					</div>
 
@@ -369,18 +380,26 @@
 							{#if selectedImagePaths.size > 1}
 								<div class="ctx-header">{selectedImagePaths.size} images selected</div>
 							{/if}
-							<button type="button" class="menu-item" onclick={() => openLightbox(menu.path)}>
-								<IconPhoto size={22} /> Open
-							</button>
-							<button type="button" class="menu-item" onclick={() => removeFromCollection(menu.path)}>
-								<IconMinus size={22} /> Remove from collection
-							</button>
-							<button type="button" class="menu-item menu-warn" onclick={() => deleteImageFromDb(menu.path)}>
-								<IconTrashX size={22} /> Delete from database
-							</button>
-							<button type="button" class="menu-item menu-danger" onclick={() => deleteImageFromSystem(menu.path)}>
-								<IconTrash size={22} /> Delete from system
-							</button>
+							<Tooltip text="View image in lightbox" position="right">
+								<button type="button" class="menu-item" onclick={() => openLightbox(menu.path)}>
+									<IconPhoto size={22} /> Open
+								</button>
+							</Tooltip>
+							<Tooltip text="Remove from this collection (stays in index and on disk)" position="right">
+								<button type="button" class="menu-item" onclick={() => removeFromCollection(menu.path)}>
+									<IconMinus size={22} /> Remove from collection
+								</button>
+							</Tooltip>
+							<Tooltip text="Remove from Scout's index (file stays on disk)" position="right">
+								<button type="button" class="menu-item menu-warn" onclick={() => deleteImageFromDb(menu.path)}>
+									<IconTrashX size={22} /> Delete from database
+								</button>
+							</Tooltip>
+							<Tooltip text="Permanently delete this file from storage" position="right">
+								<button type="button" class="menu-item menu-danger" onclick={() => deleteImageFromSystem(menu.path)}>
+									<IconTrash size={22} /> Delete from system
+								</button>
+							</Tooltip>
 						</div>
 					{/if}
 				{:else}

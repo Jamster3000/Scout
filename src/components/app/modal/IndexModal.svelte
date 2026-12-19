@@ -6,6 +6,7 @@
 	import {IconFile, IconFolder, IconUpload} from "@tabler/icons-svelte-runes";
 	import Modal from "$components/ui/Modal.svelte";
 	import Button from "$components/ui/Button.svelte";
+	import Tooltip from "$components/ui/Tooltip.svelte";
 
 	type IndexMode = "folder" | "file";
 	type IndexInit = { mode: IndexMode; path: string };
@@ -82,36 +83,44 @@
 <Modal isOpen={isOpen} width="520px" title="Index Images" onClose={close}>
 	<div class="index-body">
 		<div class="toggle-group" role="group" aria-label="Index mode">
-			<Button
-					variant={mode === 'folder' ? 'primary' : 'secondary'}
-					onclick={() => (mode = "folder")}
-			>
-				<IconFolder size={18} />
-				Folder
-			</Button>
-			<Button
-					variant={mode === 'file' ? 'primary' : 'secondary'}
-					onclick={() => (mode = "file")}
-			>
-				<IconFile size={18} />
-				Single File
-			</Button>
+			<Tooltip text="Index an entire folder of images">
+				<Button
+						variant={mode === 'folder' ? 'primary' : 'secondary'}
+						onclick={() => (mode = "folder")}
+				>
+					<IconFolder size={18} />
+					Folder
+				</Button>
+			</Tooltip>
+			<Tooltip text="Index a single image file">
+				<Button
+						variant={mode === 'file' ? 'primary' : 'secondary'}
+						onclick={() => (mode = "file")}
+				>
+					<IconFile size={18} />
+					Single File
+				</Button>
+			</Tooltip>
 		</div>
 
 		<div class="pick-row">
-			<div class="picked-path" title={path}>
-				{#if path}
-					<span class="path-text">{path}</span>
-				{:else}
-					<span class="path-placeholder">
-						No {mode === "folder" ? "folder" : "file"} selected...
-					</span>
-				{/if}
-			</div>
-			<Button variant="secondary" onclick={pickPath}>
-				<IconFolder size={16} />
-				Browse...
-			</Button>
+			<Tooltip text={path || `No ${mode === "folder" ? "folder" : "file"} selected`} position="bottom">
+				<div class="picked-path">
+					{#if path}
+						<span class="path-text">{path}</span>
+					{:else}
+						<span class="path-placeholder">
+							No {mode === "folder" ? "folder" : "file"} selected...
+						</span>
+					{/if}
+				</div>
+			</Tooltip>
+			<Tooltip text={mode === "folder" ? "Choose a folder to index" : "Choose an image file to index"}>
+				<Button variant="secondary" onclick={pickPath}>
+					<IconFolder size={16} />
+					Browse...
+				</Button>
+			</Tooltip>
 		</div>
 
 		<div class="drop-zone" role="region" aria-label="Drop zone hint">
@@ -121,51 +130,59 @@
 
 		{#if mode === "folder"}
 			<div class="options">
-				<label class="option-label" for="recursive-check">
-					<span class="custom-checkbox">
-						<input
-								id="recursive-check"
-								type="checkbox"
-								checked={recursive}
-								onchange={(e) => (recursive = e.currentTarget.checked)}
-						/>
-						<span class="checkbox-track">
-							<span class="checkbox-thumb"></span>
+				<Tooltip text="Include images inside nested subdirectories" position="right">
+					<label class="option-label" for="recursive-check">
+						<span class="custom-checkbox">
+							<input
+									id="recursive-check"
+									type="checkbox"
+									checked={recursive}
+									onchange={(e) => (recursive = e.currentTarget.checked)}
+							/>
+							<span class="checkbox-track">
+								<span class="checkbox-thumb"></span>
+							</span>
 						</span>
-					</span>
-					<span class="option-text">
-						<span class="option-title">Include subfolders</span>
-						<span class="option-hint">Recursively index all images inside nested folders</span>
-					</span>
-				</label>
+						<span class="option-text">
+							<span class="option-title">Include subfolders</span>
+							<span class="option-hint">Recursively index all images inside nested folders</span>
+						</span>
+					</label>
+				</Tooltip>
 
-				<label class="option-label" for="auto-index-check">
-					<span class="custom-checkbox">
-						<input
-								id="auto-index-check"
-								type="checkbox"
-								checked={autoIndex}
-								onchange={(e) => (autoIndex = e.currentTarget.checked)}
-						/>
-						<span class="checkbox-track">
-							<span class="checkbox-thumb"></span>
+				<Tooltip text="Watch and index new images automatically when Scout starts" position="right">
+					<label class="option-label" for="auto-index-check">
+						<span class="custom-checkbox">
+							<input
+									id="auto-index-check"
+									type="checkbox"
+									checked={autoIndex}
+									onchange={(e) => (autoIndex = e.currentTarget.checked)}
+							/>
+							<span class="checkbox-track">
+								<span class="checkbox-thumb"></span>
+							</span>
 						</span>
-					</span>
-					<span class="option-text">
-						<span class="option-title">Auto-index new images</span>
-						<span class="option-hint">Automatically index new images found on app start</span>
-					</span>
-				</label>
+						<span class="option-text">
+							<span class="option-title">Auto-index new images</span>
+							<span class="option-hint">Automatically index new images found on app start</span>
+						</span>
+					</label>
+				</Tooltip>
 			</div>
 		{/if}
 	</div>
 
 	{#snippet footer()}
-		<Button variant="secondary" onclick={close}>Cancel</Button>
-		<Button variant="primary" onclick={start} disabled={!path}>
-			<IconUpload size={18} />
-			Start Indexing
-		</Button>
+		<Tooltip text="Cancel indexing">
+			<Button variant="secondary" onclick={close}>Cancel</Button>
+		</Tooltip>
+		<Tooltip text={path ? "Begin indexing the selected path" : "Select a folder or file first"}>
+			<Button variant="primary" onclick={start} disabled={!path}>
+				<IconUpload size={18} />
+				Start Indexing
+			</Button>
+		</Tooltip>
 	{/snippet}
 </Modal>
 

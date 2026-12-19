@@ -1,6 +1,7 @@
 <script lang="ts">
     import Button from "$components/ui/Button.svelte";
     import Modal from "$components/ui/Modal.svelte";
+    import Tooltip from "$components/ui/Tooltip.svelte";
 
     let {
         isOpen = false,
@@ -32,26 +33,34 @@
     <div class="edit-body">
         <div class="edit-field">
             <label for="edit-name-input">Name</label>
-            <input
-                    id="edit-name-input"
-                    type="text"
-                    bind:value={name}
-                    placeholder="Collection name"
-            />
+            <Tooltip text="Update the collection name" position="bottom">
+                <input
+                        id="edit-name-input"
+                        type="text"
+                        bind:value={name}
+                        placeholder="Collection name"
+                />
+            </Tooltip>
         </div>
         <div class="edit-field">
             <label for="edit-desc-input">Description</label>
-            <textarea
-                    id="edit-desc-input"
-                    bind:value={description}
-                    placeholder="Description (optional)"
-                    rows="3"
-            ></textarea>
+            <Tooltip text="Update the optional collection description" position="bottom">
+                <textarea
+                        id="edit-desc-input"
+                        bind:value={description}
+                        placeholder="Description (optional)"
+                        rows="3"
+                ></textarea>
+            </Tooltip>
         </div>
     </div>
     {#snippet footer()}
-        <Button variant="primary" onclick={onClose}>Cancel</Button>
-        <Button variant="secondary" onclick={() => onSave(name, description)}>Save</Button>
+        <Tooltip text="Discard changes and close">
+            <Button variant="primary" onclick={onClose}>Cancel</Button>
+        </Tooltip>
+        <Tooltip text="Save changes to this collection">
+            <Button variant="secondary" onclick={() => onSave(name, description)}>Save</Button>
+        </Tooltip>
     {/snippet}
 </Modal>
 
