@@ -9,6 +9,7 @@
 	import Modal from "$components/ui/Modal.svelte";
 	import Button from "$components/ui/Button.svelte";
 	import Tooltip from "$components/ui/Tooltip.svelte";
+	import Toggle from "$components/ui/Toggle.svelte";
 
 	type IndexMode = "folder" | "file";
 	type IndexInit = { mode: IndexMode; path: string };
@@ -150,7 +151,7 @@
 						<span class="path-text">{path}</span>
 					{:else}
 						{#key mode}
-							<span class="path-placeholder" in:fade={{ duration: 380 }}>
+							<span class="path-placeholder" in:fade={{ duration: 160 }}>
 								No {modeNoun} selected...
 							</span>
 						{/key}
@@ -173,25 +174,26 @@
 		{#if isFolderMode}
 			<div
 					class="options"
-					in:slide={{ duration: 440, easing: quintOut }}
-					out:slide={{ duration: 280, easing: quintOut }}
+					in:slide={{ duration: 240, easing: quintOut }}
+					out:slide={{ duration: 180, easing: quintOut }}
 			>
-				{@render optionToggle(
-						"recursive-check",
-						recursive,
-						"Include subfolders",
-						"Recursively index all images inside nested folders",
-						"Include images inside nested subdirectories",
-						(v) => (recursive = v),
-				)}
-				{@render optionToggle(
-						"auto-index-check",
-						autoIndex,
-						"Auto-index new images",
-						"Automatically index new images found on app start",
-						"Watch and index new images automatically when Scout starts",
-						(v) => (autoIndex = v),
-				)}
+				<Tooltip text="Include images inside nested subdirectories" position="right">
+					<Toggle
+							id="recursive-check"
+							bind:checked={recursive}
+							label="Include subfolders"
+							hint="Recursively index all images inside nested folders"
+					/>
+				</Tooltip>
+
+				<Tooltip text="Watch and index new images automatically when Scout starts" position="right">
+					<Toggle
+							id="auto-index-check"
+							bind:checked={autoIndex}
+							label="Auto-index new images"
+							hint="Automatically index new images found on app start"
+					/>
+				</Tooltip>
 			</div>
 		{/if}
 	</div>
@@ -288,80 +290,5 @@
 		border-top: var(--border-small) solid var(--primary-dark);
 		padding-top: 20px;
 		overflow: hidden;
-	}
-
-	.option-label {
-		display: flex;
-		align-items: flex-start;
-		gap: 14px;
-		cursor: pointer;
-		user-select: none;
-	}
-
-	.option-text {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-	}
-
-	.option-title {
-		font-size: var(--font-medium);
-		color: var(--text-color);
-		font-weight: 500;
-	}
-
-	.option-hint {
-		font-size: var(--font-small);
-		color: var(--primary-very-light);
-		line-height: 1.3;
-	}
-
-	.custom-checkbox {
-		position: relative;
-		flex-shrink: 0;
-		margin-top: 2px;
-	}
-
-	.custom-checkbox input {
-		position: absolute;
-		opacity: 0;
-		width: 100%;
-		height: 100%;
-		cursor: pointer;
-		margin: 0;
-		z-index: 1;
-	}
-
-	.checkbox-track {
-		width: 36px;
-		height: 20px;
-		border-radius: 10px;
-		background: var(--primary-dark);
-		border: var(--border-small) solid var(--primary);
-		position: relative;
-		transition: all 0.3s ease;
-		display: flex;
-		align-items: center;
-	}
-
-	.custom-checkbox input:checked ~ .checkbox-track {
-		background: var(--primary);
-		border-color: var(--primary);
-	}
-
-	.checkbox-thumb {
-		width: 14px;
-		height: 14px;
-		border-radius: 50%;
-		background: var(--header-background);
-		position: absolute;
-		left: 2px;
-		transition: all 0.3s ease;
-		box-shadow: var(--shadow-soft);
-	}
-
-	.custom-checkbox input:checked ~ .checkbox-track .checkbox-thumb {
-		transform: translateX(16px);
-		background: white;
 	}
 </style>
