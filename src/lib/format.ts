@@ -11,3 +11,22 @@ export function formatTime(ms: number | null): string {
 	const m = Math.round((ms % 3600000) / 60000);
 	return m > 0 ? `${h}h ${m}m` : `${h}h`;
 }
+
+export function plural(n: number, word: string): string {
+	return n === 1 ? word : `${word}s`;
+}
+
+export function basename(path: string): string {
+	return path.replace(/\\/g, "/").split("/").pop() || path;
+}
+
+export function formatDate(unix: number | null): string {
+	if (!unix) return "Never";
+	return new Date(unix * 1000).toLocaleDateString(undefined, {
+		year: "numeric",
+		month: "short",
+		day: "numeric",
+		hour: "2-digit",
+		minute: "2-digit",
+	});
+}
