@@ -7,24 +7,16 @@
 	import {scheduleSearch} from "$lib/search";
 	import Tooltip from "$components/ui/Tooltip.svelte";
 	import Button from "$components/ui/Button.svelte";
-	import {
-		IconClock,
-		IconFolder,
-		IconLibrary,
-		IconMenu2,
-		IconSearch,
-		IconUpload,
-		IconX
-	} from "@tabler/icons-svelte-runes";
-</script>
+	import {IconFolder, IconLibrary, IconMenu2, IconSearch, IconUpload, IconX} from "@tabler/icons-svelte-runes";
 
-{#snippet progressText()}
-	{#if $appStore.indexTotal > 0}
-		<span>{$appStore.indexDone} / {$appStore.indexTotal}</span>
-	{:else}
-		<span>Indexing...</span>
-	{/if}
-{/snippet}
+	let progressLabel = $derived.by(() => {
+		const s = $appStore;
+		if (!s.indexing) return s.status;
+		const verb = s.status.startsWith("Re-indexing") ? "Re-indexing" : "Indexing";
+		const base = s.indexTotal > 0 ? `${verb} ${s.indexDone} / ${s.indexTotal}` : `${verb}…`;
+		return s.indexEstimatedMs ? `${base} · about ${formatTime(s.indexEstimatedMs)} left` : base;
+	});
+</script>
 
 <header>
 	<div class="header-left">
@@ -33,23 +25,17 @@
 			<div class="brand-line"></div>
 		</div>
 		<div class="header-meta">
-			<span class="status-text">{$appStore.status}</span>
+			<span class="status-text" aria-live="polite">{progressLabel}</span>
 			<span class="count-text">{$appStore.count} images indexed</span>
 		</div>
 	</div>
 
 	<nav>
-		<div class="status-pill" class:active={$appStore.indexing || $appStore.status !== "Ready"}>
-			{#if $appStore.indexing}
+		{#if $appStore.indexing}
+			<div class="status-pill active" role="status" aria-label="Indexing in progress">
 				<Spinner />
-				{@render progressText()}
-				{#if $appStore.indexTotal > 0 && $appStore.indexEstimatedMs}
-					<span class="estimate-time">{formatTime($appStore.indexEstimatedMs)}</span>
-				{/if}
-			{:else if $appStore.status !== "Ready"}
-				<span>{$appStore.status}</span>
-			{/if}
-		</div>
+			</div>
+		{/if}
 
 		<div class="hide-sm">
 			<Tooltip
@@ -63,8 +49,7 @@
 						disabled={$appStore.indexing}
 				>
 					{#if $appStore.indexing}
-						<Spinner />
-						{@render progressText()}
+						Indexing…
 					{:else}
 						<IconUpload size={18} />
 						Index Images
@@ -72,13 +57,6 @@
 				</Button>
 			</Tooltip>
 		</div>
-
-		{#if $appStore.indexing && $appStore.indexEstimatedMs !== null}
-			<div class="estimate-pill hide-sm">
-				<IconClock size={18} />
-				{formatTime($appStore.indexEstimatedMs)} left
-			</div>
-		{/if}
 
 		<div class="hide-sm">
 			<Tooltip text="View all folders that have been indexed, view stats per folder and remove entirely folders of images.">
@@ -219,20 +197,6 @@
 		font-size: var(--font-xsmall);
 		color: var(--primary-very-light);
 		letter-spacing: 1px;
-	}
-
-	.estimate-pill {
-		display: flex;
-		align-items: center;
-		gap: 5px;
-		padding: 5px 10px;
-		background: rgba(124, 58, 237, 0.12);
-		border: 1px solid var(--primary-dark);
-		border-radius: 20px;
-		font-size: var(--font-small);
-		color: var(--primary-light);
-		white-space: nowrap;
-		flex-shrink: 0;
 	}
 
 	nav {
