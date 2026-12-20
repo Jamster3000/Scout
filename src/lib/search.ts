@@ -98,7 +98,7 @@ export async function loadNextThumbnailPage() {
 
     try {
         const fetched = await api.getThumbnails(paths);
-        const byPath = new Map<string, { thumb: number[] | null; raw: number[] | null }>();
+        const byPath = new Map<string, { thumb: Uint8Array | null; raw: Uint8Array | null }>();
         for (const [p, thumb, raw] of fetched) {
             byPath.set(p, { thumb, raw });
         }

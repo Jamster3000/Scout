@@ -16,7 +16,7 @@
     }: {
         imagePath: string;
         score: number;
-        rawPreview?: number[] | null;
+        rawPreview?: Uint8Array | null;
         onClose: () => void;
     } = $props();
 

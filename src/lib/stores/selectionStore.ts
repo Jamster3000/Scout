@@ -4,7 +4,7 @@ import {writable} from "svelte/store";
 export type SelectedImage = {
     path: string;
     score: number;
-    rawPreview: number[] | null;
+    rawPreview: Uint8Array | null;
 };
 
 export type MenuState = {
@@ -23,9 +23,9 @@ export interface SelectionStore {
 }
 
 export const selectionStore = writable<SelectionStore>({
-   selectedPaths: new Set(),
-   deletingPaths: new Set(),
-   feedbackFlash: new Map(),
+    selectedPaths: new Set(),
+    deletingPaths: new Set(),
+    feedbackFlash: new Map(),
     contextMenu: null,
     selectedImage: null,
     lastClickedIndex: null,

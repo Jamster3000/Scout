@@ -71,21 +71,6 @@
 		gridEl.style.height = `${Math.max(...colHeights)}px`;
 	}
 
-	function addCurrentImageToCollection() {
-		const img = $selectionStore.selectedImage;
-		if (!img) return;
-		const { path } = img;
-		selectionStore.update((s: any) => ({
-			...s,
-			selectedPaths: new Set([path]),
-			contextMenu: {
-				x: window.innerWidth / 2,
-				y: window.innerHeight / 2,
-				path,
-			}
-		}));
-	}
-
 	$effect(() => {
 		if (layout !== "masonry" || !gridEl || displayResults.length === 0) {
 			clearMasonryStyles();
@@ -172,7 +157,6 @@
 			score={$selectionStore.selectedImage.score}
 			rawPreview={$selectionStore.selectedImage.rawPreview}
 			onClose={() => selectionStore.update((s: any) => ({ ...s, selectedImage: null }))}
-			onAddToCollection={addCurrentImageToCollection}
 	/>
 {/if}
 
@@ -255,6 +239,8 @@
 	.card {
 		position: relative;
 		aspect-ratio: 1;
+		content-visibility: auto;
+		contain-intrinsic-size: auto 240px;
 		border-radius: 10px;
 		border: var(--border-small) solid var(--primary-dark);
 		overflow: hidden;
