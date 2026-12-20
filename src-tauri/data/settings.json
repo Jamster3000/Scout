@@ -1,23 +1,38 @@
 {
-  "$comment": "Source of truth for every setting. Values are stored as text in the settings table, so every default is a string. Booleans use \"1\" and \"0\".",
+  "categories": [
+    {
+      "id": "appearance",
+      "label": "Appearance"
+    },
+    {
+      "id": "general",
+      "label": "General"
+    },
+    {
+      "id": "models",
+      "label": "Models"
+    },
+    {
+      "id": "data",
+      "label": "Data Management"
+    },
+    {
+      "id": "notifications",
+      "label": "Notifications"
+    }
+  ],
   "settings": [
     {
-      "key": "model_family",
-      "type": "string",
-      "default": "CLIP ViT-B-16",
-      "label": "Embedding model family"
-    },
-    {
-      "key": "image_model",
-      "type": "string",
-      "default": "CLIP ViT-B-16/image_encoder.onnx",
-      "label": "Image encoder path"
-    },
-    {
-      "key": "text_model",
-      "type": "string",
-      "default": "CLIP ViT-B-16/text_encoder.onnx",
-      "label": "Text encoder path"
+      "key": "image_layout",
+      "type": "enum",
+      "default": "grid",
+      "options": [
+        "grid",
+        "masonry"
+      ],
+      "category": "appearance",
+      "label": "Image layout",
+      "description": "How search results are displayed."
     },
     {
       "key": "thumbnail_size",
@@ -26,51 +41,64 @@
       "min": 64,
       "max": 512,
       "step": 32,
-      "label": "Thumbnail size (px)"
-    },
-    {
-      "key": "image_layout",
-      "type": "enum",
-      "default": "grid",
-      "options": ["grid", "masonry"],
-      "label": "Image layout"
+      "category": "appearance",
+      "after_change": "regenerate_thumbnails",
+      "label": "Thumbnail size (px)",
+      "description": "Stored thumbnail resolution. Changing it requires re-indexing."
     },
     {
       "key": "excluded_file_types",
       "type": "string",
       "default": "",
-      "label": "Excluded file types"
+      "category": "general",
+      "label": "Excluded file types",
+      "description": "Comma-separated list, for example gif,tiff,svg."
     },
     {
-      "key": "notify_on_complete",
-      "type": "bool",
-      "default": "1",
-      "label": "Notify on indexing complete"
+      "key": "model_family",
+      "type": "string",
+      "default": "CLIP ViT-B-16",
+      "category": "models",
+      "label": "Embedding model family",
+      "description": "Changes take effect after restart and require re-indexing."
+    },
+    {
+      "key": "image_model",
+      "type": "string",
+      "default": "CLIP ViT-B-16/image_encoder.onnx",
+      "category": "models",
+      "label": "Image encoder path"
+    },
+    {
+      "key": "text_model",
+      "type": "string",
+      "default": "CLIP ViT-B-16/text_encoder.onnx",
+      "category": "models",
+      "label": "Text encoder path"
     },
     {
       "key": "prompt_delete_db",
       "type": "bool",
       "default": "1",
-      "label": "Prompt before removing from database"
+      "category": "data",
+      "label": "Prompt before removing from database",
+      "description": "Show a confirmation before removing an image from the index."
     },
     {
       "key": "prompt_delete_system",
       "type": "bool",
       "default": "1",
-      "label": "Prompt before deleting from system"
+      "category": "data",
+      "label": "Prompt before deleting from system",
+      "description": "Show a confirmation before permanently deleting a file."
     },
     {
-      "key": "deduplicate_mode",
-      "type": "enum",
-      "default": "db",
-      "options": ["db"],
-      "label": "Duplicate detection mode"
-    },
-    {
-      "key": "auto_deduplicate",
+      "key": "notify_on_complete",
       "type": "bool",
-      "default": "0",
-      "label": "Automatically remove duplicates"
+      "default": "1",
+      "category": "notifications",
+      "label": "Notify on indexing complete",
+      "description": "Show a system notification when indexing finishes."
     }
   ]
 }

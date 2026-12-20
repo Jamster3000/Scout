@@ -39,7 +39,7 @@
         width: var(--card-width);
         height: var(--card-height);
         border-radius: 12px;
-        color: var(--text-colour);
+        color: var(--text-color);
         box-sizing: border-box;
         border: 2px solid var(--primary-dark);
     }

@@ -15,5 +15,5 @@ export async function getAvailableModels(): Promise<Model[]> {
 }
 
 export async function reloadModels(): Promise<void> {
-    await invoke("reload_models");
+    await invoke("reload_model");
 }
