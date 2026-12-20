@@ -13,7 +13,7 @@
         children?: Snippet;
     } = $props();
 
-    let dialogElement: HTMLDialogElement;
+    let dialogElement = $state<HTMLDialogElement>();
 
     function handleCloseClick() {
         onclose?.();
