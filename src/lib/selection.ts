@@ -55,12 +55,7 @@ export function closeContextMenu() {
     selectionStore.update(s => ({ ...s, contextMenu: null }));
 }
 
-export function handleCardClick(
-    e: MouseEvent,
-    path: string,
-    index: number,
-    rawPreview: number[] | null
-) {
+export function handleCardClick(e: MouseEvent, path: string, index: number) {
     const state = get(selectionStore);
     const searchState = get(searchStore);
 
@@ -76,7 +71,9 @@ export function handleCardClick(
     } else if (e.shiftKey && state.lastClickedIndex !== null) {
         selectRange(state.lastClickedIndex, index);
     } else {
-        const score = searchState.visibleResults[index]?.[1] ?? 0;
+        const hit = searchState.visibleResults[index];
+        const score = hit?.[1] ?? 0;
+        const rawPreview = hit?.[4] ?? null;
         selectionStore.update(s => ({
             ...s,
             selectedPaths: new Set([path]),

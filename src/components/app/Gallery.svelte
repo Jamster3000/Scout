@@ -117,7 +117,7 @@
 				role="presentation"
 				bind:this={gridEl}
 		>
-			{#each displayResults as [path, score, , thumb, rawWebp], i (path)}
+			{#each displayResults as [path, score, , thumb], i (path)}
 				{@const flash = $selectionStore.feedbackFlash.get(path)}
 				{@const name = path.split("\\").pop()}
 				<button
@@ -130,7 +130,7 @@
 						style:--i={Math.min(i, 40)}
 						onclick={(e: MouseEvent) => {
 						e.stopPropagation();
-						handleCardClick(e, path, i, rawWebp);
+						handleCardClick(e, path, i);
 					}}
 						oncontextmenu={(e: MouseEvent) => openCardMenu(e, path, i)}
 				>
