@@ -7,11 +7,11 @@ mod similar;
 mod thumbnails;
 pub mod vector;
 
-use rusqlite::{Connection, Row};
+use crate::settings_sync::default_value;
 pub use query::search;
+use rusqlite::{Connection, Row};
 pub use similar::find_similar;
 pub use thumbnails::get_thumbnails;
-use crate::config::DEFAULT_MODEL_FAMILY;
 
 /// A search hit: (image path, similarity score, aspect ratio).
 pub type ScoredImage = (String, f32, f32);
@@ -29,7 +29,7 @@ pub fn load_model_family(conn: &Connection) -> String {
         [],
         |r| r.get::<_, String>(0),
     )
-    .unwrap_or_else(|_| DEFAULT_MODEL_FAMILY.to_string())
+    .unwrap_or_else(|_| default_value("modal_family").unwrap_or("").to_string())
 }
 
 /// Reads a candidate row selected as `path, embedding, aspect_ratio`.

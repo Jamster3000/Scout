@@ -15,14 +15,15 @@ mod indexer;
 mod models;
 mod platform;
 mod search;
+mod settings_sync;
 mod state;
 mod watcher;
 
-pub fn get_setting(conn: &rusqlite::Connection, key: &str, default: &str) -> String {
+pub fn get_setting(conn: &rusqlite::Connection, key: &str) -> String {
     conn.query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| {
         row.get(0)
     })
-    .unwrap_or_else(|_| default.to_string())
+    .unwrap_or_else(|_| settings_sync::default_value(key).unwrap_or("").to_string())
 }
 
 pub fn run() {
@@ -35,7 +36,7 @@ pub fn run() {
         .unwrap()
         .to_path_buf();
 
-    //Ensures the paths are correct for build relesae
+    //Ensures the paths are correct for build release
     let (models_dir, db_path) = if cfg!(debug_assertions) {
         let root_dir = exe_dir.join("..").join("..").join("..");
         (root_dir.join("models"), root_dir.join(DATABASE_FILE_NAME))
@@ -52,17 +53,19 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .setup(move |app| {
             let conn = time_block!("Initialize database connection", {
-                Arc::new(Mutex::new(db::open(db_path.to_str().unwrap()).unwrap()))
+                let mut c = db::open(db_path.to_str().unwrap()).unwrap();
+                settings_sync::sync(&mut c).expect("failed to sync settings");
+                Arc::new(Mutex::new(c))
             });
 
             let image_model_path = {
                 let db = conn.lock().unwrap();
-                get_setting(&db, "image_model", "")
+                get_setting(&db, "image_model")
             };
 
             let text_model_path = {
                 let db = conn.lock().unwrap();
-                get_setting(&db, "text_model", "")
+                get_setting(&db, "text_model")
             };
 
             let mut providers = Vec::new();

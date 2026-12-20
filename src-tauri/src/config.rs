@@ -19,7 +19,6 @@ pub const DEBOUNCE_TIME: u64 = 2; // How long to wait before processing new file
 /// fixed input shape of this length, so every query must be padded or truncated to it.
 pub const CONTEXT_LENGTH_TOKENS: usize = 77;
 pub const STARTING_PADDING: i64 = 0;
-pub const DEFAULT_MODEL_FAMILY: &str = "CLIP ViT-B-16"; // Model family used when the `settings` table has no `model_family` entry.
 pub const WEIGHT_FACTOR_NEGATIVE_TERMS: f32 = 0.5; // Weight applied to each negative term when subtracting it from the query embedding.
 pub const FEEDBACK_BOOST: f32 = 1.2; // Score multiplier for images the user marked as good for this query.
 

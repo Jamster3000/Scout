@@ -1,29 +1,31 @@
-import {writable} from "svelte/store"
+import {get, writable} from "svelte/store"
+import * as api from "$lib/api";
+import type {AppSettings, SettingDef} from "$types/settings";
+import schema from "../../../src-tauri/data/settings.json";
 
-export interface AppSettings {
-    model_family: String;
-    image_model: String;
-    text_model: String;
-    thumbnail_size: String;
-    image_layout: String;
-    excluded_file_types: String;
-    notify_on_complete: String;
-    prompt_delete_db: String;
-    prompt_delete_system: String;
-    deduplicate_mode: String;
-    auto_deduplicate: String;
+export const settingDefs: SettingDef[] = schema.settings as SettingDef[];
+
+const defaults: AppSettings = Object.fromEntries(
+    settingDefs.map((def) => [def.key, def.default]),
+);
+
+export const appSettings = writable<AppSettings>({...defaults});
+
+let loaded = false;
+
+export async function loadSettings(): Promise<void> {
+    if (loaded) return;
+
+    const values = await api.getSettings();
+    appSettings.set({...defaults, ...values});
+    loaded = true;
 }
 
-export const appSettings = writable<AppSettings>({
-    model_family: "CLIP ViT-B-16",
-    image_model: "",
-    text_model: "",
-    thumbnail_size: "224",
-    image_layout: "grid",
-    excluded_file_types: "",
-    notify_on_complete: "1",
-    prompt_delete_db: "1",
-    prompt_delete_system: "1",
-    deduplicate_mode: "db",
-    auto_deduplicate: "0",
-})
+export async function saveSetting(key: string, value: string): Promise<void> {
+    await api.setSettings(key, value);
+    appSettings.update((s) => ({...s, [key]: value}));
+}
+
+export function getSetting(key: string): string {
+    return get(appSettings)[key] ?? defaults[key] ?? "";
+}

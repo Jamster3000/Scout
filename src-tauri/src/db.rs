@@ -1,9 +1,9 @@
 use rusqlite::{Connection, Result};
 
 pub fn open(path: &str) -> Result<Connection> {
-	let conn = Connection::open(path)?;
+    let conn = Connection::open(path)?;
 
-	conn.execute_batch("
+    conn.execute_batch("
         PRAGMA journal_mode=WAL;
         PRAGMA foreign_keys=ON;
 
@@ -40,6 +40,11 @@ pub fn open(path: &str) -> Result<Connection> {
             last_indexed INTEGER
         );
 
+		CREATE TABLE IF NOT EXISTS setting_defaults (
+			key TEXT PRIMARY KEY,
+			default_value TEXT NOT NULL
+		);
+
         CREATE TABLE IF NOT EXISTS settings (
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL
@@ -71,22 +76,10 @@ pub fn open(path: &str) -> Result<Connection> {
             UNIQUE(collection_id, image_id)
         );
 
-        INSERT OR IGNORE INTO settings (key, value) VALUES
-            ('thumbnail_size', '224'),
-            ('image_layout', 'grid'),
-            ('notify_on_complete', '1'),
-            ('prompt_delete_db', '1'),
-            ('prompt_delete_system', '1'),
-            ('deduplicate_mode', 'db'),
-            ('excluded_file_types', ''),
-            ('image_model', 'CLIP ViT-B-16/image_encoder.onnx'),
-            ('text_model', 'CLIP ViT-B-16/text_encoder.onnx'),
-            ('model_family', 'CLIP ViT-B-16');
-
         CREATE INDEX IF NOT EXISTS idx_metrics_operation ON performance_metrics(operation_type);
         CREATE INDEX IF NOT EXISTS idx_path ON images(path);
         CREATE INDEX IF NOT EXISTS idx_collection_items_collection ON collection_items(collection_id);
         CREATE INDEX IF NOT EXISTS idx_collection_items_image ON collection_items(image_id);
     ")?;
-	Ok(conn)
+    Ok(conn)
 }

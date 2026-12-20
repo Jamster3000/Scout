@@ -1,6 +1,7 @@
-import { invoke } from '@tauri-apps/api/core';
+import {invoke} from '@tauri-apps/api/core';
+import type {AppSettings} from "$types/settings";
 
-export async function getSettings(): Promise<any> {
+export async function getSettings(): Promise<AppSettings> {
     return await invoke("get_settings");
 }
 
