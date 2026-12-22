@@ -6,8 +6,8 @@ export async function findSimilar(path: string): Promise<ScoredHit[]> {
     return await invoke("find_similar", { path });
 }
 
-export async function markFeedback(path: string, signal: number): Promise<void> {
-    await invoke("mark_feedback", { path, signal });
+export async function markFeedback(path: string, signal: number, query: string): Promise<void> {
+    await invoke("mark_feedback", { path, signal, query });
 }
 
 export async function getAvailableModels(): Promise<Model[]> {

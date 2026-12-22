@@ -144,20 +144,30 @@ export async function copyPath(path: string) {
 
 export async function markFeedback(signal: 1 | -1) {
     const paths = targetPaths();
+    const query = get(searchStore).query.trim();
     closeContextMenu();
+
+    if (paths.length === 0) return;
+    if (!query) {
+        console.warn("Feedback needs an active search query");
+        return;
+    }
+
     try {
         for (const path of paths) {
-            await api.markFeedback(path, signal);
-            const state = get(selectionStore);
-            const nextFlash = new Map(state.feedbackFlash).set(path, signal === 1 ? "correct" : "incorrect");
+            await api.markFeedback(path, signal, query);
+
+            const nextFlash = new Map(get(selectionStore).feedbackFlash)
+                .set(path, signal === 1 ? "correct" : "incorrect");
             selectionStore.update(s => ({ ...s, feedbackFlash: nextFlash }));
+
             setTimeout(() => {
                 selectionStore.update(curr => {
                     const next = new Map(curr.feedbackFlash);
                     next.delete(path);
                     return { ...curr, feedbackFlash: next };
                 });
-            }, 2500);
+            }, 1500);
         }
 
         if (signal === -1) {
