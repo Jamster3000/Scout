@@ -3,34 +3,27 @@
 use crate::indexer;
 use crate::models::index::IndexProgress;
 use crate::state::AppState;
-use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter, Manager, State};
 
-/// Retrieves thumbnails for the given image paths as one binary buffer.
+/// Retrieves thumbnails for the given image paths from the database.
 ///
-/// The buffer holds one frame per requested path, in the same order as `paths`.
-/// Each frame is: u32 thumb length (LE), u32 raw preview length (LE), thumb bytes, raw bytes.
-/// A length of 0 means that image has no data.
+/// # Arguments
+/// * `paths` - A vector of image paths for which to retrieve thumbnails.
+/// * `state` - The application state containing the database connection.
+///
+/// # Returns
+/// A Result containing a vector of tuples, each containing the image path, the thumbnail bytes, and an optional full-size image bytes if available, or an error message if not.
 #[tauri::command]
-pub fn get_thumbnails(paths: Vec<String>, state: State<AppState>) -> Result<Response, String> {
+pub fn get_thumbnails(
+    paths: Vec<String>,
+    state: State<AppState>,
+) -> Result<Vec<(String, Vec<u8>, Option<Vec<u8>>)>, String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
-    let found = crate::search::get_thumbnails(&paths, &conn);
-    let by_path: std::collections::HashMap<String, (Vec<u8>, Option<Vec<u8>>)> =
-        found.into_iter().map(|(p, t, r)| (p, (t, r))).collect();
-
-    let mut out: Vec<u8> = Vec::new();
-    for path in &paths {
-        let (thumb, raw) = by_path.get(path).cloned().unwrap_or((Vec::new(), None));
-        let raw = raw.unwrap_or_default();
-        out.extend_from_slice(&(thumb.len() as u32).to_le_bytes());
-        out.extend_from_slice(&(raw.len() as u32).to_le_bytes());
-        out.extend_from_slice(&thumb);
-        out.extend_from_slice(&raw);
-    }
-    Ok(Response::new(out))
+    let results = crate::search::get_thumbnails(&paths, &conn);
+    Ok(results)
 }
 
-/// Regenerates thumbnails for all images in the database that have embeddings, using the specified size.
+/// Regenerates thumbnails for all indexed images in the database, using the specified size.
 ///
 /// # Arguments
 /// * `size` - The size of the thumbnails to generate.
@@ -47,9 +40,7 @@ pub async fn regenerate_thumbnails(size: u32, app: AppHandle) -> Result<(), Stri
         let state = app.state::<AppState>();
         let paths: Vec<String> = {
             let conn = state.conn.lock().unwrap();
-            let mut stmt = conn
-                .prepare("SELECT path FROM images WHERE embedding IS NOT NULL")
-                .unwrap();
+            let mut stmt = conn.prepare("SELECT path FROM images").unwrap();
             stmt.query_map([], |r| r.get(0))
                 .unwrap()
                 .filter_map(|r| r.ok())
@@ -59,10 +50,22 @@ pub async fn regenerate_thumbnails(size: u32, app: AppHandle) -> Result<(), Stri
         let total = paths.len();
         let done = AtomicUsize::new(0);
 
+        // Tell the UI a job has started so the header shows "Re-indexing 0 / total"
+        let _ = app.emit("reindex-started", total);
+        let _ = app.emit(
+            "index-progress",
+            IndexProgress {
+                done: 0,
+                total,
+                estimated_remaining_ms: None,
+            },
+        );
+
         let thumbs: Vec<(String, Vec<u8>)> = paths
             .par_iter()
             .filter_map(|path| {
-                let thumb = indexer::generate_thumbnail(path, size)?;
+                let thumb = indexer::generate_thumbnail(path, size);
+                // Count every attempted image so the counter reaches total
                 let n = done.fetch_add(1, Ordering::Relaxed) + 1;
                 let _ = app.emit(
                     "index-progress",
@@ -72,7 +75,7 @@ pub async fn regenerate_thumbnails(size: u32, app: AppHandle) -> Result<(), Stri
                         estimated_remaining_ms: None,
                     },
                 );
-                Some((path.clone(), thumb))
+                thumb.map(|t| (path.clone(), t))
             })
             .collect();
 
@@ -89,6 +92,5 @@ pub async fn regenerate_thumbnails(size: u32, app: AppHandle) -> Result<(), Stri
     })
     .await
     .map_err(|e| e.to_string())?;
-
     Ok(())
 }

@@ -21,10 +21,7 @@
 	$effect(() => {
 		if (isOpen) loadFolders();
 	});
-
-	//TODO: The folder names are gotten and paths look right, but information like total in the folder, etc. aren't correct
-	//TODO: Implement a Search feature to search for folders
-
+	
 	async function loadFolders() {
 		loading = true;
 		expandedPath = null;
