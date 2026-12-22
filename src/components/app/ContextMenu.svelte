@@ -27,7 +27,6 @@
 		IconX
 	} from "@tabler/icons-svelte-runes";
 
-	//TODO: removing from index and from system, presumably doesn't work
 	//TODO: adding to a collection adds all images not just the selected one(s)
 	//TODO: should have a animation transition to appear and disappear
 

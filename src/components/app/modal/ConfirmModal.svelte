@@ -4,6 +4,7 @@
     import Button from "$components/ui/Button.svelte";
     import Modal from "$components/ui/Modal.svelte";
     import Tooltip from "$components/ui/Tooltip.svelte";
+    import {clearSelection, removeResults} from "$lib/selection";
 
     type ConfirmData = {
         type?: "db" | "system";
@@ -58,12 +59,15 @@
     async function confirm() {
         if (busy) return;
         busy = true;
+
         try {
             if (isDelete && data?.type) {
                 for (const path of paths) {
                     if (data.type === "db") await api.deleteFromDb(path);
                     else await api.deleteFromSystem(path);
                 }
+                removeResults(paths);
+                clearSelection();
             }
             await data?.onConfirm?.();
             modals.close("confirmation");

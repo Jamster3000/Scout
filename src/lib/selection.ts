@@ -173,14 +173,7 @@ export async function markFeedback(signal: 1 | -1) {
         if (signal === -1) {
             selectionStore.update(s => ({ ...s, deletingPaths: new Set(paths) }));
             await new Promise(r => setTimeout(r, 500));
-            searchStore.update(searchState => {
-                const filtered = searchState.results.filter(([p]) => !paths.includes(p));
-                return {
-                    ...searchState,
-                    results: filtered,
-                    visibleResults: filtered.slice(0, 40)
-                };
-            });
+            removeResults(paths);
             clearSelection();
             selectionStore.update(s => ({ ...s, deletingPaths: new Set() }));
         }
@@ -196,6 +189,23 @@ export function deleteSelected(type: "db" | "system") {
     modals.open("confirmation", { type, paths });
 }
 
+export function removeResults(paths: string[]) {
+    const removed = new Set(paths);
+
+    searchStore.update(s => {
+        const filtered = s.results.filter(([p]) => !removed.has(p));
+        const loadedBefore = s.results.slice(0, s.thumbLoadedCount);
+        const removedLoaded = loadedBefore.filter(([p]) =>removed.has(p)).length;
+        const thumbLoadedCount = s.thumbLoadedCount - removedLoaded;
+        return {
+            ...s,
+            results: filtered,
+            thumbLoadedCount,
+            visibleResults: filtered.slice(0, thumbLoadedCount),
+        };
+    });
+}
+
 export async function removePaths(type: "db" | "system", paths: string[]) {
     selectionStore.update(s => ({ ...s, deletingPaths: new Set(paths) }));
     await new Promise(r => setTimeout(r, 500));
@@ -204,14 +214,7 @@ export async function removePaths(type: "db" | "system", paths: string[]) {
             if (type === "db") await api.deleteFromDb(path);
             else await api.deleteFromSystem(path);
         }
-        searchStore.update(searchState => {
-            const filtered = searchState.results.filter(([p]) => !paths.includes(p));
-            return {
-                ...searchState,
-                results: filtered,
-                visibleResults: filtered.slice(0, 40)
-            };
-        });
+        removeResults(paths);
         clearSelection();
     } catch (e) {
         console.error(e);
