@@ -27,9 +27,6 @@
 		IconX
 	} from "@tabler/icons-svelte-runes";
 
-	//TODO: adding to a collection adds all images not just the selected one(s)
-	//TODO: should have a animation transition to appear and disappear
-
 	let menu = $derived($selectionStore.contextMenu);
 	let selectedPaths = $derived($selectionStore.selectedPaths);
 	let multiSelect = $derived(selectedPaths.size > 1);
