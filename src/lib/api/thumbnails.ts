@@ -4,6 +4,7 @@ export type ThumbFrame = [string, Uint8Array | null, Uint8Array | null];
 
 export async function getThumbnails(paths: string[]): Promise<ThumbFrame[]> {
     const raw = await invoke<ArrayBuffer | Uint8Array>("get_thumbnails", {paths});
+
     const bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
