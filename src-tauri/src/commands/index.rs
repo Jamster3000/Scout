@@ -17,14 +17,13 @@ use tauri::{AppHandle, Emitter, Manager, State};
 #[tauri::command]
 pub async fn index_directory(path: String, app: AppHandle) -> Result<String, String> {
     let path_clone = path.clone();
-    let app_clone = app.clone();
+    let app_task = app.clone();
 
     tokio::task::spawn_blocking(move || {
-        let state_ref = app_clone.state::<AppState>();
+        let state_ref = app_task.state::<AppState>();
         let mut session = state_ref.image_session.lock().unwrap();
         let conn = state_ref.conn.lock().unwrap();
 
-        // Read thumbnail size from settings
         let thumbnail_size: u32 = conn
             .query_row(
                 "SELECT value FROM settings WHERE key = 'thumbnail_size'",
@@ -35,13 +34,14 @@ pub async fn index_directory(path: String, app: AppHandle) -> Result<String, Str
             .and_then(|v| v.parse().ok())
             .unwrap_or(224);
 
+        let progress_app = app_task.clone();
         indexer::index_directory(
             &path_clone,
             &mut session,
             &conn,
             thumbnail_size,
-            |done, total, estimated_remaining_ms| {
-                let _ = app_clone.emit(
+            move |done, total, estimated_remaining_ms| {
+                let _ = progress_app.emit(
                     "index-progress",
                     IndexProgress {
                         done,
@@ -49,14 +49,13 @@ pub async fn index_directory(path: String, app: AppHandle) -> Result<String, Str
                         estimated_remaining_ms,
                     },
                 );
-                let hwnd = app_clone.state::<AppState>().hwnd_get();
+                let hwnd = progress_app.state::<AppState>().hwnd_get();
                 set_progress(hwnd, done, total);
             },
+            app_task.clone(),
         );
 
-        clear_progress(app_clone.state::<AppState>().hwnd_get());
-
-        let _ = app_clone.emit("index-complete", ());
+        clear_progress(app_task.state::<AppState>().hwnd_get());
     })
     .await
     .map_err(|e: tokio::task::JoinError| e.to_string())?;

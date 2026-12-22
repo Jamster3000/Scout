@@ -163,6 +163,7 @@ pub fn startup_auto_index(
                         },
                     );
                 },
+                app.clone(),
             );
             drop(session);
 
@@ -287,6 +288,7 @@ pub fn start_watching(
                                         },
                                     );
                                 },
+                                app.clone(),
                             );
                             drop(conn);
                             drop(session);

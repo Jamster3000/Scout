@@ -4,22 +4,22 @@
     import {listen, type UnlistenFn} from "@tauri-apps/api/event";
     import {initApp, refreshIndexedCount} from "$lib/appService";
     import {appStore} from "$lib/stores/appStore";
+    import {flashActivity} from "$lib/status";
 
     let {children} = $props();
 
-    let reindexing = false;
     let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
     function finishIndexing() {
         clearTimeout(settleTimer);
-        reindexing = false;
         appStore.update((s) => ({
             ...s,
             indexing: false,
+            reindexing: false,
             indexDone: 0,
             indexTotal: 0,
             indexEstimatedMs: null,
-            status: "Ready",
+            activity: null,
         }));
         refreshIndexedCount();
     }
@@ -38,20 +38,23 @@
                     indexDone: done,
                     indexTotal: total,
                     indexEstimatedMs: estimated_remaining_ms,
-                    status: `${reindexing ? "Re-indexing" : "Indexing"} ${done} / ${total}`,
                 }));
             }),
 
             listen<number>("reindex-started", (event) => {
-                reindexing = true;
                 appStore.update((s) => ({
                     ...s,
                     indexing: true,
+                    reindexing: true,
                     indexDone: 0,
                     indexTotal: event.payload,
                     indexEstimatedMs: null,
-                    status: `Re-indexing 0 / ${event.payload}`,
                 }));
+            }),
+
+            listen<string>("header-status-set", (event) => {
+                console.log(event.payload);
+                flashActivity(event.payload, 0);
             }),
 
             listen("index-complete", () => {

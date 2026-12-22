@@ -1,19 +1,25 @@
 pub mod decode;
-pub mod resize;
 pub mod embed;
+pub mod resize;
 
-use std::path::{Path, PathBuf};
+use crate::config::{
+    ALL_IMAGE_EXTENSIONS, BATCH_SIZE, CHANNEL_BUFFER, COMMIT_INTERVAL, DIR_COUNT_CONDITION,
+    DIR_WALK_DEPTH, FILE_COUNT_CONDITION,
+};
+use crate::diagnostics::performance::{
+    estimate_operation_time, estimate_remaining_time, record_performance,
+};
+use crate::{time_block, time_end, time_start};
+use ort::session::Session;
+use rayon::prelude::*;
+pub use resize::generate_thumbnail;
+use resize::NormConfig;
+use rusqlite::Connection;
 use std::collections::HashSet;
+use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc};
 use std::thread;
-use rayon::prelude::*;
-use ort::session::Session;
-use rusqlite::Connection;
-use crate::{time_start, time_end, time_block};
-use resize::NormConfig;
-use crate::diagnostics::performance::{estimate_operation_time, estimate_remaining_time, record_performance};
-pub use resize::generate_thumbnail;
-use crate::config::{BATCH_SIZE, CHANNEL_BUFFER, COMMIT_INTERVAL, ALL_IMAGE_EXTENSIONS, DIR_WALK_DEPTH, DIR_COUNT_CONDITION, FILE_COUNT_CONDITION};
+use tauri::{AppHandle, Emitter};
 
 #[inline]
 pub fn is_image(path: &Path) -> bool {
@@ -59,9 +65,14 @@ fn choose_walker(dir: &Path) -> bool {
         .into_iter()
         .filter_map(Result::ok)
     {
-        if entry.file_type().is_dir() { dir_count += 1; }
-        else if entry.file_type().is_file() { file_count += 1; }
-        if dir_count >= DIR_COUNT_CONDITION || file_count > FILE_COUNT_CONDITION { return true; }
+        if entry.file_type().is_dir() {
+            dir_count += 1;
+        } else if entry.file_type().is_file() {
+            file_count += 1;
+        }
+        if dir_count >= DIR_COUNT_CONDITION || file_count > FILE_COUNT_CONDITION {
+            return true;
+        }
     }
     false
 }
@@ -79,13 +90,19 @@ fn collect_paths(
 
     macro_rules! process_entry {
         ($path:expr, $metadata_fn:expr) => {
-            if !is_image($path) { continue; }
+            if !is_image($path) {
+                continue;
+            }
             if let Some(ext) = $path.extension().and_then(|e| e.to_str()) {
                 let ext_lower = ext.to_ascii_lowercase();
-                if excluded_types.iter().any(|x| x == &ext_lower) { continue; }
+                if excluded_types.iter().any(|x| x == &ext_lower) {
+                    continue;
+                }
             }
             let path_str = $path.to_string_lossy();
-            if known.contains(path_str.as_ref()) { continue; }
+            if known.contains(path_str.as_ref()) {
+                continue;
+            }
             if let Some(size) = $metadata_fn {
                 total_bytes += size;
             }
@@ -95,13 +112,20 @@ fn collect_paths(
 
     if use_jwalker {
         for entry in jwalk::WalkDir::new(dir).into_iter().filter_map(Result::ok) {
-            if !entry.file_type().is_file() { continue; }
+            if !entry.file_type().is_file() {
+                continue;
+            }
             let path = entry.path();
             process_entry!(&path, entry.metadata().ok().map(|m| m.len()));
         }
     } else {
-        for entry in walkdir::WalkDir::new(dir).into_iter().filter_map(Result::ok) {
-            if !entry.file_type().is_file() { continue; }
+        for entry in walkdir::WalkDir::new(dir)
+            .into_iter()
+            .filter_map(Result::ok)
+        {
+            if !entry.file_type().is_file() {
+                continue;
+            }
             let path = entry.path();
             process_entry!(path, entry.metadata().ok().map(|m| m.len()));
         }
@@ -124,7 +148,9 @@ fn flush_batch(
     batch_raw_previews: &mut Vec<Option<Vec<u8>>>,
     model_family: &str,
 ) {
-    if batch_pixels.is_empty() { return; }
+    if batch_pixels.is_empty() {
+        return;
+    }
 
     let n = batch_pixels.len();
     flat_buf.clear();
@@ -144,10 +170,14 @@ fn flush_batch(
         // Insert the image row (thumbnail, aspect ratio etc). If the path already
         // exists (image was indexed by a different model previously) this is a no-op
         // thanks to OR IGNORE, and the existing id is reused by the embedding insert below.
-        stmt_image.execute(rusqlite::params![path, thumb, ratio, raw_preview]).ok();
+        stmt_image
+            .execute(rusqlite::params![path, thumb, ratio, raw_preview])
+            .ok();
 
         // Upsert the embedding for this model family
-        stmt_embedding.execute(rusqlite::params![path, model_family, emb_bytes]).ok();
+        stmt_embedding
+            .execute(rusqlite::params![path, model_family, emb_bytes])
+            .ok();
 
         *done += 1;
     }
@@ -165,7 +195,10 @@ pub fn index_directory<F>(
     conn: &Connection,
     thumbnail_size: u32,
     mut on_progress: F,
-) where F: FnMut(usize, usize, Option<i64>) {
+    app: AppHandle,
+) where
+    F: FnMut(usize, usize, Option<i64>),
+{
     time_start!(t_index);
 
     let model_family = get_model_family(conn);
@@ -177,14 +210,20 @@ pub fn index_directory<F>(
         let count: usize = conn
             .query_row("SELECT COUNT(*) FROM images", [], |r| r.get(0))
             .unwrap_or(0);
-        let mut stmt = conn.prepare_cached(
-            "SELECT i.path FROM images i
-             INNER JOIN embeddings e ON e.image_id = i.id AND e.model_family = ?1"
-        ).unwrap();
+        let mut stmt = conn
+            .prepare_cached(
+                "SELECT i.path FROM images i
+             INNER JOIN embeddings e ON e.image_id = i.id AND e.model_family = ?1",
+            )
+            .unwrap();
         let mut known_set = HashSet::with_capacity(count);
-        let rows = stmt.query_map(rusqlite::params![model_family], |r| r.get::<_, String>(0)).unwrap();
+        let rows = stmt
+            .query_map(rusqlite::params![model_family], |r| r.get::<_, String>(0))
+            .unwrap();
         for row in rows {
-            if let Ok(path_str) = row { known_set.insert(path_str); }
+            if let Ok(path_str) = row {
+                known_set.insert(path_str);
+            }
         }
         known_set
     });
@@ -192,12 +231,17 @@ pub fn index_directory<F>(
     let dir_path = Path::new(dir);
     let excluded_types = get_excluded_file_types(conn);
 
+    let _ = app.emit("header-status-set", "Checking for images to index...");
+
     let (paths, avg_file_size) = time_block!("index: directory walk & size calculation", {
         let use_jwalker = choose_walker(dir_path);
-        let (collected_paths, total_bytes) = collect_paths(dir_path, &known, &excluded_types, use_jwalker);
+        let (collected_paths, total_bytes) =
+            collect_paths(dir_path, &known, &excluded_types, use_jwalker);
         let avg = if !collected_paths.is_empty() {
             (total_bytes / collected_paths.len() as u64).min(i32::MAX as u64) as i32
-        } else { 0 };
+        } else {
+            0
+        };
         (collected_paths, avg)
     });
 
@@ -210,7 +254,14 @@ pub fn index_directory<F>(
 
     let _db_estimate = estimate_operation_time(conn, "index", avg_file_size);
 
-    let (tx, rx) = mpsc::sync_channel::<(usize, Vec<f32>, Vec<u8>, f32, Option<Vec<u8>>, std::time::Instant)>(CHANNEL_BUFFER);
+    let (tx, rx) = mpsc::sync_channel::<(
+        usize,
+        Vec<f32>,
+        Vec<u8>,
+        f32,
+        Option<Vec<u8>>,
+        std::time::Instant,
+    )>(CHANNEL_BUFFER);
 
     let paths = Arc::new(paths);
     let paths_clone = Arc::clone(&paths);
@@ -218,31 +269,37 @@ pub fn index_directory<F>(
     let producer = thread::spawn(move || {
         paths_clone.par_iter().enumerate().for_each(|(i, path)| {
             let start = std::time::Instant::now();
-            if let Some((data, thumb, ratio, raw_preview)) = decode::load_image(path.as_path(), thumbnail_size, norm) {
+            if let Some((data, thumb, ratio, raw_preview)) =
+                decode::load_image(path.as_path(), thumbnail_size, norm)
+            {
                 let _ = tx.send((i, data, thumb, ratio, raw_preview, start));
             }
         });
     });
 
     let mut batch_indices: Vec<usize> = Vec::with_capacity(BATCH_SIZE);
-    let mut batch_pixels:  Vec<Vec<f32>> = Vec::with_capacity(BATCH_SIZE);
-    let mut batch_thumbs:  Vec<Vec<u8>> = Vec::with_capacity(BATCH_SIZE);
-    let mut batch_ratios:  Vec<f32> = Vec::with_capacity(BATCH_SIZE);
+    let mut batch_pixels: Vec<Vec<f32>> = Vec::with_capacity(BATCH_SIZE);
+    let mut batch_thumbs: Vec<Vec<u8>> = Vec::with_capacity(BATCH_SIZE);
+    let mut batch_ratios: Vec<f32> = Vec::with_capacity(BATCH_SIZE);
     let mut batch_raw_previews: Vec<Option<Vec<u8>>> = Vec::with_capacity(BATCH_SIZE);
     let mut flat_buf: Vec<f32> = Vec::with_capacity(BATCH_SIZE * 3 * 224 * 224);
     let mut done = 0;
 
     // Insert the image metadata row (path, thumbnail, aspect ratio) OR IGNORE.
-    let mut stmt_image = conn.prepare_cached(
-        "INSERT OR IGNORE INTO images (path, thumbnail, aspect_ratio, raw_preview)
-         VALUES (?1, ?2, ?3, ?4)"
-    ).unwrap();
+    let mut stmt_image = conn
+        .prepare_cached(
+            "INSERT OR IGNORE INTO images (path, thumbnail, aspect_ratio, raw_preview)
+         VALUES (?1, ?2, ?3, ?4)",
+        )
+        .unwrap();
 
     // Upsert the embedding for this model family specifically.
-    let mut stmt_embedding = conn.prepare_cached(
-        "INSERT OR REPLACE INTO embeddings (image_id, model_family, embedding)
-         VALUES ((SELECT id FROM images WHERE path = ?1), ?2, ?3)"
-    ).unwrap();
+    let mut stmt_embedding = conn
+        .prepare_cached(
+            "INSERT OR REPLACE INTO embeddings (image_id, model_family, embedding)
+         VALUES ((SELECT id FROM images WHERE path = ?1), ?2, ?3)",
+        )
+        .unwrap();
 
     conn.execute_batch("BEGIN").unwrap();
     time_start!(t_pipeline);
@@ -258,9 +315,20 @@ pub fn index_directory<F>(
         batch_raw_previews.push(raw_preview);
 
         if batch_pixels.len() >= BATCH_SIZE {
-            flush_batch(session, &mut batch_indices, &mut batch_pixels, &mut batch_thumbs,
-                &paths, &mut stmt_image, &mut stmt_embedding, &mut done, &mut flat_buf,
-                &mut batch_ratios, &mut batch_raw_previews, &model_family);
+            flush_batch(
+                session,
+                &mut batch_indices,
+                &mut batch_pixels,
+                &mut batch_thumbs,
+                &paths,
+                &mut stmt_image,
+                &mut stmt_embedding,
+                &mut done,
+                &mut flat_buf,
+                &mut batch_ratios,
+                &mut batch_raw_previews,
+                &model_family,
+            );
 
             perf_records.push(item_start.elapsed().as_millis() as i64);
 
@@ -270,27 +338,34 @@ pub fn index_directory<F>(
             }
 
             let elapsed_ms = index_start.elapsed().as_millis() as i64;
-            let estimate = estimate_remaining_time(
-                conn,
-                "index",
-                total,
-                avg_file_size,
-                done,
-                elapsed_ms,
-            );
+            let estimate =
+                estimate_remaining_time(conn, "index", total, avg_file_size, done, elapsed_ms);
 
             on_progress(done, total, estimate);
         }
     }
 
-    flush_batch(session, &mut batch_indices, &mut batch_pixels, &mut batch_thumbs,
-        &paths, &mut stmt_image, &mut stmt_embedding, &mut done, &mut flat_buf,
-        &mut batch_ratios, &mut batch_raw_previews, &model_family);
+    flush_batch(
+        session,
+        &mut batch_indices,
+        &mut batch_pixels,
+        &mut batch_thumbs,
+        &paths,
+        &mut stmt_image,
+        &mut stmt_embedding,
+        &mut done,
+        &mut flat_buf,
+        &mut batch_ratios,
+        &mut batch_raw_previews,
+        &model_family,
+    );
 
     on_progress(done, total, Some(0));
     time_end!(t_pipeline, "index: load+infer+insert pipeline");
 
-    time_block!("index: DB commit", { conn.execute_batch("COMMIT").unwrap() });
+    time_block!("index: DB commit", {
+        conn.execute_batch("COMMIT").unwrap()
+    });
 
     for duration_ms in perf_records {
         let _ = record_performance(conn, "index", avg_file_size, duration_ms);

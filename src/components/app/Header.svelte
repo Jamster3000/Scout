@@ -1,21 +1,15 @@
 <script lang="ts">
-	import {formatTime} from "$lib/format";
-	import {appStore} from "$lib/stores/appStore";
-	import {modals} from "$modalStore";
-	import {searchStore} from "$lib/stores/searchStore";
-	import Spinner from "$components/ui/Spinner.svelte";
-	import {scheduleSearch, search} from "$lib/search";
-	import Tooltip from "$components/ui/Tooltip.svelte";
-	import Button from "$components/ui/Button.svelte";
-	import {IconFolder, IconLibrary, IconMenu2, IconSearch, IconUpload, IconX} from "@tabler/icons-svelte-runes";
+    import {appStore} from "$lib/stores/appStore";
+    import {modals} from "$modalStore";
+    import {searchStore} from "$lib/stores/searchStore";
+    import Spinner from "$components/ui/Spinner.svelte";
+    import {scheduleSearch, search} from "$lib/search";
+    import Tooltip from "$components/ui/Tooltip.svelte";
+    import Button from "$components/ui/Button.svelte";
+    import {statusLabel} from "$lib/status";
+    import {IconFolder, IconLibrary, IconMenu2, IconSearch, IconUpload, IconX} from "@tabler/icons-svelte-runes";
 
-	let progressLabel = $derived.by(() => {
-        const s = $appStore;
-        if (!s.indexing) return s.status;
-        const verb = s.status.startsWith("Re-indexing") ? "Re-indexing" : "Indexing";
-        const base = s.indexTotal > 0 ? `${verb} ${s.indexDone} / ${s.indexTotal}` : `${verb}…`;
-        return s.indexEstimatedMs ? `${base} · about ${formatTime(s.indexEstimatedMs)} left` : base;
-    });
+    let progressLabel = $derived(statusLabel($appStore));
 
     function clearSearch() {
         searchStore.update(s => ({...s, query: ""}));
