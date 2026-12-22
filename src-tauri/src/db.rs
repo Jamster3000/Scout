@@ -10,7 +10,6 @@ pub fn open(path: &str) -> Result<Connection> {
         CREATE TABLE IF NOT EXISTS images (
             id  INTEGER PRIMARY KEY AUTOINCREMENT,
             path TEXT NOT NULL UNIQUE,
-            embedding BLOB,
             thumbnail BLOB,
             raw_preview BLOB,
             aspect_ratio REAL DEFAULT 1.0,
