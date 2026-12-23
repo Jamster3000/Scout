@@ -14,11 +14,15 @@ class _SkipQuantPreprocessAdvice(logging.Filter):
 
 logging.getLogger().addFilter(_SkipQuantPreprocessAdvice())
 
-def quantize_model(model_dir: str) -> dict:
+def quantize_model(model_dir: str, quantize: dict) -> dict:
     paths = {}
 
     for name in ("image_encoder", "text_encoder"):
         src = os.path.join(model_dir, f"{name}.onnx")
+
+        if not quantize.get(name, False):
+            continue
+
         dst = os.path.join(model_dir, f"{name}_int8.onnx")
 
         print(f"Quantizing: {dst}")

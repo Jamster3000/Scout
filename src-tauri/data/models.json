@@ -17,7 +17,7 @@
   {
     "id": "MetaCLIP",
     "name": "MetaCLIP ViT-B-16",
-    "description": "Better search quality than CLIP, trained on cleaner curated data.",
+    "description": "Highest accuracy of the bundled models. It's the largest of the three, so indexing takes longer.",
     "image_model": "MetaCLIP ViT-B-16/image_encoder_int8.onnx",
     "text_model": "MetaCLIP ViT-B-16/text_encoder_int8.onnx",
     "image_size": 224,
@@ -33,7 +33,7 @@
     "id": "MobileCLIP",
     "name": "MobileCLIP2 S4",
     "description": "Fast, efficient model with strong accuracy. Best for large libraries.",
-    "image_model": "MobileCLIP2-S4/image_encoder_int8.onnx",
+    "image_model": "MobileCLIP2-S4/image_encoder.onnx",
     "text_model": "MobileCLIP2-S4/text_encoder_int8.onnx",
     "image_size": 256,
     "embedding_dim": 768,

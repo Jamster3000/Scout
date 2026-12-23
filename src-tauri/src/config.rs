@@ -15,9 +15,6 @@ pub static EXTENSIONS: &[&str] = &[
 pub const DEBOUNCE_TIME: u64 = 2; // How long to wait before processing new files
 
 // search
-/// The context length of the CLIP text encoder. The ONNX model was exported with a
-/// fixed input shape of this length, so every query must be padded or truncated to it.
-pub const CONTEXT_LENGTH_TOKENS: usize = 77;
 pub const STARTING_PADDING: i64 = 0;
 pub const WEIGHT_FACTOR_NEGATIVE_TERMS: f32 = 0.5; // Weight applied to each negative term when subtracting it from the query embedding.
 pub const FEEDBACK_BOOST: f32 = 1.2; // Score multiplier for images the user marked as good for this query.
@@ -35,5 +32,4 @@ pub const ALL_IMAGE_EXTENSIONS: &[&str] = &[
 pub const DIR_WALK_DEPTH: usize = 2; // The maximum depth to walk when indexing directories.
 pub const DIR_COUNT_CONDITION: usize = 4; // Num of directories that chooses between two different walkers
 pub const FILE_COUNT_CONDITION: usize = 40; // Num of files that chooses between two different walkers
-pub const IMAGE_SIZE: usize = 224; // The size of the image to resize to for the model.
 pub const JPEG_QUALITY: u8 = 60; // The quality of the JPEG to encode to for the model.

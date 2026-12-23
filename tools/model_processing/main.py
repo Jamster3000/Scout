@@ -8,6 +8,7 @@ Models exported:
 """
 
 import os
+import shutil
 
 from config import *
 from export.export import export_model
@@ -16,6 +17,7 @@ from quantize import compare_models, quantize_model
 from verify import verify
 
 if __name__ == "__main__":
+    shutil.rmtree(OUTPUT_DIR)
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
     print(f"Exporting {len(MODELS)} models to '{OUTPUT_DIR}/'")
@@ -32,7 +34,7 @@ if __name__ == "__main__":
 
         verify(image_path, text_path)
 
-        paths = quantize_model(output_dir)
+        paths = quantize_model(output_dir, entry["quantize"])
         compare_models(paths)
 
         print(f"Finished: {output_dir}")
