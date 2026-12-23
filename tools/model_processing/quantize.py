@@ -18,11 +18,10 @@ def quantize_model(model_dir: str, quantize: dict) -> dict:
     paths = {}
 
     for name in ("image_encoder", "text_encoder"):
-        src = os.path.join(model_dir, f"{name}.onnx")
-
         if not quantize.get(name, False):
             continue
 
+        src = os.path.join(model_dir, f"{name}.onnx")
         dst = os.path.join(model_dir, f"{name}_int8.onnx")
 
         print(f"Quantizing: {dst}")
@@ -48,3 +47,12 @@ def compare_models(paths: dict) -> None:
         )
 
         print(f"{name}: min cosine similarity FP32 VS INT8 = {cos.min():.4f}")
+
+def remove_fp32_for_quantized(model_dir: str, quantize: dict) -> None:
+    for name in ("image_encoder", "text_encoder"):
+        if not quantize.get(name, False):
+            continue
+
+        src = os.path.join(model_dir, f"{name}.onnx")
+        if os.path.exists(src):
+            os.remove(src)

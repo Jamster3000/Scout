@@ -13,7 +13,7 @@ import shutil
 from config import *
 from export.export import export_model
 from export.export_openclip import export_openclip_model
-from quantize import compare_models, quantize_model
+from quantize import compare_models, quantize_model, remove_fp32_for_quantized
 from verify import verify
 
 if __name__ == "__main__":
@@ -36,6 +36,7 @@ if __name__ == "__main__":
 
         paths = quantize_model(output_dir, entry["quantize"])
         compare_models(paths)
+        remove_fp32_for_quantized(output_dir, entry["quantize"])
 
         print(f"Finished: {output_dir}")
 
