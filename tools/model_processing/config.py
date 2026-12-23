@@ -1,5 +1,7 @@
 OUTPUT_DIR = "models"
 
+CATALOGUE_PATH = "../../src-tauri/data/models.json"
+
 MODELS = [
     {
         "id": "clip-vit-base-patch16",

@@ -28,11 +28,13 @@ if __name__ == "__main__":
         output_dir = os.path.join(OUTPUT_DIR, entry["dir"])
 
         if "hub_id" in entry:
-            image_path, text_path = export_openclip_model(entry["hub_id"], output_dir)
+            image_path, text_path, model = export_openclip_model(entry["hub_id"], output_dir)
         else:
-            image_path, text_path = export_model(entry["hf_id"], output_dir)
+            image_path, text_path, model = export_model(entry["hf_id"], output_dir)
 
-        verify(image_path, text_path)
+        if not verify(entry, model, image_path, text_path, CATALOGUE_PATH):
+            raise SystemExit(f"Verification failed for {entry['id']}. Nothing was quantised.")
+        del model
 
         paths = quantize_model(output_dir, entry["quantize"])
         compare_models(paths)

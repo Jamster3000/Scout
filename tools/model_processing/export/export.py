@@ -21,7 +21,7 @@ def export_model(huggingface_id: str, output_directory: str):
     image_path = encode_image(output_directory, model)
     text_path = encode_text(output_directory, model)
 
-    return image_path, text_path
+    return image_path, text_path, model
 
 
 def encode_image(output_directory: str, model: CLIPModel):
