@@ -1,52 +1,39 @@
-use fast_image_resize::{images::Image, PixelType, Resizer, ResizeOptions, ResizeAlg, FilterType as FirFilter};
-use std::sync::LazyLock;
+use crate::config::JPEG_QUALITY;
+use crate::models::models::ModelInfo;
 use crate::time_block;
-use crate::config::{IMAGE_SIZE, JPEG_QUALITY};
+use fast_image_resize::{
+    images::Image, FilterType as FirFilter, PixelType, ResizeAlg, ResizeOptions, Resizer,
+};
+use std::sync::LazyLock;
 
-static THUMB_RESIZE_OPTS: LazyLock<ResizeOptions> = LazyLock::new(|| {
-    ResizeOptions::new().resize_alg(ResizeAlg::Convolution(FirFilter::Box))
-});
+static THUMB_RESIZE_OPTS: LazyLock<ResizeOptions> =
+    LazyLock::new(|| ResizeOptions::new().resize_alg(ResizeAlg::Convolution(FirFilter::Box)));
 
-static EMBED_RESIZE_OPTS: LazyLock<ResizeOptions> = LazyLock::new(|| {
-    ResizeOptions::new().resize_alg(ResizeAlg::Nearest)
-});
+static EMBED_RESIZE_OPTS: LazyLock<ResizeOptions> =
+    LazyLock::new(|| ResizeOptions::new().resize_alg(ResizeAlg::Nearest));
 
 thread_local! {
     pub static RESIZER: std::cell::RefCell<Resizer> = std::cell::RefCell::new(Resizer::new());
     pub static COMPRESSOR: std::cell::RefCell<turbojpeg::Compressor> = std::cell::RefCell::new(
         turbojpeg::Compressor::new().expect("failed to create turbojpeg compressor")
     );
-    static CLIP_BUF: std::cell::RefCell<Vec<f32>> = std::cell::RefCell::new(
-        vec![0f32; 3 * 224 * 224]
-    );
+    static CHW_BUF: std::cell::RefCell<Vec<f32>> = std::cell::RefCell::new(Vec::new());
 }
 
+/// Everything the pipeline needs to prepare an image for a model. Built from models.json.
 #[derive(Clone, Copy)]
-pub struct NormConfig {
+pub struct ModelSpec {
+    pub size: usize,
     pub mean: [f32; 3],
-    pub std:  [f32; 3],
+    pub std: [f32; 3],
 }
 
-impl NormConfig {
-    pub fn clip() -> Self {
+impl ModelSpec {
+    pub fn from_info(info: &ModelInfo) -> Self {
         Self {
-            mean: [0.48145466, 0.4578275,  0.40821073],
-            std:  [0.26862954, 0.26130258, 0.27577711],
-        }
-    }
-
-    pub fn mobileclip() -> Self {
-        Self {
-            mean: [0.0, 0.0, 0.0],
-            std:  [1.0, 1.0, 1.0],
-        }
-    }
-
-    pub fn from_model_family(family: &str) -> Self {
-        if family.to_lowercase().contains("mobileclip") {
-            Self::mobileclip()
-        } else {
-            Self::clip()
+            size: info.image_size,
+            mean: info.normalization.mean,
+            std: info.normalization.std,
         }
     }
 }
@@ -87,14 +74,15 @@ pub fn resize_and_embed(
     h: u32,
     thumbnail_size: u32,
     filename: &str,
-    norm: NormConfig,
+    spec: ModelSpec,
 ) -> Option<(Vec<f32>, Vec<u8>)> {
     time_block!("resizer pipeline total", {
         RESIZER.with(|r| {
             let mut resizer = r.borrow_mut();
 
             let src_img = time_block!("prepare src_img", {
-                let pre_scale_limit = (thumbnail_size.max(IMAGE_SIZE as u32) as f32 * 1.5).round() as u32;
+                let pre_scale_limit =
+                    (thumbnail_size.max(spec.size as u32) as f32 * 1.5).round() as u32;
 
                 if w > pre_scale_limit || h > pre_scale_limit {
                     let scale = (pre_scale_limit as f32 / w.max(h) as f32).min(1.0);
@@ -104,7 +92,10 @@ pub fn resize_and_embed(
                     let src = match Image::from_vec_u8(w, h, rgb.into_raw(), PixelType::U8x3) {
                         Ok(img) => img,
                         Err(e) => {
-                            eprintln!("[error] failed to create source image buffer for {:?}: {}", filename, e);
+                            eprintln!(
+                                "[error] failed to create source image buffer for {:?}: {}",
+                                filename, e
+                            );
                             return None;
                         }
                     };
@@ -120,7 +111,10 @@ pub fn resize_and_embed(
                     match Image::from_vec_u8(w, h, rgb.into_raw(), PixelType::U8x3) {
                         Ok(img) => img,
                         Err(e) => {
-                            eprintln!("[error] failed to create source image buffer for {:?}: {}", filename, e);
+                            eprintln!(
+                                "[error] failed to create source image buffer for {:?}: {}",
+                                filename, e
+                            );
                             return None;
                         }
                     }
@@ -130,20 +124,26 @@ pub fn resize_and_embed(
             let mut thumb_dst = Image::new(thumbnail_size, thumbnail_size, PixelType::U8x3);
             time_block!("resize thumbnail", {
                 if let Err(e) = resizer.resize(&src_img, &mut thumb_dst, &*THUMB_RESIZE_OPTS) {
-                    eprintln!("[error] failed to resize thumbnail for {:?}: {}", filename, e);
+                    eprintln!(
+                        "[error] failed to resize thumbnail for {:?}: {}",
+                        filename, e
+                    );
                     return None;
                 }
             });
 
             let thumb_raw: Vec<u8> = thumb_dst.into_vec();
 
-            let embed_owned: Option<Vec<u8>> = if thumbnail_size == IMAGE_SIZE as u32 {
+            let embed_owned: Option<Vec<u8>> = if thumbnail_size as usize == spec.size {
                 None
             } else {
-                let mut dst = Image::new(IMAGE_SIZE as u32, IMAGE_SIZE as u32, PixelType::U8x3);
+                let mut dst = Image::new(spec.size as u32, spec.size as u32, PixelType::U8x3);
                 time_block!("resize embedding", {
                     if let Err(e) = resizer.resize(&src_img, &mut dst, &*EMBED_RESIZE_OPTS) {
-                        eprintln!("[error] failed to resize embedding image for {:?}: {}", filename, e);
+                        eprintln!(
+                            "[error] failed to resize embedding image for {:?}: {}",
+                            filename, e
+                        );
                         return None;
                     }
                 });
@@ -151,7 +151,7 @@ pub fn resize_and_embed(
             };
 
             let embed_raw: &[u8] = embed_owned.as_deref().unwrap_or(&thumb_raw);
-            let chw = normalize_for_model(embed_raw, norm);
+            let chw = normalize_for_model(embed_raw, spec);
 
             let thumb_buf = time_block!("encode thumbnail", {
                 encode_thumbnail(thumb_raw, thumbnail_size, thumbnail_size, thumbnail_size)?
@@ -179,25 +179,26 @@ pub fn encode_thumbnail(raw_pixels: Vec<u8>, w: u32, h: u32, _size: u32) -> Opti
     })
 }
 
-fn normalize_for_model(raw: &[u8], norm: NormConfig) -> Vec<f32> {
-    const PLANAR_STRIDE: usize = IMAGE_SIZE * IMAGE_SIZE;
+fn normalize_for_model(raw: &[u8], spec: ModelSpec) -> Vec<f32> {
+    let plane = spec.size * spec.size;
 
-    // Precompute: pixel_out = pixel_u8 * (1 / (255 * std)) + (-mean / std)
+    // pixel_out = pixel_u8 * (1 / (255 * std)) + (-mean / std)
     let div_factors = [
-        1.0 / (255.0 * norm.std[0]),
-        1.0 / (255.0 * norm.std[1]),
-        1.0 / (255.0 * norm.std[2]),
+        1.0 / (255.0 * spec.std[0]),
+        1.0 / (255.0 * spec.std[1]),
+        1.0 / (255.0 * spec.std[2]),
     ];
     let offsets = [
-        -norm.mean[0] / norm.std[0],
-        -norm.mean[1] / norm.std[1],
-        -norm.mean[2] / norm.std[2],
+        -spec.mean[0] / spec.std[0],
+        -spec.mean[1] / spec.std[1],
+        -spec.mean[2] / spec.std[2],
     ];
 
-    CLIP_BUF.with(|buf| {
+    CHW_BUF.with(|buf| {
         let mut chw = buf.borrow_mut();
-        let (r_slice, rest) = chw.split_at_mut(PLANAR_STRIDE);
-        let (g_slice, b_slice) = rest.split_at_mut(PLANAR_STRIDE);
+        chw.resize(3 * plane, 0.0);
+        let (r_slice, rest) = chw.split_at_mut(plane);
+        let (g_slice, b_slice) = rest.split_at_mut(plane);
 
         for (i, px) in raw.chunks_exact(3).enumerate() {
             r_slice[i] = (px[0] as f32).mul_add(div_factors[0], offsets[0]);
@@ -214,12 +215,12 @@ pub fn resize_for_embedding_only(
     w: u32,
     h: u32,
     filename: &str,
-    norm: NormConfig,
+    spec: ModelSpec,
 ) -> Option<Vec<f32>> {
     RESIZER.with(|r| {
         let mut resizer = r.borrow_mut();
 
-        let pre_scale_limit = (IMAGE_SIZE as f32 * 1.5).round() as u32;
+        let pre_scale_limit = (spec.size as f32 * 1.5).round() as u32;
 
         let src_img = if w > pre_scale_limit || h > pre_scale_limit {
             let scale = (pre_scale_limit as f32 / w.max(h) as f32).min(1.0);
@@ -229,7 +230,10 @@ pub fn resize_for_embedding_only(
             let src = match Image::from_vec_u8(w, h, rgb.into_raw(), PixelType::U8x3) {
                 Ok(img) => img,
                 Err(e) => {
-                    eprintln!("[error] failed to create source image buffer for {:?}: {}", filename, e);
+                    eprintln!(
+                        "[error] failed to create source image buffer for {:?}: {}",
+                        filename, e
+                    );
                     return None;
                 }
             };
@@ -245,18 +249,24 @@ pub fn resize_for_embedding_only(
             match Image::from_vec_u8(w, h, rgb.into_raw(), PixelType::U8x3) {
                 Ok(img) => img,
                 Err(e) => {
-                    eprintln!("[error] failed to create source image buffer for {:?}: {}", filename, e);
+                    eprintln!(
+                        "[error] failed to create source image buffer for {:?}: {}",
+                        filename, e
+                    );
                     return None;
                 }
             }
         };
 
-        let mut dst = Image::new(IMAGE_SIZE as u32, IMAGE_SIZE as u32, PixelType::U8x3);
+        let mut dst = Image::new(spec.size as u32, spec.size as u32, PixelType::U8x3);
         if let Err(e) = resizer.resize(&src_img, &mut dst, &*EMBED_RESIZE_OPTS) {
-            eprintln!("[error] failed to resize for embedding {:?}: {}", filename, e);
+            eprintln!(
+                "[error] failed to resize for embedding {:?}: {}",
+                filename, e
+            );
             return None;
         }
 
-        Some(normalize_for_model(&dst.into_vec(), norm))
+        Some(normalize_for_model(&dst.into_vec(), spec))
     })
 }

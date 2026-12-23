@@ -7,8 +7,10 @@ use rusqlite::{params, Connection};
 use super::encode::encode_text;
 use super::vector::{bytes_to_embedding, cosine_similarity, normalize_embedding};
 use super::{load_model_family, read_candidate, sort_by_score_desc, ScoredImage};
-use crate::{time_block, time_end, time_start};
+use crate::commands::misc::resolve_model;
 use crate::config::{FEEDBACK_BOOST, WEIGHT_FACTOR_NEGATIVE_TERMS};
+use crate::models::models::ModelInfo;
+use crate::{time_block, time_end, time_start};
 
 /// Selects every indexed image's path, embedding, and aspect ratio for the active model family.
 const CANDIDATES_SQL: &str = "SELECT i.path, e.embedding, COALESCE(i.aspect_ratio, 1.0)
@@ -16,7 +18,8 @@ const CANDIDATES_SQL: &str = "SELECT i.path, e.embedding, COALESCE(i.aspect_rati
      INNER JOIN embeddings e ON e.image_id = i.id AND e.model_family = ?1";
 
 /// Selects every indexed image's path, embedding, and aspect ratio for the active model family, excluding the source image.
-pub(super) const CANDIDATES_SQL_FOR_SIMILAR: &str = "SELECT i.path, e.embedding, COALESCE(i.aspect_ratio, 1.0)
+pub(super) const CANDIDATES_SQL_FOR_SIMILAR: &str =
+    "SELECT i.path, e.embedding, COALESCE(i.aspect_ratio, 1.0)
      FROM images i
      INNER JOIN embeddings e ON e.image_id = i.id AND e.model_family = ?1
      WHERE i.path != ?2";
@@ -47,9 +50,10 @@ fn parse_query(query: &str) -> (String, Vec<String>) {
 /// weighted negative terms, then normalizes.
 ///
 /// # Arguments
-/// * `query` - A string slice representing the full search query.
-/// * `tokenizer` - A reference to the Tokenizer used for encoding the text.
-/// * `session` - A mutable reference to the ONNX Session used for running the model.
+/// * `query` - The full search query.
+/// * `tokenizer` - The tokenizer used to encode the text.
+/// * `session` - The ONNX session for the text encoder.
+/// * `info` - The catalogue entry for the active model.
 ///
 /// # Returns
 /// * Option<Vec<f32>> - The query embedding, or None if the positive terms could not be encoded.
@@ -57,18 +61,20 @@ fn build_query_embedding(
     query: &str,
     tokenizer: &Tokenizer,
     session: &mut Session,
+    info: &ModelInfo,
 ) -> Option<Vec<f32>> {
     let (positive_query, negative_queries) = parse_query(query);
 
-    let mut embedding = encode_text(&positive_query, tokenizer, session);
+    let mut embedding = encode_text(&positive_query, tokenizer, session, info);
     if embedding.is_empty() {
         return None;
     }
 
     for term in negative_queries {
-        let negative = encode_text(&term, tokenizer, session);
+        let negative = encode_text(&term, tokenizer, session, info);
         if negative.len() != embedding.len() {
-            continue; // this term failed to encode, so skip it rather than index out of bounds
+            // This term failed to encode, so skip it rather than index out of bounds.
+            continue;
         }
         for (e, n) in embedding.iter_mut().zip(&negative) {
             *e -= n * WEIGHT_FACTOR_NEGATIVE_TERMS;
@@ -103,6 +109,9 @@ fn load_feedback(conn: &Connection, query: &str) -> HashMap<String, i32> {
 /// Searches for images in the database that match the provided text query.
 /// Supports negative terms (prefix with `-`) and per-query feedback.
 ///
+/// The active model is read from the settings table, so its context length and
+/// text inputs come from the catalogue entry for that model.
+///
 /// # Arguments
 /// * `query` - A string slice representing the search query.
 /// * `tokenizer` - A reference to the Tokenizer used for encoding the text.
@@ -128,12 +137,14 @@ pub fn search(
 ) -> Vec<ScoredImage> {
     time_start!(t_search);
 
-    let Some(query_embedding) = build_query_embedding(query, tokenizer, session) else {
+    let model_family = load_model_family(conn);
+    let info = resolve_model(&model_family);
+
+    let Some(query_embedding) = build_query_embedding(query, tokenizer, session, &info) else {
         time_end!(t_search, "search: total (encode failed)");
         return vec![];
     };
 
-    let model_family = load_model_family(conn);
     let feedback = load_feedback(conn, query);
 
     let Ok(mut stmt) = conn.prepare(CANDIDATES_SQL) else {

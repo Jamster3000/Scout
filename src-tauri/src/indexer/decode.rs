@@ -1,19 +1,25 @@
+use super::resize::{self, ModelSpec};
+use crate::config::{HALF_DIM_SCALING, QUATER_DIM_SCALING};
+use crate::time_block;
+use image::{DynamicImage, ImageDecoder, ImageReader};
 use std::path::Path;
-use image::{ImageDecoder, ImageReader, DynamicImage};
-use crate::{time_block};
-use super::resize::{self, NormConfig};
-use crate::config::{QUATER_DIM_SCALING, HALF_DIM_SCALING};
 
 pub fn load_image(
     path: &Path,
     thumbnail_size: u32,
-    norm: NormConfig,
+    spec: ModelSpec,
 ) -> Option<(Vec<f32>, Vec<u8>, f32, Option<Vec<u8>>)> {
-    match load_image_inner(path, thumbnail_size, norm) {
+    match load_image_inner(path, thumbnail_size, spec) {
         Some(v) => Some(v),
         None => {
-            let filename = path.file_name().map(|n| n.to_string_lossy()).unwrap_or_else(|| "unknown".into());
-            eprintln!("[skip] {} - check error messages above for details", filename);
+            let filename = path
+                .file_name()
+                .map(|n| n.to_string_lossy())
+                .unwrap_or_else(|| "unknown".into());
+            eprintln!(
+                "[skip] {} - check error messages above for details",
+                filename
+            );
             None
         }
     }
@@ -22,9 +28,12 @@ pub fn load_image(
 fn load_image_inner(
     path: &Path,
     thumbnail_size: u32,
-    norm: NormConfig,
+    spec: ModelSpec,
 ) -> Option<(Vec<f32>, Vec<u8>, f32, Option<Vec<u8>>)> {
-    let filename = path.file_name().map(|n| n.to_string_lossy()).unwrap_or_else(|| "unknown".into());
+    let filename = path
+        .file_name()
+        .map(|n| n.to_string_lossy())
+        .unwrap_or_else(|| "unknown".into());
 
     let data = std::fs::read(path).ok()?;
 
@@ -37,7 +46,7 @@ fn load_image_inner(
     let (w, h) = rgb.dimensions();
     let aspect_ratio = w as f32 / h as f32;
 
-    let result = resize::resize_and_embed(rgb, w, h, thumbnail_size, &filename, norm);
+    let result = resize::resize_and_embed(rgb, w, h, thumbnail_size, &filename, spec);
     result.map(|(chw, thumb_buf)| (chw, thumb_buf, aspect_ratio, None))
 }
 
@@ -94,18 +103,16 @@ fn decode_jpeg(data: &[u8], filename: &str) -> Option<image::RgbImage> {
                 dyn_img.apply_orientation(orientation);
                 Some(dyn_img.into_rgb8())
             }
-            None => {
-                match image::load_from_memory(data) {
-                    Ok(mut dyn_img) => {
-                        dyn_img.apply_orientation(orientation);
-                        Some(dyn_img.into_rgb8())
-                    }
-                    Err(e) => {
-                        eprintln!("[error] all JPEG decoders failed for {:?}: {}", filename, e);
-                        None
-                    }
+            None => match image::load_from_memory(data) {
+                Ok(mut dyn_img) => {
+                    dyn_img.apply_orientation(orientation);
+                    Some(dyn_img.into_rgb8())
                 }
-            }
+                Err(e) => {
+                    eprintln!("[error] all JPEG decoders failed for {:?}: {}", filename, e);
+                    None
+                }
+            },
         }
     })
 }
@@ -115,7 +122,10 @@ fn decode_other(data: &[u8], filename: &str) -> Option<image::RgbImage> {
         let reader = match ImageReader::new(std::io::Cursor::new(data)).with_guessed_format() {
             Ok(r) => r,
             Err(e) => {
-                eprintln!("[error] failed to determine image format for {:?}: {}", filename, e);
+                eprintln!(
+                    "[error] failed to determine image format for {:?}: {}",
+                    filename, e
+                );
                 return None;
             }
         };
@@ -128,12 +138,17 @@ fn decode_other(data: &[u8], filename: &str) -> Option<image::RgbImage> {
             }
         };
 
-        let orientation = decoder.orientation().unwrap_or(image::metadata::Orientation::NoTransforms);
+        let orientation = decoder
+            .orientation()
+            .unwrap_or(image::metadata::Orientation::NoTransforms);
 
         let mut dyn_img = match DynamicImage::from_decoder(decoder) {
             Ok(img) => img,
             Err(e) => {
-                eprintln!("[error] failed to decode image content for {:?}: {}", filename, e);
+                eprintln!(
+                    "[error] failed to decode image content for {:?}: {}",
+                    filename, e
+                );
                 return None;
             }
         };
@@ -143,11 +158,11 @@ fn decode_other(data: &[u8], filename: &str) -> Option<image::RgbImage> {
     })
 }
 
-pub fn load_image_for_embedding(
-    path: &Path,
-    norm: NormConfig,
-) -> Option<Vec<f32>> {
-    let filename = path.file_name().map(|n| n.to_string_lossy()).unwrap_or_else(|| "unknown".into());
+pub fn load_image_for_embedding(path: &Path, spec: ModelSpec) -> Option<Vec<f32>> {
+    let filename = path
+        .file_name()
+        .map(|n| n.to_string_lossy())
+        .unwrap_or_else(|| "unknown".into());
     let data = std::fs::read(path).ok()?;
 
     let rgb = if data.starts_with(&[0xFF, 0xD8]) {
@@ -157,5 +172,5 @@ pub fn load_image_for_embedding(
     };
 
     let (w, h) = rgb.dimensions();
-    resize::resize_for_embedding_only(rgb, w, h, &filename, norm)
+    resize::resize_for_embedding_only(rgb, w, h, &filename, spec)
 }

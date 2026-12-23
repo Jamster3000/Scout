@@ -2,6 +2,7 @@ pub mod decode;
 pub mod embed;
 pub mod resize;
 
+use crate::commands::misc::resolve_model;
 use crate::config::{
     ALL_IMAGE_EXTENSIONS, BATCH_SIZE, CHANNEL_BUFFER, COMMIT_INTERVAL, DIR_COUNT_CONDITION,
     DIR_WALK_DEPTH, FILE_COUNT_CONDITION,
@@ -13,7 +14,7 @@ use crate::{time_block, time_end, time_start};
 use ort::session::Session;
 use rayon::prelude::*;
 pub use resize::generate_thumbnail;
-use resize::NormConfig;
+use resize::ModelSpec;
 use rusqlite::Connection;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -147,6 +148,7 @@ fn flush_batch(
     batch_ratios: &mut Vec<f32>,
     batch_raw_previews: &mut Vec<Option<Vec<u8>>>,
     model_family: &str,
+    image_size: usize,
 ) {
     if batch_pixels.is_empty() {
         return;
@@ -158,7 +160,7 @@ fn flush_batch(
         flat_buf.extend_from_slice(pix);
     }
 
-    let bytes = embed::run_batch(session, flat_buf, n);
+    let bytes = embed::run_batch(session, flat_buf, n, image_size);
     let stride = bytes.len() / n;
 
     for (i, emb_bytes) in bytes.chunks(stride).enumerate() {
@@ -167,9 +169,8 @@ fn flush_batch(
         let ratio = batch_ratios[i];
         let raw_preview = batch_raw_previews[i].as_deref();
 
-        // Insert the image row (thumbnail, aspect ratio etc). If the path already
-        // exists (image was indexed by a different model previously) this is a no-op
-        // thanks to OR IGNORE, and the existing id is reused by the embedding insert below.
+        // Insert the image row. OR IGNORE means an image indexed by another model
+        // keeps its existing row, and the embedding insert below reuses its id.
         stmt_image
             .execute(rusqlite::params![path, thumb, ratio, raw_preview])
             .ok();
@@ -202,7 +203,7 @@ pub fn index_directory<F>(
     time_start!(t_index);
 
     let model_family = get_model_family(conn);
-    let norm = NormConfig::from_model_family(&model_family);
+    let spec = ModelSpec::from_info(&resolve_model(&model_family));
 
     // Load paths that already have an embedding for this specific model family
     // those can be skipped entirely.
@@ -270,7 +271,7 @@ pub fn index_directory<F>(
         paths_clone.par_iter().enumerate().for_each(|(i, path)| {
             let start = std::time::Instant::now();
             if let Some((data, thumb, ratio, raw_preview)) =
-                decode::load_image(path.as_path(), thumbnail_size, norm)
+                decode::load_image(path.as_path(), thumbnail_size, spec)
             {
                 let _ = tx.send((i, data, thumb, ratio, raw_preview, start));
             }
@@ -282,7 +283,7 @@ pub fn index_directory<F>(
     let mut batch_thumbs: Vec<Vec<u8>> = Vec::with_capacity(BATCH_SIZE);
     let mut batch_ratios: Vec<f32> = Vec::with_capacity(BATCH_SIZE);
     let mut batch_raw_previews: Vec<Option<Vec<u8>>> = Vec::with_capacity(BATCH_SIZE);
-    let mut flat_buf: Vec<f32> = Vec::with_capacity(BATCH_SIZE * 3 * 224 * 224);
+    let mut flat_buf: Vec<f32> = Vec::with_capacity(BATCH_SIZE * 3 * spec.size * spec.size);
     let mut done = 0;
 
     // Insert the image metadata row (path, thumbnail, aspect ratio) OR IGNORE.
@@ -328,6 +329,7 @@ pub fn index_directory<F>(
                 &mut batch_ratios,
                 &mut batch_raw_previews,
                 &model_family,
+                spec.size,
             );
 
             perf_records.push(item_start.elapsed().as_millis() as i64);
@@ -358,6 +360,7 @@ pub fn index_directory<F>(
         &mut batch_ratios,
         &mut batch_raw_previews,
         &model_family,
+        spec.size,
     );
 
     on_progress(done, total, Some(0));

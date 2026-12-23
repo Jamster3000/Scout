@@ -1,9 +1,9 @@
 //! This module contains miscellaneous commands that don't fit into other categories.
 
 use crate::models::index::IndexProgress;
+use crate::models::models::{ModelInfo, MODELS_JSON};
 use crate::search;
 use crate::state::AppState;
-use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 /// Opens the given path in the system's file explorer. Currently only implemented for Windows.
@@ -179,7 +179,7 @@ pub async fn reload_model(app: AppHandle) -> Result<(), String> {
         }
 
         // No embeddings for this model yet - re-embed all images without touching thumbnails
-        let norm = crate::indexer::resize::NormConfig::from_model_family(&model_family);
+        let spec = crate::indexer::resize::ModelSpec::from_info(&resolve_model(&model_family));
 
         let paths: Vec<String> = {
             let conn = state
@@ -212,7 +212,7 @@ pub async fn reload_model(app: AppHandle) -> Result<(), String> {
 
         for (done, path) in paths.iter().enumerate() {
             if let Some(pixels) =
-                crate::indexer::decode::load_image_for_embedding(std::path::Path::new(path), norm)
+                crate::indexer::decode::load_image_for_embedding(std::path::Path::new(path), spec)
             {
                 let embedding = crate::indexer::embed::run_batch(
                     &mut *state
@@ -221,6 +221,7 @@ pub async fn reload_model(app: AppHandle) -> Result<(), String> {
                         .map_err(|e: std::sync::PoisonError<_>| e.to_string())?,
                     &pixels,
                     1,
+                    spec.size,
                 );
                 {
                     let conn = state
@@ -262,34 +263,25 @@ pub async fn reload_model(app: AppHandle) -> Result<(), String> {
     .map_err(|e| e.to_string())?
 }
 
-/// Returns a list of available models with their details.
-///
-/// # Returns
-/// * `Ok(Vec<Value>)` - A vector of JSON objects representing the available models, each containing the model's ID, name, description, and paths to the image and text models.
+pub fn load_models() -> Result<Vec<ModelInfo>, String> {
+    serde_json::from_str(MODELS_JSON).map_err(|e| format!("models.json is invalid: {e}"))
+}
+
 #[tauri::command]
-pub fn get_available_models() -> Result<Vec<Value>, String> {
-    let models = vec![
-        json!({
-            "id": "CLIP ViT-B-16",
-            "name": "CLIP ViT-B-16",
-            "description": "Compact model suitable for general use.",
-            "image_model": "CLIP ViT-B-16/image_encoder_int8.onnx",
-            "text_model": "CLIP ViT-B-16/text_encoder_int8.onnx"
-        }),
-        json!({
-            "id": "MetaCLIP",
-            "name": "MetaCLIP ViT-B-16",
-            "description": "Better search quality than CLIP, trained on cleaner curated data.",
-            "image_model": "MetaCLIP ViT-B-16/image_encoder_int8.onnx",
-            "text_model": "MetaCLIP ViT-B-16/text_encoder_int8.onnx"
-        }),
-        json!({
-            "id": "MobileCLIP",
-            "name": "MobileCLIP2 S4",
-            "description": "Fast, efficient model with strong accuracy. Best for large libraries.",
-            "image_model": "MobileCLIP2-S4/image_encoder_int8.onnx",
-            "text_model": "MobileCLIP2-S4/text_encoder_int8.onnx"
-        }),
-    ];
-    Ok(models)
+pub fn get_available_models() -> Result<Vec<ModelInfo>, String> {
+    load_models()
+}
+
+pub fn resolve_model(family: &str) -> ModelInfo {
+    let models = load_models().expect("models.json must be valid");
+    match models.iter().find(|m| m.id == family).cloned() {
+        Some(model) => model,
+        None => {
+            eprintln!("[models] unknown model family '{}', using default", family);
+            models
+                .into_iter()
+                .next()
+                .expect("models.json must not be empty")
+        }
+    }
 }

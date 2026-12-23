@@ -1,0 +1,47 @@
+[
+  {
+    "id": "CLIP ViT-B-16",
+    "name": "CLIP ViT-B-16",
+    "description": "Compact model suitable for general use.",
+    "image_model": "CLIP ViT-B-16/image_encoder_int8.onnx",
+    "text_model": "CLIP ViT-B-16/text_encoder_int8.onnx",
+    "image_size": 224,
+    "embedding_dim": 512,
+    "context_length": 77,
+    "text_inputs": ["input_ids", "attention_mask"],
+    "normalization": {
+      "mean": [0.48145466, 0.4578275, 0.40821073],
+      "std": [0.26862954, 0.26130258, 0.27577711]
+    }
+  },
+  {
+    "id": "MetaCLIP",
+    "name": "MetaCLIP ViT-B-16",
+    "description": "Better search quality than CLIP, trained on cleaner curated data.",
+    "image_model": "MetaCLIP ViT-B-16/image_encoder_int8.onnx",
+    "text_model": "MetaCLIP ViT-B-16/text_encoder_int8.onnx",
+    "image_size": 224,
+    "embedding_dim": 512,
+    "context_length": 77,
+    "text_inputs": ["input_ids", "attention_mask"],
+    "normalization": {
+      "mean": [0.48145466, 0.4578275, 0.40821073],
+      "std": [0.26862954, 0.26130258, 0.27577711]
+    }
+  },
+  {
+    "id": "MobileCLIP",
+    "name": "MobileCLIP2 S4",
+    "description": "Fast, efficient model with strong accuracy. Best for large libraries.",
+    "image_model": "MobileCLIP2-S4/image_encoder_int8.onnx",
+    "text_model": "MobileCLIP2-S4/text_encoder_int8.onnx",
+    "image_size": 256,
+    "embedding_dim": 768,
+    "context_length": 77,
+    "text_inputs": ["input_ids"],
+    "normalization": {
+      "mean": [0.48145466, 0.4578275, 0.40821073],
+      "std": [0.26862954, 0.26130258, 0.27577711]
+    }
+  }
+]
