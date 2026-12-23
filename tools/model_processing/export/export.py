@@ -2,11 +2,12 @@ import logging
 import os
 import torch
 import warnings
-from image_encoder import ImageEncoder
-from text_encoder import TextEncoder
+from encoder.image_encoder import ImageEncoder
+from encoder.text_encoder import TextEncoder
 from transformers import CLIPModel
 
 warnings.filterwarnings("ignore", message=".*axis name.*will not be used.*")
+logging.getLogger("onnxscript").setLevel(logging.ERROR)
 logging.getLogger("torch").setLevel(logging.ERROR)
 
 

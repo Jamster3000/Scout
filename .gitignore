@@ -7,3 +7,5 @@
 *.db-shm
 *.db-wal
 /.idea
+/tools/model_processing/models/
+/int8_models/

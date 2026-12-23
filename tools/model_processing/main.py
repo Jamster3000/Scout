@@ -11,6 +11,7 @@ import os
 
 from config import *
 from export.export import export_model
+from export.export_openclip import export_openclip_model
 from quantize import compare_models, quantize_model
 from verify import verify
 
@@ -24,7 +25,11 @@ if __name__ == "__main__":
         print(f"\n[{entry['id']}]")
         output_dir = os.path.join(OUTPUT_DIR, entry["dir"])
 
-        image_path, text_path = export_model(entry["hf_id"], output_dir)
+        if "hub_id" in entry:
+            image_path, text_path = export_openclip_model(entry["hub_id"], output_dir)
+        else:
+            image_path, text_path = export_model(entry["hf_id"], output_dir)
+
         verify(image_path, text_path)
 
         paths = quantize_model(output_dir)

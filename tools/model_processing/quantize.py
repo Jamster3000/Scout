@@ -1,7 +1,18 @@
+import logging
 import numpy as np
 import onnxruntime
 import os
 from onnxruntime.quantization import QuantType, quantize_dynamic
+
+from verify import make_feed
+
+
+class _SkipQuantPreprocessAdvice(logging.Filter):
+    @staticmethod
+    def filter(record):
+        return "Please consider to run pre-processing before quantization" not in record.getMessage()
+
+logging.getLogger().addFilter(_SkipQuantPreprocessAdvice())
 
 def quantize_model(model_dir: str) -> dict:
     paths = {}
@@ -20,19 +31,13 @@ def quantize_model(model_dir: str) -> dict:
 def compare_models(paths: dict) -> None:
     rng = np.random.default_rng(0)
 
-    feeds = {
-        "image_encoder": {
-            "pixel_values": rng.standard_normal((2, 3, 224, 224)).astype(np.float32),
-        },
-        "text_encoder": {
-            "input_ids": rng.integers(0, 49498, (2, 77)).astype(np.int64),
-            "attention_mask": np.ones((2, 77), dtype=np.int64),
-        },
-    }
-
     for name, files in paths.items():
-        fp32 = onnxruntime.InferenceSession(files["fp32"]).run(None, feeds[name])[0]
-        int8 = onnxruntime.InferenceSession(files["int8"]).run(None, feeds[name])[0]
+        fp32_session = onnxruntime.InferenceSession(files["fp32"])
+        int8_session = onnxruntime.InferenceSession(files["int8"])
+
+        feed = make_feed(fp32_session, batch=2, rng=rng)
+        fp32 = fp32_session.run(None, feed)[0]
+        int8 = int8_session.run(None, feed)[0]
 
         cos = np.sum(fp32 * int8, axis=1) / (
             np.linalg.norm(fp32, axis=1) * np.linalg.norm(int8, axis=1)

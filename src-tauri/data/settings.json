@@ -65,14 +65,14 @@
     {
       "key": "image_model",
       "type": "string",
-      "default": "CLIP ViT-B-16/image_encoder.onnx",
+      "default": "CLIP ViT-B-16/image_encoder_int8.onnx",
       "category": "models",
       "label": "Image encoder path"
     },
     {
       "key": "text_model",
       "type": "string",
-      "default": "CLIP ViT-B-16/text_encoder.onnx",
+      "default": "CLIP ViT-B-16/text_encoder_int8.onnx",
       "category": "models",
       "label": "Text encoder path"
     },
