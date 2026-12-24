@@ -1,19 +1,20 @@
 use crate::config::STARTING_PADDING;
 use crate::models::models::ModelInfo;
-use instant_clip_tokenizer::Tokenizer;
 use ort::session::Session;
 use ort::value::Tensor;
+use tokenizers::Tokenizer;
 
 /// Encodes text into an embedding using the ONNX text encoder for the given model.
 ///
-/// The padding length and inputs come from the model's catalogue entry, so CLIP
-/// (which takes an attention mask) and MobileCLIP (which doesn't) both work.
+/// The tokenizer comes from the active model, so it adds that model's own start and end tokens.
+/// Inputs are padded or truncated to the model's context length. The attention mask is only sent
+/// to models whose catalogue entry lists it in 'text_inputs'.
 ///
-/// Returns an empty `Vec` if tensor creation or inference fails. Callers must check for that.
+/// Returns an empty `Vec` if tokenising, tensor creation or inference fails. Callers must check for that.
 ///
 /// # Arguments
 /// * `query` - The text to encode.
-/// * `tokenizer` - The tokenizer used to encode the text.
+/// * `tokenizer` - The tokenizer for the active model.
 /// * `session` - The ONNX session for the text encoder.
 /// * `info` - The catalogue entry for the active model.
 ///
@@ -27,18 +28,27 @@ pub(super) fn encode_text(
 ) -> Vec<f32> {
     let context = info.context_length;
 
-    // CLIP expects the text wrapped in start and end tokens.
-    let mut tokens = vec![tokenizer.start_of_text()];
-    tokenizer.encode(query, &mut tokens);
-    tokens.push(tokenizer.end_of_text());
+    let encoding = match tokenizer.encode(query, true) {
+        Ok(encoding) => encoding,
+        Err(e) => {
+            eprintln!("Failed to tokenize query: {e}");
+            return vec![];
+        }
+    };
 
     // Padding slots stay 0. The attention mask marks real tokens with 1 so the model ignores padding.
-    // Tokens past the context length are dropped, which also drops the end token on very long input.
+    // Tokens past the context length are dropped.
     let mut input_ids = vec![STARTING_PADDING; context];
     let mut attention_mask = vec![STARTING_PADDING; context];
-    for (i, token) in tokens.iter().take(context).enumerate() {
-        input_ids[i] = token.to_u16() as i64;
-        attention_mask[i] = 1;
+    for (i, (&id, &mask)) in encoding
+        .get_ids()
+        .iter()
+        .zip(encoding.get_attention_mask())
+        .take(context)
+        .enumerate()
+    {
+        input_ids[i] = id as i64;
+        attention_mask[i] = mask as i64;
     }
 
     let ids_tensor =

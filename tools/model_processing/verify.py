@@ -133,6 +133,8 @@ def _reference_image(model: object, pixels: np.ndarray) -> np.ndarray:
     with torch.no_grad():
         if _is_hf(model):
             features = model.get_image_features(pixel_values=x)
+            if not isinstance(features, torch.Tensor):
+                features = features.pooler_output
         else:
             features = model.encode_image(x)
         features = features / features.norm(dim=-1, keepdim=True)
@@ -156,6 +158,9 @@ def _reference_text(model: object, feed: dict[str, np.ndarray]) -> np.ndarray:
         if _is_hf(model):
             mask = torch.from_numpy(feed["attention_mask"])
             features = model.get_text_features(input_ids=ids, attention_mask=mask)
+            if not isinstance(features, torch.Tensor):
+                features = features.pooler_output
+
         else:
             features = model.encode_text(ids)
         features = features / features.norm(dim=-1, keepdim=True)

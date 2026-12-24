@@ -15,6 +15,7 @@ pub struct ModelInfo {
     pub description: String,
     pub image_model: String,
     pub text_model: String,
+    pub tokenizer: String,
     pub image_size: usize,
     pub embedding_dim: usize,
     pub context_length: usize,

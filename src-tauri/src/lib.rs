@@ -1,6 +1,5 @@
 use crate::config::DATABASE_FILE_NAME;
 use crate::state::AppState;
-use instant_clip_tokenizer::Tokenizer;
 use ort::session::Session;
 use std::sync::{Arc, Mutex};
 use tauri::Emitter;
@@ -68,6 +67,11 @@ pub fn run() {
                 get_setting(&db, "text_model")
             };
 
+            let model_family = {
+                let db = conn.lock().unwrap();
+                get_setting(&db, "model_family")
+            };
+
             let mut providers = Vec::new();
 
             #[cfg(any(target_os = "windows", target_os = "linux"))]
@@ -110,8 +114,12 @@ pub fn run() {
                 ))
             });
 
-            //let tokenizer = search::load_tokenizer();
-            let tokenizer = Tokenizer::new();
+            let tokenizer = time_block!("Initialize tokenizer", {
+                Arc::new(Mutex::new(
+                    state::load_tokenizer(&models_dir, &model_family)
+                        .expect("failed to load tokenizer"),
+                ))
+            });
 
             let image_session_watcher = Arc::clone(&image_session);
             let conn_watcher = Arc::clone(&conn);

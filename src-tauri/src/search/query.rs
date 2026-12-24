@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
-use instant_clip_tokenizer::Tokenizer;
 use ort::session::Session;
 use rusqlite::{params, Connection};
+use tokenizers::Tokenizer;
 
 use super::encode::encode_text;
 use super::vector::{bytes_to_embedding, cosine_similarity, normalize_embedding};
@@ -51,7 +51,7 @@ fn parse_query(query: &str) -> (String, Vec<String>) {
 ///
 /// # Arguments
 /// * `query` - The full search query.
-/// * `tokenizer` - The tokenizer used to encode the text.
+/// * `tokenizer` - The tokenizer for the active model.
 /// * `session` - The ONNX session for the text encoder.
 /// * `info` - The catalogue entry for the active model.
 ///
@@ -109,26 +109,18 @@ fn load_feedback(conn: &Connection, query: &str) -> HashMap<String, i32> {
 /// Searches for images in the database that match the provided text query.
 /// Supports negative terms (prefix with `-`) and per-query feedback.
 ///
-/// The active model is read from the settings table, so its context length and
-/// text inputs come from the catalogue entry for that model.
+/// The active model is read from the settings table, so its tokenizer, context length and
+/// text inputs all come from the catalogue entry for that model.
 ///
 /// # Arguments
 /// * `query` - A string slice representing the search query.
-/// * `tokenizer` - A reference to the Tokenizer used for encoding the text.
+/// * `tokenizer` - The tokenizer for the active model.
 /// * `session` - A mutable reference to the ONNX Session used for running the model.
 /// * `conn` - A reference to the SQLite database connection.
 ///
 /// # Returns
 /// * Vec<ScoredImage> - Matching images with their score and aspect ratio, highest score first.
 ///   Empty if the query could not be encoded.
-///
-/// # Example
-/// ```ignore
-/// let results = search("sunset beach -people", &tokenizer, &mut session, &conn);
-/// for (path, score, ratio) in results {
-///     println!("Path: {}, Score: {}, Aspect Ratio: {}", path, score, ratio);
-/// }
-/// ```
 pub fn search(
     query: &str,
     tokenizer: &Tokenizer,

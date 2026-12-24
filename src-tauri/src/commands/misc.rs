@@ -155,6 +155,12 @@ pub async fn reload_model(app: AppHandle) -> Result<(), String> {
             .lock()
             .map_err(|e: std::sync::PoisonError<_>| e.to_string())? = new_text;
 
+        *state
+            .tokenizer
+            .lock()
+            .map_err(|e: std::sync::PoisonError<_>| e.to_string())? =
+            crate::state::load_tokenizer(&state.models_dir, &model_family)?;
+
         // Check if embeddings already exist for this model family
         let existing_count: i64 = {
             let conn = state

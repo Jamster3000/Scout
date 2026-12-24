@@ -23,4 +23,6 @@ class ImageEncoder(torch.nn.Module):
         :return: unit-length image embeddings of shape [batch, dim]
         """
         features = self.model.get_image_features(pixel_values=pixel_values)
+        if not isinstance(features, torch.Tensor):
+            features = features.pooler_output
         return features / features.norm(dim=-1, keepdim=True)

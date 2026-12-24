@@ -27,4 +27,6 @@ class TextEncoder(torch.nn.Module):
             input_ids=input_ids,
             attention_mask=attention_mask,
         )
+        if not isinstance(features, torch.Tensor):
+            features = features.pooler_output
         return features / features.norm(dim=-1, keepdim=True)

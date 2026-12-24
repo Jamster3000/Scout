@@ -5,6 +5,7 @@
     "description": "Compact model suitable for general use.",
     "image_model": "CLIP ViT-B-16/image_encoder_int8.onnx",
     "text_model": "CLIP ViT-B-16/text_encoder_int8.onnx",
+    "tokenizer": "CLIP ViT-B-16/tokenizer.json",
     "image_size": 224,
     "embedding_dim": 512,
     "context_length": 77,
@@ -13,16 +14,8 @@
       "attention_mask"
     ],
     "normalization": {
-      "mean": [
-        0.48145466,
-        0.4578275,
-        0.40821073
-      ],
-      "std": [
-        0.26862954,
-        0.26130258,
-        0.27577711
-      ]
+      "mean": [0.48145466, 0.4578275, 0.40821073],
+      "std": [0.26862954, 0.26130258, 0.27577711]
     }
   },
   {
@@ -31,6 +24,7 @@
     "description": "Multilingual model trained on worldwide web data. Good for searches in languages other than English.",
     "image_model": "MetaCLIP2 ViT-B-16/image_encoder_int8.onnx",
     "text_model": "MetaCLIP2 ViT-B-16/text_encoder_int8.onnx",
+    "tokenizer": "MetaCLIP2 ViT-B-16/tokenizer.json",
     "image_size": 224,
     "embedding_dim": 512,
     "context_length": 77,
@@ -39,16 +33,8 @@
       "attention_mask"
     ],
     "normalization": {
-      "mean": [
-        0.48145466,
-        0.4578275,
-        0.40821073
-      ],
-      "std": [
-        0.26862954,
-        0.26130258,
-        0.27577711
-      ]
+      "mean": [0.48145466, 0.4578275, 0.40821073],
+      "std": [0.26862954, 0.26130258, 0.27577711]
     }
   },
   {
@@ -57,6 +43,7 @@
     "description": "Fast, efficient model with strong accuracy. Best for large libraries.",
     "image_model": "MobileCLIP2-S4/image_encoder.onnx",
     "text_model": "MobileCLIP2-S4/text_encoder_int8.onnx",
+    "tokenizer": "MobileCLIP2-S4/tokenizer.json",
     "image_size": 256,
     "embedding_dim": 768,
     "context_length": 77,
@@ -64,16 +51,8 @@
       "input_ids"
     ],
     "normalization": {
-      "mean": [
-        0.48145466,
-        0.4578275,
-        0.40821073
-      ],
-      "std": [
-        0.26862954,
-        0.26130258,
-        0.27577711
-      ]
+      "mean": [0.48145466, 0.4578275, 0.40821073],
+      "std": [0.26862954, 0.26130258, 0.27577711]
     }
   }
 ]

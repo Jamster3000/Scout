@@ -17,11 +17,16 @@ import shutil
 from config import *
 from export.export import export_model
 from export.export_openclip import export_openclip_model
+from export.tokenizer_export import OPEN_CLIP_TOKENIZER_ID, check_tokenizer, save_tokenizer
 from quantize import compare_models, quantize_model, remove_fp32_for_quantized
 from verify import verify
 
 if __name__ == "__main__":
-    shutil.rmtree(OUTPUT_DIR)
+    try:
+        shutil.rmtree(OUTPUT_DIR)
+    except FileNotFoundError:
+        pass
+
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
     print(f"Exporting {len(MODELS)} models to '{OUTPUT_DIR}/'")
@@ -33,8 +38,14 @@ if __name__ == "__main__":
 
         if "hub_id" in entry:
             image_path, text_path, model = export_openclip_model(entry["hub_id"], output_dir)
+            tokenizer_id = OPEN_CLIP_TOKENIZER_ID
         else:
             image_path, text_path, model = export_model(entry["hf_id"], output_dir)
+            tokenizer_id = entry["hf_id"]
+
+        tokenizer_path = save_tokenizer(tokenizer_id, output_dir)
+        if not check_tokenizer(tokenizer_path, tokenizer_id):
+            raise SystemExit(f"Tokenizer check failed for {entry['id']}. Nothing was quantised.")
 
         if not verify(entry, model, image_path, text_path, CATALOGUE_PATH):
             raise SystemExit(f"Verification failed for {entry['id']}. Nothing was quantised.")
