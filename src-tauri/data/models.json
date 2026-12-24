@@ -8,25 +8,47 @@
     "image_size": 224,
     "embedding_dim": 512,
     "context_length": 77,
-    "text_inputs": ["input_ids", "attention_mask"],
+    "text_inputs": [
+      "input_ids",
+      "attention_mask"
+    ],
     "normalization": {
-      "mean": [0.48145466, 0.4578275, 0.40821073],
-      "std": [0.26862954, 0.26130258, 0.27577711]
+      "mean": [
+        0.48145466,
+        0.4578275,
+        0.40821073
+      ],
+      "std": [
+        0.26862954,
+        0.26130258,
+        0.27577711
+      ]
     }
   },
   {
-    "id": "MetaCLIP",
-    "name": "MetaCLIP ViT-B-16",
-    "description": "Highest accuracy of the bundled models. It's the largest of the three, so indexing takes longer.",
-    "image_model": "MetaCLIP ViT-B-16/image_encoder_int8.onnx",
-    "text_model": "MetaCLIP ViT-B-16/text_encoder_int8.onnx",
+    "id": "MetaCLIP2",
+    "name": "MetaCLIP 2 ViT-B-16 (worldwide)",
+    "description": "Multilingual model trained on worldwide web data. Good for searches in languages other than English.",
+    "image_model": "MetaCLIP2 ViT-B-16/image_encoder_int8.onnx",
+    "text_model": "MetaCLIP2 ViT-B-16/text_encoder_int8.onnx",
     "image_size": 224,
     "embedding_dim": 512,
     "context_length": 77,
-    "text_inputs": ["input_ids", "attention_mask"],
+    "text_inputs": [
+      "input_ids",
+      "attention_mask"
+    ],
     "normalization": {
-      "mean": [0.48145466, 0.4578275, 0.40821073],
-      "std": [0.26862954, 0.26130258, 0.27577711]
+      "mean": [
+        0.48145466,
+        0.4578275,
+        0.40821073
+      ],
+      "std": [
+        0.26862954,
+        0.26130258,
+        0.27577711
+      ]
     }
   },
   {
@@ -38,10 +60,20 @@
     "image_size": 256,
     "embedding_dim": 768,
     "context_length": 77,
-    "text_inputs": ["input_ids"],
+    "text_inputs": [
+      "input_ids"
+    ],
     "normalization": {
-      "mean": [0.48145466, 0.4578275, 0.40821073],
-      "std": [0.26862954, 0.26130258, 0.27577711]
+      "mean": [
+        0.48145466,
+        0.4578275,
+        0.40821073
+      ],
+      "std": [
+        0.26862954,
+        0.26130258,
+        0.27577711
+      ]
     }
   }
 ]

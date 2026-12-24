@@ -32,9 +32,9 @@ MODELS = [
         },
     },
     {
-        "id": "metaclip-b16",
-        "hf_id": "facebook/metaclip-b16-fullcc2.5b",
-        "dir": "MetaCLIP ViT-B-16",
+        "id": "metaclip2-b16",
+        "hf_id": "facebook/metaclip-2-worldwide-b16",
+        "dir": "MetaCLIP2 ViT-B-16",
         "quantize": {
             "image_encoder": True,
             "text_encoder": True

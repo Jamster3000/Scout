@@ -1,5 +1,8 @@
 """
-Exports Hugging Face CLIP models (loaded with transformers) to ONNX.
+Exports Hugging Face CLIP-style models (loaded with transformers) to ONNX.
+
+AutoModel picks the right class from each model's config, so it works for both the original
+CLIP models and MetaCLIP 2, which needs its own MetaClip2Model class.
 
 The image and text encoders are exported separately. Both use dynamic batch sizes, so
 they accept any batch size at runtime.
@@ -11,7 +14,7 @@ import torch
 import warnings
 from encoder.image_encoder import ImageEncoder
 from encoder.text_encoder import TextEncoder
-from transformers import CLIPModel
+from transformers import AutoModel
 
 warnings.filterwarnings("ignore", message=".*axis name.*will not be used.*")
 logging.getLogger("onnxscript").setLevel(logging.ERROR)
@@ -20,7 +23,7 @@ logging.getLogger("torch").setLevel(logging.ERROR)
 
 def export_model(huggingface_id: str, output_directory: str):
     """
-    Loads a Hugging Face CLIP model and exports both of its encoders to ONNX.
+    Loads a Hugging Face CLIP-style model and exports both of its encoders to ONNX.
 
     :param huggingface_id: the model ID on Hugging Face, e.g. 'openai/clip-vit-base-patch16'
     :param output_directory: the folder to write image_encoder.onnx and text_encoder.onnx into. Created if missing.
@@ -30,7 +33,7 @@ def export_model(huggingface_id: str, output_directory: str):
     os.makedirs(output_directory, exist_ok=True)
 
     print(f"\n Loading {huggingface_id} ...")
-    model = CLIPModel.from_pretrained(huggingface_id)
+    model = AutoModel.from_pretrained(huggingface_id)
     model.eval()
 
     image_path = encode_image(output_directory, model)
@@ -39,14 +42,14 @@ def export_model(huggingface_id: str, output_directory: str):
     return image_path, text_path, model
 
 
-def encode_image(output_directory: str, model: CLIPModel):
+def encode_image(output_directory: str, model):
     """
     Exports the image encoder to 'image_encoder.onnx'.
 
     The export uses 224x224 dummy input. The batch dimension is dynamic, with a minimum of 2.
 
     :param output_directory: the folder to write the file into
-    :param model: the loaded CLIP model to export from
+    :param model: the loaded model to export from
     :return: the path to the exported ONNX file
     """
     image_encoder_path = os.path.join(output_directory, "image_encoder.onnx")
@@ -71,7 +74,7 @@ def encode_image(output_directory: str, model: CLIPModel):
     return image_encoder_path
 
 
-def encode_text(output_directory: str, model: CLIPModel):
+def encode_text(output_directory: str, model):
     """
     Exports the text encoder to 'text_encoder.onnx'.
 
@@ -79,7 +82,7 @@ def encode_text(output_directory: str, model: CLIPModel):
     is dynamic, with a minimum of 2.
 
     :param output_directory: the folder to write the file into
-    :param model: the loaded CLIP model to export from
+    :param model: the loaded model to export from
     :return: the path to the exported ONNX file
     """
     text_encoder_path = os.path.join(output_directory, "text_encoder.onnx")
