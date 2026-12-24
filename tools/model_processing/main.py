@@ -1,10 +1,14 @@
 ﻿"""
-Exports CLIP models to ONNX format for use in Scout.
+Exports CLIP-style models to ONNX format for use in Scout.
 
-Models exported:
-  - CLIP ViT-B/16        (openai/clip-vit-base-patch16)
-  - MetaCLIP ViT-B/16    (facebook/metaclip-b16-fullcc2.5b)
-  - OpenCLIP ViT-B/16    (laion/CLIP-ViT-B-16-laion2B-s34B-b88K)
+Each model is downloaded from Hugging Face in its standard format and converted to ONNX.
+Before quantisation, each model is verified against its original PyTorch version and against the
+app's catalogue. The 'quantize' setting in config.py then controls which encoders are converted to INT8.
+
+Models currently exported:
+  - CLIP ViT-B/16 (OpenAI)
+  - MetaCLIP ViT-B/16 (Meta)
+  - MobileCLIP2-S4 (Apple)
 """
 
 import os
