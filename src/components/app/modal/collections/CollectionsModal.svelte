@@ -1,9 +1,9 @@
 ﻿<script lang="ts">
 	import {untrack} from "svelte";
 	import Lightbox from "#components/app/Lightbox.svelte";
-	import * as api from "#lib/api";
-	import {modals} from "#lib/stores/modalStore";
-	import {collectionStore, loadCollections} from "#lib/stores/collectionStore";
+	import * as api from "#lib/api/index.ts";
+	import {modals} from "#lib/stores/modalStore.ts";
+	import {collectionStore, loadCollections} from "#lib/stores/collectionStore.ts";
 	import Modal from "#components/ui/Modal.svelte";
 	import CollectionFormModal from "#components/app/modal/collections/CollectionFormModal.svelte";
 	import CollectionsSidebar from "#components/app/modal/collections/CollectionsSidebar.svelte";

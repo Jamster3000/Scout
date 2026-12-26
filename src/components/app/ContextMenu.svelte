@@ -1,8 +1,8 @@
 <script lang="ts">
-	import {selectionStore} from "#lib/stores/selectionStore";
-	import {collectionStore} from "#lib/stores/collectionStore";
-	import {modals} from "#lib/stores/modalStore";
-	import {findSimilar} from "#lib/search";
+	import {selectionStore} from "#lib/stores/selectionStore.ts";
+	import {collectionStore} from "#lib/stores/collectionStore.ts";
+	import {modals} from "#lib/stores/modalStore.ts";
+	import {findSimilar} from "#lib/search.ts";
 	import {
 		addToCollection,
 		copyPath,
@@ -11,7 +11,7 @@
 		openImage,
 		removeFromCollection,
 		showInFolder
-	} from "#lib/selection";
+	} from "#lib/selection.ts";
 	import Tooltip from "#components/ui/Tooltip.svelte";
 	import {
 		IconArrowBadgeRight,
@@ -111,7 +111,7 @@
 								<div class="ctx-empty">No collections yet</div>
 							{:else}
 								{#each collections as collection (collection.id)}
-									{@const inCollection = imageCollections.has(collection.id)}
+									{const inCollection = $derived(imageCollections.has(collection.id))}
 									<Tooltip
 											text={inCollection
 											? `Remove from "${collection.name}"`
@@ -119,8 +119,7 @@
 											position="right"
 									>
 										<button
-												class="ctx-item ctx-collection-item"
-												class:in-collection={inCollection}
+												class={['ctx-item ctx-collection-item', { 'in-collection': inCollection }]}
 												role="menuitem"
 												onclick={(e: MouseEvent) => toggleCollection(e, collection.id, inCollection)}
 										>

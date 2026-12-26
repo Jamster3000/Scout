@@ -36,7 +36,7 @@
 </div>
 
 {#if contextMenu}
-    {@const menu = contextMenu}
+    {const menu = $derived(contextMenu)}
     <div class="collection-context-menu" style:left="{menu.x}px" style:top="{menu.y}px" role="menu">
         {#if selectedCount > 1}
             <div class="ctx-header">{selectedCount} images selected</div>

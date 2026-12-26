@@ -2,7 +2,7 @@
     import Button from "#components/ui/Button.svelte";
     import Tooltip from "#components/ui/Tooltip.svelte";
     import {IconPlus} from "@tabler/icons-svelte-runes";
-    import type {Collection} from "#lib/types/collection";
+    import type {Collection} from "#lib/types/collection.ts";
 
     let {collections, selectedId, onSelect, onCreate}: {
         collections: Collection[];
@@ -24,7 +24,7 @@
 
     <div class="collections-list">
         {#each collections as collection (collection.id)}
-            <div class="collection-item-wrapper" class:active={selectedId === collection.id}>
+            <div class={['collection-item-wrapper', { active: selectedId === collection.id }]}>
                 <Tooltip text={collection.description || `Open "${collection.name}"`} position="right">
                     <Button variant="transparent" type="button" onclick={() => onSelect(collection.id)}>
                         {collection.name}

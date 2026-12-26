@@ -1,8 +1,8 @@
 <script lang="ts">
-    import type {SettingDef} from "#lib/types/settings";
-    import * as api from "#lib/api/index";
-    import {saveSetting} from "#lib/stores/settingsStore";
-    import {modals} from "#lib/stores/modalStore";
+    import type {SettingDef} from "#lib/types/settings.ts";
+    import * as api from "#lib/api/index.ts";
+    import {saveSetting} from "#lib/stores/settingsStore.ts";
+    import {modals} from "#lib/stores/modalStore.ts";
     import Button from "#components/ui/Button.svelte";
     import Input from "#components/ui/Input.svelte";
     import Toggle from "#components/ui/Toggle.svelte";

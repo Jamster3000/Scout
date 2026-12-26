@@ -31,9 +31,7 @@
 {#if href}
     <a
             {href}
-            class="btn keep-white {variant} {fontSize}"
-            class:disabled
-            class:iconOnly
+            class={["btn", "keep-white", variant, fontSize, { disabled, iconOnly }]}
             aria-label={ariaLabel || "Link"}
             title={title}
     >
@@ -48,9 +46,8 @@
             {type}
             {disabled}
             {form}
-            class="btn keep-white {variant} {fontSize}"
+            class={["btn", "keep-white", variant, fontSize, { iconOnly }]}
             title={title}
-            class:iconOnly
             {onclick}
             aria-label={ariaLabel || "Button"}
     >
@@ -114,7 +111,6 @@
         border-color: var(--primary-light);
     }
 
-    /* Secondary Variant */
     .secondary {
         background: var(--header-background);
         color: var(--primary-light);
@@ -135,7 +131,6 @@
         border-color: var(--primary);
     }
 
-    /* Transparent Variant (matches custom select / toggle buttons) */
     .transparent {
         background: transparent;
         color: var(--text-color);
@@ -156,7 +151,6 @@
         border-color: var(--primary);
     }
 
-    /* Danger Variant (matches Clear Database button style) */
     .danger {
         background: var(--primary-danger);
         color: #ffffff;

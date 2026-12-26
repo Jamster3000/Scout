@@ -2,8 +2,8 @@
 	import {open} from "@tauri-apps/plugin-dialog";
 	import {fade, slide} from "svelte/transition";
 	import {quintOut} from "svelte/easing";
-	import {modals} from "#lib/stores/modalStore";
-	import * as api from "#lib/api";
+	import {modals} from "#lib/stores/modalStore.ts";
+	import * as api from "#lib/api/index.ts";
 	import {isPermissionGranted, requestPermission, sendNotification} from "@tauri-apps/plugin-notification";
 	import {IconFile, IconFolder, IconUpload} from "@tabler/icons-svelte-runes";
 	import Modal from "#components/ui/Modal.svelte";

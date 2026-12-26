@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type {Folder} from "#lib/types/folder";
-    import {basename, formatDate, plural} from "#lib/format";
+    import type {Folder} from "#lib/types/folder.ts";
+    import {basename, formatDate, plural} from "#lib/format.ts";
     import {IconChevronRight, IconPhoto, IconTrash, IconTrashX} from "@tabler/icons-svelte-runes";
     import Button from "#components/ui/Button.svelte";
     import Toggle from "#components/ui/Toggle.svelte";
@@ -50,7 +50,7 @@
     ]);
 </script>
 
-<div class="folder-card" class:expanded>
+<div class={['folder-card', { expanded }]}>
     <div class="folder-row">
         <Tooltip text={expanded ? "Collapse folder details" : "Expand folder details"}>
             <Button
@@ -103,10 +103,7 @@
                 <div class="detail-row">
                     <span class="detail-label">{row.label}</span>
                     <span
-                            class="detail-value"
-                            class:accent={row.accent}
-                            class:green={row.green}
-                            class:dim={row.dim}
+                            class={['detail-value', { accent: row.accent, green: row.green, dim: row.dim }]}
                             title={row.title}
                     >
 						{row.value}

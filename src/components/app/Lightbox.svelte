@@ -2,8 +2,8 @@
     import {convertFileSrc} from "@tauri-apps/api/core";
     import {IconCheck, IconLibrary, IconPlus, IconZoomReset} from "@tabler/icons-svelte-runes";
     import {onMount} from "svelte";
-    import * as api from "#lib/api/index";
-    import {collectionStore, loadCollections} from "#lib/stores/collectionStore";
+    import * as api from "#lib/api/index.ts";
+    import {collectionStore, loadCollections} from "#lib/stores/collectionStore.ts";
     import Button from "#components/ui/Button.svelte";
     import Close from "#components/ui/Close.svelte";
     import Tooltip from "#components/ui/Tooltip.svelte";
@@ -129,8 +129,7 @@
 
 <dialog
         bind:this={dialog}
-        class="lightbox"
-        class:closing
+        class={['lightbox', { closing }]}
         tabindex="-1"
         oncancel={(e: Event) => {
             e.preventDefault();
@@ -140,8 +139,7 @@
 >
     <div class="lightbox-inner" role="group" aria-label="Image preview">
         <div
-                class="lightbox-img-wrap"
-                class:zoomed={zoomLevel > 1}
+                class={['lightbox-img-wrap', { zoomed: zoomLevel > 1 }]}
                 role="img"
                 aria-label={fileName}
                 onwheel={handleWheel}
@@ -180,7 +178,7 @@
                             <span class="collection-empty">No collections yet</span>
                         {:else}
                             {#each collections as collection (collection.id)}
-                                {@const inCollection = memberIds.has(collection.id)}
+                                {const inCollection = $derived(memberIds.has(collection.id))}
                                 <Button
                                         variant={inCollection ? "primary" : "secondary"}
                                         fontSize="small"

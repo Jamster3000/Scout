@@ -73,12 +73,7 @@
     {/if}
 
     <div
-            class="input-wrap"
-            class:error={!!error}
-            class:disabled
-            class:readonly
-            class:multiline
-            class:center-placeholder={centerPlaceholder}
+            class={['input-wrap', { error: !!error, disabled, readonly, multiline, 'center-placeholder': centerPlaceholder }]}
     >
         {#if multiline}
 			<textarea

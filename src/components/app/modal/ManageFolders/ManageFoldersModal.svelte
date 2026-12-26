@@ -1,8 +1,8 @@
 ﻿<script lang="ts">
-	import * as api from "#lib/api/index";
-	import {modals} from "#lib/stores/modalStore";
-	import {plural} from "#lib/format";
-	import type {Folder} from "#lib/types/folder";
+	import * as api from "#lib/api/index.ts";
+	import {modals} from "#lib/stores/modalStore.ts";
+	import {plural} from "#lib/format.ts";
+	import type {Folder} from "#lib/types/folder.ts";
 	import {IconFolder} from "@tabler/icons-svelte-runes";
 	import Modal from "#components/ui/Modal.svelte";
 	import Spinner from "#components/ui/Spinner.svelte";
@@ -115,7 +115,7 @@
 
 {#snippet confirmBody()}
 	{#if confirmAction}
-		{@const count = confirmAction.folder.image_count ?? 0}
+		{const count = $derived(confirmAction.folder.image_count ?? 0)}
 		<div class="confirm-content">
 			<p class="confirm-desc">
 				{#if isDelete}

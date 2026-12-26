@@ -1,8 +1,8 @@
 <script lang="ts">
     import {convertFileSrc} from "@tauri-apps/api/core";
-    import {thumbUrl} from "#lib/thumbs";
-    import {selectionStore} from "#lib/stores/selectionStore";
-    import {handleCardClick, openCardMenu} from "#lib/selection";
+    import {thumbUrl} from "#lib/thumbs.ts";
+    import {selectionStore} from "#lib/stores/selectionStore.ts";
+    import {handleCardClick, openCardMenu} from "#lib/selection.ts";
 
     let {
         path,
@@ -27,20 +27,22 @@
     let name = $derived(path.split("\\").pop());
     let flash = $derived($selectionStore.feedbackFlash.get(path));
     let src = $derived(thumbUrl(path, thumb) ?? convertFileSrc(path));
+
+    let selected = $derived(
+        $selectionStore.selectedPaths.has(path) ||
+        $selectionStore.contextMenu?.path === path
+    );
+    let deleting = $derived($selectionStore.deletingPaths.has(path));
+    let flashClass = $derived(
+        flash === "correct" ? "flash-correct" :
+            flash === "incorrect" ? "flash-incorrect" :
+                flash === "collection" ? "flash-collection" : null
+    );
 </script>
 
 <button
-        class="card"
-        class:selected={$selectionStore.selectedPaths.has(path) || $selectionStore.contextMenu?.path === path}
-        class:flash-correct={flash === "correct"}
-        class:flash-incorrect={flash === "incorrect"}
-        class:flash-collection={flash === "collection"}
-        class:deleting={$selectionStore.deletingPaths.has(path)}
-        style:left="{x}px"
-        style:top="{y}px"
-        style:width="{w}px"
-        style:height="{h}px"
-        style:--i={Math.min(index, 40)}
+        class={["card", flashClass, { selected, deleting }]}
+        style="left: {x}px; top: {y}px; width: {w}px; height: {h}px; --i: {Math.min(index, 40)};"
         onclick={(e: MouseEvent) => {
             e.stopPropagation();
             handleCardClick(e, path, index);

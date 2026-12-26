@@ -109,13 +109,11 @@
         target.appendChild(node);
         tooltipNode = node;
 
-        return {
-            destroy() {
-                if (node.parentNode) {
-                    node.parentNode.removeChild(node);
-                }
-                tooltipNode = undefined;
-            },
+        return () => {
+            if (node.parentNode) {
+                node.parentNode.removeChild(node);
+            }
+            tooltipNode = undefined;
         };
     }
 
@@ -151,7 +149,7 @@
 
 {#if isVisible && (text || keys.length)}
     <div
-            use:portal
+            {@attach portal}
             class="tooltip {activePosition}"
             style="top: {tooltipTop}px; left: {tooltipLeft}px;"
             transition:fade={{ duration: 250 }}

@@ -32,7 +32,7 @@
     }
 </script>
 
-<label class="toggle {size}" class:disabled>
+<label class={[['toggle ', size].join(''), { disabled }]}>
     <input
             type="checkbox"
             {id}

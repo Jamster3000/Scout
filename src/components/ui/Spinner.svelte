@@ -2,7 +2,7 @@
     let { large = false }: { large?: boolean } = $props();
 </script>
 
-<div class="radar-spinner" class:large role="status" aria-label="Loading">
+<div class={['radar-spinner', { large }]} role="status" aria-label="Loading">
     {#if large}
         <div class="ring r1"></div>
         <div class="ring r2"></div>

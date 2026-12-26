@@ -2,7 +2,7 @@
     import Button from "#components/ui/Button.svelte";
     import Tooltip from "#components/ui/Tooltip.svelte";
     import {IconEdit, IconPhotoX, IconTrash} from "@tabler/icons-svelte-runes";
-    import type {Collection} from "#lib/types/collection";
+    import type {Collection} from "#lib/types/collection.ts";
 
     let {collection, onEdit, onClear, onDelete}: {
         collection: Collection;

@@ -1,17 +1,17 @@
 <script lang="ts">
     import type {Component} from "svelte";
     import {onMount} from "svelte";
-    import * as api from "#lib/api/index";
-    import {modals} from "#lib/stores/modalStore";
-    import {appSettings, settingCategories, settingDefs} from "#lib/stores/settingsStore";
-    import type {Model} from "#lib/types/model";
+    import * as api from "#lib/api/index.ts";
+    import {modals} from "#lib/stores/modalStore.ts";
+    import {appSettings, settingCategories, settingDefs} from "#lib/stores/settingsStore.ts";
+    import type {Model} from "#lib/types/model.ts";
     import Modal from "#components/ui/Modal.svelte";
     import Tooltip from "#components/ui/Tooltip.svelte";
     import Button from "#components/ui/Button.svelte";
     import SettingsSidebar from "#components/app/modal/settings/SettingsSidebar.svelte";
     import SettingsPanel from "#components/app/modal/settings/SettingsPanel.svelte";
     import {IconChevronRight} from "@tabler/icons-svelte-runes";
-    import {searchStore} from "#lib/stores/searchStore";
+    import {searchStore} from "#lib/stores/searchStore.ts";
 
     const customSections: Record<string, Component> = {};
 
@@ -170,8 +170,7 @@
                                             {#each availableModels as model (model.id)}
                                                 <button
                                                         type="button"
-                                                        class="custom-select-option"
-                                                        class:selected={$appSettings.model_family === model.id}
+                                                        class={['custom-select-option', { selected: $appSettings.model_family === model.id }]}
                                                         onclick={() => selectModel(model)}
                                                 >
                                                     <div class="option-name">{model.name}</div>

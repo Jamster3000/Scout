@@ -1,7 +1,7 @@
 ﻿<script lang="ts">
 	import {convertFileSrc} from "@tauri-apps/api/core";
-	import * as api from "#lib/api/index";
-	import {modals} from "#lib/stores/modalStore";
+	import * as api from "#lib/api/index.ts";
+	import {modals} from "#lib/stores/modalStore.ts";
 	import Modal from "#components/ui/Modal.svelte";
 	import Button from "#components/ui/Button.svelte";
 	import Tooltip from "#components/ui/Tooltip.svelte";
@@ -53,7 +53,7 @@
 				{groups.length} group{groups.length !== 1 ? "s" : ""} found —
 				{removeCount} image{removeCount !== 1 ? "s" : ""} will be removed
 			</span>
-			<span class="dup-summary-mode" class:danger={isSystemMode}>
+			<span class={['dup-summary-mode', { danger: isSystemMode }]}>
 				{#if isSystemMode}
 					<IconTrash size={16}/> Will permanently delete files from your system
 				{:else}
@@ -73,9 +73,7 @@
 									: `${isSystemMode ? "Delete" : "Remove"}: ${path}`}
 							>
 								<div
-										class="dup-img-wrap"
-										class:dup-keep={gi === 0}
-										class:dup-remove={gi !== 0}
+										class={['dup-img-wrap', { 'dup-keep': gi === 0, 'dup-remove': gi !== 0 }]}
 								>
 									<img
 											src={convertFileSrc(path)}

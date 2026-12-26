@@ -37,7 +37,7 @@
 
         <div class="modal-content">
             {#if title || header}
-                <div class="modal-header" class:has-close={showClose}>
+                <div class={['modal-header', { 'has-close': showClose }]}>
                     {#if header}
                         {@render header()}
                     {:else}

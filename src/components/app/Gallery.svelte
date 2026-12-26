@@ -1,12 +1,12 @@
 <script lang="ts">
-    import {searchStore} from "#lib/stores/searchStore";
-    import {appSettings} from "#lib/stores/settingsStore";
-    import {appStore} from "#lib/stores/appStore";
-    import {selectionStore} from "#lib/stores/selectionStore";
-    import {clearSelection} from "#lib/selection";
-    import {handleGalleryScroll} from "#lib/search";
-    import type {LayoutMode} from "#lib/galleryLayout";
-    import type {Hit} from "#lib/types/search";
+    import {searchStore} from "#lib/stores/searchStore.ts";
+    import {appSettings} from "#lib/stores/settingsStore.ts";
+    import {appStore} from "#lib/stores/appStore.ts";
+    import {selectionStore} from "#lib/stores/selectionStore.ts";
+    import {clearSelection} from "#lib/selection.ts";
+    import {handleGalleryScroll} from "#lib/search.ts";
+    import type {LayoutMode} from "#lib/galleryLayout.ts";
+    import type {Hit} from "#lib/types/search.ts";
     import Spinner from "#components/ui/Spinner.svelte";
     import Lightbox from "#components/app/Lightbox.svelte";
     import ContextMenu from "#components/app/ContextMenu.svelte";
@@ -65,7 +65,7 @@
 </main>
 
 {#snippet card(index: number, x: number, y: number, w: number, h: number)}
-    {@const hit = displayResults[index]}
+    {const hit = $derived(displayResults[index])}
     <GalleryCard path={hit[0]} score={hit[1]} thumb={hit[3]} {index} {x} {y} {w} {h} />
 {/snippet}
 

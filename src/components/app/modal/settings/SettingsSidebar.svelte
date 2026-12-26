@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type {SettingCategory} from "#lib/types/settings";
+    import type {SettingCategory} from "#lib/types/settings.ts";
 
     let {
         categories,
@@ -18,8 +18,7 @@
     {#each categories as category (category.id)}
         <button
                 type="button"
-                class="category"
-                class:active={activeId === category.id}
+                class={['category', { active: activeId === category.id }]}
                 aria-current={activeId === category.id ? "page" : undefined}
                 onclick={() => onSelect(category.id)}
         >

@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type {SettingDef} from "#lib/types/settings";
-    import {appSettings} from "#lib/stores/settingsStore";
+    import type {SettingDef} from "#lib/types/settings.ts";
+    import {appSettings} from "#lib/stores/settingsStore.ts";
     import SettingRow from "#components/app/modal/settings/SettingRow.svelte";
 
     let {title, defs}: {title: string; defs: SettingDef[]} = $props();

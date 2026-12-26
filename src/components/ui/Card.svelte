@@ -19,8 +19,7 @@
 </script>
 
 <div
-        class="card {padding} {variant}"
-        class:center
+        class={["card", padding, variant, { center }]}
         style="--card-width: {width}; --card-height: {height};"
 >
     {#if children}

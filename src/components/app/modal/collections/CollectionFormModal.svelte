@@ -3,9 +3,9 @@
     import Input from "#components/ui/Input.svelte";
     import Modal from "#components/ui/Modal.svelte";
     import Tooltip from "#components/ui/Tooltip.svelte";
-    import * as api from "#lib/api";
-    import {modals} from "#lib/stores/modalStore";
-    import {collectionStore, loadCollections} from "#lib/stores/collectionStore";
+    import * as api from "#lib/api/index.ts";
+    import {modals} from "#lib/stores/modalStore.ts";
+    import {collectionStore, loadCollections} from "#lib/stores/collectionStore.ts";
 
     type CollectionForm =
         | { mode: "create" }
