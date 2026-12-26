@@ -78,45 +78,25 @@
     }
 
     .dialog-container {
+        box-sizing: border-box;
         width: 100%;
         height: 100%;
         position: relative;
         background: transparent;
-        padding: var(--page-padding);
+        padding-block: max(var(--page-padding), var(--titlebar-height));
+        padding-inline: var(--page-padding);
         margin: 0;
         overflow: auto;
         display: flex;
-        align-items: center;
-        justify-content: center;
     }
 
     .content-wrapper {
         position: relative;
         width: 100%;
+        margin: auto;
         display: flex;
         justify-content: center;
-        max-height: 90vh;
+        max-height: 100%;
         overflow-y: auto;
-    }
-
-    @media (max-height: 800px) {
-        .dialog-container {
-            padding: var(--titlebar-height) 20px 100px 20px;
-            align-items: flex-start;
-        }
-
-        .content-wrapper {
-            max-height: 85vh;
-        }
-    }
-
-    @media (max-height: 600px) {
-        .dialog-container {
-            padding: var(--titlebar-height) 20px 80px 20px;
-        }
-
-        .content-wrapper {
-            max-height: 80vh;
-        }
     }
 </style>
