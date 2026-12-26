@@ -1,10 +1,10 @@
 <script lang="ts">
-    import type {Folder} from "$types/folder";
-    import {basename, formatDate, plural} from "$lib/format";
+    import type {Folder} from "#lib/types/folder";
+    import {basename, formatDate, plural} from "#lib/format";
     import {IconChevronRight, IconPhoto, IconTrash, IconTrashX} from "@tabler/icons-svelte-runes";
-    import Button from "$components/ui/Button.svelte";
-    import Toggle from "$components/ui/Toggle.svelte";
-    import Tooltip from "$components/ui/Tooltip.svelte";
+    import Button from "#components/ui/Button.svelte";
+    import Toggle from "#components/ui/Toggle.svelte";
+    import Tooltip from "#components/ui/Tooltip.svelte";
 
     type DetailRow = {
         label: string;

@@ -1,5 +1,5 @@
-import {appStore, type AppStore} from "$lib/stores/appStore";
-import {formatTime} from "$lib/format";
+import {appStore, type AppStore} from "#lib/stores/appStore.ts";
+import {formatTime} from "#lib/format.ts";
 
 let activityTimer: ReturnType<typeof setTimeout> | undefined;
 

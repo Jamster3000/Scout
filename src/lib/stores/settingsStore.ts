@@ -1,6 +1,6 @@
 import {get, writable} from "svelte/store"
-import * as api from "$lib/api";
-import type {AppSettings, SettingCategory, SettingDef} from "$types/settings";
+import * as api from "#lib/api/index.ts";
+import type {AppSettings, SettingCategory, SettingDef} from "#lib/types/settings.ts";
 import schema from "../../../src-tauri/data/settings.json";
 
 export const settingDefs: SettingDef[] = schema.settings as SettingDef[];

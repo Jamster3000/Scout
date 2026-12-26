@@ -1,8 +1,8 @@
 <script lang="ts">
     import {convertFileSrc} from "@tauri-apps/api/core";
-    import {thumbUrl} from "$lib/thumbs";
-    import {selectionStore} from "$lib/stores/selectionStore";
-    import {handleCardClick, openCardMenu} from "$lib/selection";
+    import {thumbUrl} from "#lib/thumbs";
+    import {selectionStore} from "#lib/stores/selectionStore";
+    import {handleCardClick, openCardMenu} from "#lib/selection";
 
     let {
         path,

@@ -1,11 +1,11 @@
 <script lang="ts">
-    import type {SettingDef} from "$types/settings";
-    import * as api from "$lib/api/index";
-    import {saveSetting} from "$lib/stores/settingsStore";
-    import {modals} from "$modalStore";
-    import Button from "$components/ui/Button.svelte";
-    import Input from "$components/ui/Input.svelte";
-    import Toggle from "$components/ui/Toggle.svelte";
+    import type {SettingDef} from "#lib/types/settings";
+    import * as api from "#lib/api/index";
+    import {saveSetting} from "#lib/stores/settingsStore";
+    import {modals} from "#lib/stores/modalStore";
+    import Button from "#components/ui/Button.svelte";
+    import Input from "#components/ui/Input.svelte";
+    import Toggle from "#components/ui/Toggle.svelte";
 
     let {def, value}: {def: SettingDef; value: string} = $props();
 

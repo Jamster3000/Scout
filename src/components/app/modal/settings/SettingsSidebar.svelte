@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type {SettingCategory} from "$types/settings";
+    import type {SettingCategory} from "#lib/types/settings";
 
     let {
         categories,

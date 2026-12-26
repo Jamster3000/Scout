@@ -1,5 +1,5 @@
 import {writable} from 'svelte/store';
-import type {Hit} from "$types/search";
+import type {Hit} from "#lib/types/search.ts";
 
 export interface SearchState {
     query: string;

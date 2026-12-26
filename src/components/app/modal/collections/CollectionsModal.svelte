@@ -1,14 +1,14 @@
 ﻿<script lang="ts">
 	import {untrack} from "svelte";
-	import Lightbox from "$components/app/Lightbox.svelte";
-	import * as api from "$lib/api";
-	import {modals} from "$modalStore";
-	import {collectionStore, loadCollections} from "$lib/stores/collectionStore";
-	import Modal from "$components/ui/Modal.svelte";
-	import CollectionFormModal from "$components/app/modal/collections/CollectionFormModal.svelte";
-	import CollectionsSidebar from "$components/app/modal/collections/CollectionsSidebar.svelte";
-	import CollectionHeader from "$components/app/modal/collections/CollectionHeader.svelte";
-	import CollectionGallery from "$components/app/modal/collections/CollectionGallery.svelte";
+	import Lightbox from "#components/app/Lightbox.svelte";
+	import * as api from "#lib/api";
+	import {modals} from "#lib/stores/modalStore";
+	import {collectionStore, loadCollections} from "#lib/stores/collectionStore";
+	import Modal from "#components/ui/Modal.svelte";
+	import CollectionFormModal from "#components/app/modal/collections/CollectionFormModal.svelte";
+	import CollectionsSidebar from "#components/app/modal/collections/CollectionsSidebar.svelte";
+	import CollectionHeader from "#components/app/modal/collections/CollectionHeader.svelte";
+	import CollectionGallery from "#components/app/modal/collections/CollectionGallery.svelte";
 
 	type CollectionImage = [string, number, number, number[] | null, null];
 	type ConfirmAction =

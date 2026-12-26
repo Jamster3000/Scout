@@ -1,17 +1,17 @@
 <script lang="ts">
-    import {searchStore} from "$lib/stores/searchStore";
-    import {appSettings} from "$lib/stores/settingsStore";
-    import {appStore} from "$lib/stores/appStore";
-    import {selectionStore} from "$lib/stores/selectionStore";
-    import {clearSelection} from "$lib/selection";
-    import {handleGalleryScroll} from "$lib/search";
-    import type {LayoutMode} from "$lib/galleryLayout";
-    import type {Hit} from "$types/search";
-    import Spinner from "$components/ui/Spinner.svelte";
-    import Lightbox from "$components/app/Lightbox.svelte";
-    import ContextMenu from "$components/app/ContextMenu.svelte";
-    import VirtualGrid from "$components/app/gallery/VirtualGrid.svelte";
-    import GalleryCard from "$components/app/gallery/GalleryCard.svelte";
+    import {searchStore} from "#lib/stores/searchStore";
+    import {appSettings} from "#lib/stores/settingsStore";
+    import {appStore} from "#lib/stores/appStore";
+    import {selectionStore} from "#lib/stores/selectionStore";
+    import {clearSelection} from "#lib/selection";
+    import {handleGalleryScroll} from "#lib/search";
+    import type {LayoutMode} from "#lib/galleryLayout";
+    import type {Hit} from "#lib/types/search";
+    import Spinner from "#components/ui/Spinner.svelte";
+    import Lightbox from "#components/app/Lightbox.svelte";
+    import ContextMenu from "#components/app/ContextMenu.svelte";
+    import VirtualGrid from "#components/app/gallery/VirtualGrid.svelte";
+    import GalleryCard from "#components/app/gallery/GalleryCard.svelte";
 
     let {
         items = null,

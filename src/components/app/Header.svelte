@@ -1,12 +1,12 @@
 <script lang="ts">
-    import {appStore} from "$lib/stores/appStore";
-    import {modals} from "$modalStore";
-    import {searchStore} from "$lib/stores/searchStore";
-    import Spinner from "$components/ui/Spinner.svelte";
-    import {scheduleSearch, search} from "$lib/search";
-    import Tooltip from "$components/ui/Tooltip.svelte";
-    import Button from "$components/ui/Button.svelte";
-    import {statusLabel} from "$lib/status";
+    import {appStore} from "#lib/stores/appStore";
+    import {modals} from "#lib/stores/modalStore";
+    import {searchStore} from "#lib/stores/searchStore";
+    import Spinner from "#components/ui/Spinner.svelte";
+    import {scheduleSearch, search} from "#lib/search";
+    import Tooltip from "#components/ui/Tooltip.svelte";
+    import Button from "#components/ui/Button.svelte";
+    import {statusLabel} from "#lib/status";
     import {IconFolder, IconLibrary, IconMenu2, IconSearch, IconUpload, IconX} from "@tabler/icons-svelte-runes";
 
     let progressLabel = $derived(statusLabel($appStore));

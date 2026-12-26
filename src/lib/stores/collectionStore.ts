@@ -1,6 +1,6 @@
 import {writable} from 'svelte/store';
-import type {Collection} from "$types/collection";
-import * as api from "$lib/api/index";
+import type {Collection} from "#lib/types/collection.ts";
+import * as api from "#lib/api/index.ts";
 
 export interface CollectionState {
     collections: Collection[];

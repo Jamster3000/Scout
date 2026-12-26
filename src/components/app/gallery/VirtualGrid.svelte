@@ -1,7 +1,7 @@
 <script lang="ts">
     import type {Snippet} from "svelte";
-    import type {Hit} from "$types/search";
-    import {computeLayout, type GridLayout, type LayoutMode, minColumnWidth, visibleIndices,} from "$lib/galleryLayout";
+    import type {Hit} from "#lib/types/search";
+    import {computeLayout, type GridLayout, type LayoutMode, minColumnWidth, visibleIndices,} from "#lib/galleryLayout";
 
     let {
         items,

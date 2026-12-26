@@ -1,10 +1,10 @@
 import {get} from "svelte/store";
-import {selectionStore} from "$lib/stores/selectionStore";
-import {searchStore} from "$lib/stores/searchStore";
-import {collectionStore} from "$lib/stores/collectionStore";
-import {modals} from "$modalStore";
-import * as api from "$lib/api/index";
-import {appStore} from "$lib/stores/appStore";
+import {selectionStore} from "#lib/stores/selectionStore.ts";
+import {searchStore} from "#lib/stores/searchStore.ts";
+import {collectionStore} from "#lib/stores/collectionStore.ts";
+import {modals} from "#lib/stores/modalStore.ts";
+import * as api from "#lib/api/index.ts";
+import {appStore} from "#lib/stores/appStore.ts";
 
 export function handleWindowClick(e: MouseEvent) {
     selectionStore.update(s => ({ ...s, contextMenu: null }));

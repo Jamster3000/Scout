@@ -2,9 +2,9 @@
     import '../app.css';
     import {onMount} from "svelte";
     import {listen, type UnlistenFn} from "@tauri-apps/api/event";
-    import {initApp, refreshIndexedCount} from "$lib/appService";
-    import {appStore} from "$lib/stores/appStore";
-    import {flashActivity} from "$lib/status";
+    import {initApp, refreshIndexedCount} from "#lib/appService";
+    import {appStore} from "#lib/stores/appStore";
+    import {flashActivity} from "#lib/status";
 
     let {children} = $props();
 

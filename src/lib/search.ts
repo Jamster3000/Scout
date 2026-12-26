@@ -1,9 +1,9 @@
 import {get} from 'svelte/store';
-import * as api from "$lib/api/index";
-import {searchStore} from "$lib/stores/searchStore";
-import {appStore} from "$lib/stores/appStore";
-import type {Hit, ScoredHit} from "$types/search";
-import {clearThumbUrls} from "$lib/thumbs";
+import * as api from "#lib/api/index.ts";
+import {searchStore} from "#lib/stores/searchStore.ts";
+import {appStore} from "#lib/stores/appStore.ts";
+import type {Hit, ScoredHit} from "#lib/types/search.ts";
+import {clearThumbUrls} from "#lib/thumbs.ts";
 
 const THUMB_PAGE_SIZE = 40;
 let debounceTimer: ReturnType<typeof setTimeout> | undefined;

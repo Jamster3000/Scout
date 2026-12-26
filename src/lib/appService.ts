@@ -1,6 +1,6 @@
-import * as api from "$lib/api/index";
-import {appStore} from "$lib/stores/appStore";
-import {loadSettings} from "$lib/stores/settingsStore";
+import * as api from "#lib/api/index.ts";
+import {appStore} from "#lib/stores/appStore.ts";
+import {loadSettings} from "#lib/stores/settingsStore.ts";
 
 export async function refreshIndexedCount() {
     try {

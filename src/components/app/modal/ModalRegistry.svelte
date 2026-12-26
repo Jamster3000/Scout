@@ -1,10 +1,10 @@
 <script lang="ts">
-    import CollectionsModal from "$components/app/modal/collections/CollectionsModal.svelte";
-    import IndexModal from "$components/app/modal/IndexModal.svelte";
-    import ManageFoldersModal from "$components/app/modal/ManageFolders/ManageFoldersModal.svelte";
-    import SettingsModal from "$components/app//modal/settings/SettingsModal.svelte";
-    import DuplicatesModal from "$components/app/modal/DuplicatesModal.svelte";
-    import ConfirmModal from "$components/app/modal/ConfirmModal.svelte";
+    import CollectionsModal from "#components/app/modal/collections/CollectionsModal.svelte";
+    import IndexModal from "#components/app/modal/IndexModal.svelte";
+    import ManageFoldersModal from "#components/app/modal/ManageFolders/ManageFoldersModal.svelte";
+    import SettingsModal from "#components/app//modal/settings/SettingsModal.svelte";
+    import DuplicatesModal from "#components/app/modal/DuplicatesModal.svelte";
+    import ConfirmModal from "#components/app/modal/ConfirmModal.svelte";
 </script>
 
 <CollectionsModal />

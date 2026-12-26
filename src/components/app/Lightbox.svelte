@@ -2,11 +2,11 @@
     import {convertFileSrc} from "@tauri-apps/api/core";
     import {IconCheck, IconLibrary, IconPlus, IconZoomReset} from "@tabler/icons-svelte-runes";
     import {onMount} from "svelte";
-    import * as api from "$lib/api/index";
-    import {collectionStore, loadCollections} from "$lib/stores/collectionStore";
-    import Button from "$components/ui/Button.svelte";
-    import Close from "$components/ui/Close.svelte";
-    import Tooltip from "$components/ui/Tooltip.svelte";
+    import * as api from "#lib/api/index";
+    import {collectionStore, loadCollections} from "#lib/stores/collectionStore";
+    import Button from "#components/ui/Button.svelte";
+    import Close from "#components/ui/Close.svelte";
+    import Tooltip from "#components/ui/Tooltip.svelte";
 
     let {
         imagePath,

@@ -2,8 +2,8 @@
     import {onMount} from "svelte";
     import {listen, type UnlistenFn} from "@tauri-apps/api/event";
     import {IconUpload} from "@tabler/icons-svelte-runes";
-    import {appStore} from "$lib/stores/appStore";
-    import {modals} from "$lib/stores/modalStore"
+    import {appStore} from "#lib/stores/appStore";
+    import {modals} from "#lib/stores/modalStore"
 
     onMount(() => {
         const listeners: Promise<UnlistenFn>[] = [

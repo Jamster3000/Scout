@@ -1,8 +1,8 @@
 <script lang="ts">
-	import {selectionStore} from "$lib/stores/selectionStore";
-	import {collectionStore} from "$lib/stores/collectionStore";
-	import {modals} from "$modalStore";
-	import {findSimilar} from "$lib/search";
+	import {selectionStore} from "#lib/stores/selectionStore";
+	import {collectionStore} from "#lib/stores/collectionStore";
+	import {modals} from "#lib/stores/modalStore";
+	import {findSimilar} from "#lib/search";
 	import {
 		addToCollection,
 		copyPath,
@@ -11,8 +11,8 @@
 		openImage,
 		removeFromCollection,
 		showInFolder
-	} from "$lib/selection";
-	import Tooltip from "$components/ui/Tooltip.svelte";
+	} from "#lib/selection";
+	import Tooltip from "#components/ui/Tooltip.svelte";
 	import {
 		IconArrowBadgeRight,
 		IconCheck,

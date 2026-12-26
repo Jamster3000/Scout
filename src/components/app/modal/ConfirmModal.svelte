@@ -1,10 +1,10 @@
 <script lang="ts">
-    import * as api from "$lib/api/index";
-    import {modals} from "$modalStore";
-    import Button from "$components/ui/Button.svelte";
-    import Modal from "$components/ui/Modal.svelte";
-    import Tooltip from "$components/ui/Tooltip.svelte";
-    import {clearSelection, removeResults} from "$lib/selection";
+    import * as api from "#lib/api/index";
+    import {modals} from "#lib/stores/modalStore";
+    import Button from "#components/ui/Button.svelte";
+    import Modal from "#components/ui/Modal.svelte";
+    import Tooltip from "#components/ui/Tooltip.svelte";
+    import {clearSelection, removeResults} from "#lib/selection";
 
     type ConfirmData = {
         type?: "db" | "system";

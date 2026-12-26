@@ -1,9 +1,9 @@
 <script lang="ts">
-	import Header from "$components/app/Header.svelte";
-	import Gallery from "$components/app/Gallery.svelte"
-	import DragOver from "$components/app/DragOver.svelte";
-	import {handleKeydown, handleWindowClick} from "$lib/selection";
-	import ModalRegistry from "$components/app/modal/ModalRegistry.svelte";
+	import Header from "#components/app/Header.svelte";
+	import Gallery from "#components/app/Gallery.svelte"
+	import DragOver from "#components/app/DragOver.svelte";
+	import {handleKeydown, handleWindowClick} from "#lib/selection";
+	import ModalRegistry from "#components/app/modal/ModalRegistry.svelte";
 </script>
 
 <svelte:window onkeydown={handleKeydown} onclick={handleWindowClick} />

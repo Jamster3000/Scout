@@ -1,6 +1,6 @@
 <script lang="ts">
-    import Gallery from "$components/app/Gallery.svelte";
-    import Tooltip from "$components/ui/Tooltip.svelte";
+    import Gallery from "#components/app/Gallery.svelte";
+    import Tooltip from "#components/ui/Tooltip.svelte";
     import {IconMinus, IconPhoto, IconTrash, IconTrashX} from "@tabler/icons-svelte-runes";
 
     type CollectionImage = [string, number, number, number[] | null, null];

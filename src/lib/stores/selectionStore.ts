@@ -1,4 +1,4 @@
-import type {Flash} from "$types/feedback";
+import type {Flash} from "#lib/types/feedback.ts";
 import {writable} from "svelte/store";
 
 export type SelectedImage = {

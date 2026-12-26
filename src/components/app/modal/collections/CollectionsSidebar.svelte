@@ -1,8 +1,8 @@
 <script lang="ts">
-    import Button from "$components/ui/Button.svelte";
-    import Tooltip from "$components/ui/Tooltip.svelte";
+    import Button from "#components/ui/Button.svelte";
+    import Tooltip from "#components/ui/Tooltip.svelte";
     import {IconPlus} from "@tabler/icons-svelte-runes";
-    import type {Collection} from "$types/collection";
+    import type {Collection} from "#lib/types/collection";
 
     let {collections, selectedId, onSelect, onCreate}: {
         collections: Collection[];

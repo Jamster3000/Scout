@@ -1,17 +1,17 @@
 <script lang="ts">
     import type {Component} from "svelte";
     import {onMount} from "svelte";
-    import * as api from "$lib/api/index";
-    import {modals} from "$modalStore";
-    import {appSettings, settingCategories, settingDefs} from "$lib/stores/settingsStore";
-    import type {Model} from "$types/model";
-    import Modal from "$components/ui/Modal.svelte";
-    import Tooltip from "$components/ui/Tooltip.svelte";
-    import Button from "$components/ui/Button.svelte";
-    import SettingsSidebar from "$components/app/modal/settings/SettingsSidebar.svelte";
-    import SettingsPanel from "$components/app/modal/settings/SettingsPanel.svelte";
+    import * as api from "#lib/api/index";
+    import {modals} from "#lib/stores/modalStore";
+    import {appSettings, settingCategories, settingDefs} from "#lib/stores/settingsStore";
+    import type {Model} from "#lib/types/model";
+    import Modal from "#components/ui/Modal.svelte";
+    import Tooltip from "#components/ui/Tooltip.svelte";
+    import Button from "#components/ui/Button.svelte";
+    import SettingsSidebar from "#components/app/modal/settings/SettingsSidebar.svelte";
+    import SettingsPanel from "#components/app/modal/settings/SettingsPanel.svelte";
     import {IconChevronRight} from "@tabler/icons-svelte-runes";
-    import {searchStore} from "$lib/stores/searchStore";
+    import {searchStore} from "#lib/stores/searchStore";
 
     const customSections: Record<string, Component> = {};
 

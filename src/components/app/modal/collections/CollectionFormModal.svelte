@@ -1,11 +1,11 @@
 <script lang="ts">
-    import Button from "$components/ui/Button.svelte";
-    import Input from "$components/ui/Input.svelte";
-    import Modal from "$components/ui/Modal.svelte";
-    import Tooltip from "$components/ui/Tooltip.svelte";
-    import * as api from "$lib/api";
-    import {modals} from "$modalStore";
-    import {collectionStore, loadCollections} from "$lib/stores/collectionStore";
+    import Button from "#components/ui/Button.svelte";
+    import Input from "#components/ui/Input.svelte";
+    import Modal from "#components/ui/Modal.svelte";
+    import Tooltip from "#components/ui/Tooltip.svelte";
+    import * as api from "#lib/api";
+    import {modals} from "#lib/stores/modalStore";
+    import {collectionStore, loadCollections} from "#lib/stores/collectionStore";
 
     type CollectionForm =
         | { mode: "create" }

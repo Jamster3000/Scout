@@ -1,12 +1,12 @@
 ﻿<script lang="ts">
-	import * as api from "$lib/api/index";
-	import {modals} from "$modalStore";
-	import {plural} from "$lib/format";
-	import type {Folder} from "$types/folder";
+	import * as api from "#lib/api/index";
+	import {modals} from "#lib/stores/modalStore";
+	import {plural} from "#lib/format";
+	import type {Folder} from "#lib/types/folder";
 	import {IconFolder} from "@tabler/icons-svelte-runes";
-	import Modal from "$components/ui/Modal.svelte";
-	import Spinner from "$components/ui/Spinner.svelte";
-	import FolderCard from "$components/app/modal/ManageFolders/FolderCard.svelte";
+	import Modal from "#components/ui/Modal.svelte";
+	import Spinner from "#components/ui/Spinner.svelte";
+	import FolderCard from "#components/app/modal/ManageFolders/FolderCard.svelte";
 
 	type ConfirmAction = { type: "unindex" | "delete"; folder: Folder };
 

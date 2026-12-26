@@ -1,10 +1,10 @@
 ﻿<script lang="ts">
 	import {convertFileSrc} from "@tauri-apps/api/core";
-	import * as api from "$lib/api/index";
-	import {modals} from "$modalStore";
-	import Modal from "$components/ui/Modal.svelte";
-	import Button from "$components/ui/Button.svelte";
-	import Tooltip from "$components/ui/Tooltip.svelte";
+	import * as api from "#lib/api/index";
+	import {modals} from "#lib/stores/modalStore";
+	import Modal from "#components/ui/Modal.svelte";
+	import Button from "#components/ui/Button.svelte";
+	import Tooltip from "#components/ui/Tooltip.svelte";
 	import {IconTrash, IconTrashX} from "@tabler/icons-svelte-runes";
 
 	type DuplicatesData = { groups: string[][]; mode: "system" | "db" };

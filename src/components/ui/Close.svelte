@@ -1,6 +1,6 @@
 <script lang="ts">
     import {IconX} from "@tabler/icons-svelte-runes";
-    import Tooltip from "$components/ui/Tooltip.svelte";
+    import Tooltip from "#components/ui/Tooltip.svelte";
 
     let {
         onclick = undefined,

@@ -1,5 +1,5 @@
 import {invoke} from '@tauri-apps/api/core';
-import type {Folder} from "$lib/types/folder";
+import type {Folder} from "#lib/types/folder.ts";
 
 export async function setFolderAutoIndex(path: string, autoIndex: boolean): Promise<void> {
     await invoke("set_folder_auto_index", { path, autoIndex });

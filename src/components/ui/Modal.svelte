@@ -1,8 +1,8 @@
 <script lang="ts">
     import type {Snippet} from "svelte";
-    import Popup from "$components/app/Popup.svelte";
-    import Card from "$components/ui/Card.svelte";
-    import Close from "$components/ui/Close.svelte";
+    import Popup from "#components/app/Popup.svelte";
+    import Card from "#components/ui/Card.svelte";
+    import Close from "#components/ui/Close.svelte";
 
     let {
         isOpen = false,
