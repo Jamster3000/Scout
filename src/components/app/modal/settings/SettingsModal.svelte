@@ -11,6 +11,7 @@
     import SettingsSidebar from "$components/app/modal/settings/SettingsSidebar.svelte";
     import SettingsPanel from "$components/app/modal/settings/SettingsPanel.svelte";
     import {IconChevronRight} from "@tabler/icons-svelte-runes";
+    import {searchStore} from "$lib/stores/searchStore";
 
     const customSections: Record<string, Component> = {};
 
@@ -111,6 +112,14 @@
         close();
         try {
             await api.clearDatabase();
+
+            searchStore.update(s => ({
+                ...s,
+                results: [],
+                visibleResults: [],
+                thumbLoadedCount: 0
+            }));
+
         } catch (e) {
             console.error("Failed to clear database:", e);
         }
