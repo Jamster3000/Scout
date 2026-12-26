@@ -9,4 +9,4 @@
 /.idea
 /tools/model_processing/models/
 /int8_models/
-/gen/schema
+/src-tauri/gen/schemas/
