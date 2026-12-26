@@ -3,11 +3,13 @@ use std::sync::atomic::AtomicIsize;
 use std::sync::{Arc, Mutex};
 
 use crate::commands::misc::resolve_model;
+use ort::environment::Environment;
 use ort::session::Session;
 use rusqlite::Connection;
 use tokenizers::Tokenizer;
 
 pub struct AppState {
+    pub ort_env: Environment,
     pub image_session: Arc<Mutex<Session>>,
     pub text_session: Arc<Mutex<Session>>,
     pub conn: Arc<Mutex<Connection>>,

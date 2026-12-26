@@ -135,12 +135,12 @@ pub async fn reload_model(app: AppHandle) -> Result<(), String> {
         // Load new sessions
         let sep = std::path::MAIN_SEPARATOR_STR;
 
-        let new_image = ort::session::Session::builder()
+        let new_image = ort::session::Session::builder(&state.ort_env)
             .map_err(|e| e.to_string())?
             .commit_from_file(state.models_dir.join(image_path.replace("/", sep)))
             .map_err(|e| e.to_string())?;
 
-        let new_text = ort::session::Session::builder()
+        let new_text = ort::session::Session::builder(&state.ort_env)
             .map_err(|e| e.to_string())?
             .commit_from_file(state.models_dir.join(text_path.replace("/", sep)))
             .map_err(|e| e.to_string())?;

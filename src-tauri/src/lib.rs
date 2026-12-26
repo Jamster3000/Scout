@@ -51,6 +51,12 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .setup(move |app| {
+            // ONNX Runtime allows one environment per process. It's created once here,
+            // kept in AppState, and shared by every session.
+            let ort_env = ort::init()
+                .build()
+                .expect("failed to initialise ONNX Runtime");
+
             let conn = time_block!("Initialize database connection", {
                 let mut c = db::open(db_path.to_str().unwrap()).unwrap();
                 settings_sync::sync(&mut c).expect("failed to sync settings");
@@ -88,7 +94,7 @@ pub fn run() {
 
             let image_session = time_block!("Initialize image session", {
                 Arc::new(Mutex::new(
-                    Session::builder()
+                    Session::builder(&ort_env)
                         .unwrap()
                         .with_execution_providers(&providers)
                         .unwrap()
@@ -102,7 +108,7 @@ pub fn run() {
 
             let text_session = time_block!("Initialize text session", {
                 Arc::new(Mutex::new(
-                    Session::builder()
+                    Session::builder(&ort_env)
                         .unwrap()
                         .with_execution_providers(&providers)
                         .unwrap()
@@ -126,6 +132,7 @@ pub fn run() {
 
             // Manage the state
             app.manage(state::AppState {
+                ort_env,
                 image_session,
                 text_session,
                 conn,
