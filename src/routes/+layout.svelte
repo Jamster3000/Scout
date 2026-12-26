@@ -8,10 +8,40 @@
 
     let {children} = $props();
 
+    const ETA_TIME_CONSTANT_MS = 3000;
+
     let settleTimer: ReturnType<typeof setTimeout> | undefined;
+    let smoothedEtaMs: number | null = null;
+    let lastEtaAt = 0;
+
+    function roundEta(ms: number): number {
+        const step = ms >= 600_000 ? 10_000 : ms >= 60_000 ? 5_000 : 1_000;
+        return Math.round(ms / step) * step;
+    }
+    
+    function smoothEta(rawMs: number | null): number | null {
+        if (rawMs === null) {
+            smoothedEtaMs = null;
+            return null;
+        }
+
+        const now = performance.now();
+        if (smoothedEtaMs === null) {
+            smoothedEtaMs = rawMs;
+        } else {
+            const elapsed = now - lastEtaAt;
+            const expected = Math.max(0, smoothedEtaMs - elapsed);
+            const weight = 1 - Math.exp(-elapsed / ETA_TIME_CONSTANT_MS);
+            smoothedEtaMs = expected + weight * (rawMs - expected);
+        }
+        lastEtaAt = now;
+
+        return roundEta(smoothedEtaMs);
+    }
 
     function finishIndexing() {
         clearTimeout(settleTimer);
+        smoothedEtaMs = null;
         appStore.update((s) => ({
             ...s,
             indexing: false,
@@ -29,19 +59,24 @@
             listen<{ done: number; total: number; estimated_remaining_ms: number | null }>("index-progress", (event) => {
                 const {done, total, estimated_remaining_ms} = event.payload;
                 clearTimeout(settleTimer);
-                if (total > 0 && done >= total) {
+
+                // On the final update the exact value is used, so it reads 0 instead of a smoothed number.
+                const complete = total > 0 && done >= total;
+                if (complete) {
                     settleTimer = setTimeout(finishIndexing, 1500);
                 }
+
                 appStore.update((s) => ({
                     ...s,
                     indexing: true,
                     indexDone: done,
                     indexTotal: total,
-                    indexEstimatedMs: estimated_remaining_ms,
+                    indexEstimatedMs: complete ? estimated_remaining_ms : smoothEta(estimated_remaining_ms),
                 }));
             }),
 
             listen<number>("reindex-started", (event) => {
+                smoothedEtaMs = null;
                 appStore.update((s) => ({
                     ...s,
                     indexing: true,

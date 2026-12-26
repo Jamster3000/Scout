@@ -194,12 +194,16 @@
         color: var(--primary-very-light);
         text-transform: uppercase;
         font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
     }
 
     .count-text {
         font-size: var(--font-xsmall);
         color: var(--primary-very-light);
         letter-spacing: 1px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
     }
 
     nav {
