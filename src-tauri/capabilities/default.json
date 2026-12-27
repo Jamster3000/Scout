@@ -8,6 +8,7 @@
     "opener:default",
     "dialog:allow-open",
     "notification:default",
+    "updater:default",
     "notification:allow-request-permission"
   ]
 }

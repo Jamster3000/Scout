@@ -1,10 +1,11 @@
 <script lang="ts">
     import '../app.css';
-    import {onMount} from "svelte";
+    import {onDestroy, onMount} from "svelte";
     import {listen, type UnlistenFn} from "@tauri-apps/api/event";
-    import {initApp, refreshIndexedCount} from "#lib/appService";
-    import {appStore} from "#lib/stores/appStore";
-    import {flashActivity} from "#lib/status";
+    import {initApp, refreshIndexedCount} from "#lib/appService.ts";
+    import {appStore} from "#lib/stores/appStore.ts";
+    import {flashActivity} from "#lib/status.ts";
+    import {check} from '@tauri-apps/plugin-updater';
 
     let {children} = $props();
 
@@ -52,6 +53,17 @@
             activity: null,
         }));
         refreshIndexedCount();
+    }
+
+    async function checkForUpdate(): Promise<void> {
+        try {
+            const update = await check();
+            if (update) {
+                console.log(`Update available: ${update.version}`);
+            }
+        } catch (e) {
+            console.error('Update check failed: ', e);
+        }
     }
 
     onMount(() => {
@@ -104,6 +116,11 @@
             for (const unlisten of unlisteners) unlisten.then((fn) => fn());
         };
     });
+
+    checkForUpdate();
+    const updateTimer = setInterval(checkForUpdate, 60 * 60 * 1000)
+
+    onDestroy(() => clearInterval(updateTimer));
 </script>
 
 {@render children()}
