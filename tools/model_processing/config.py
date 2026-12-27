@@ -39,14 +39,5 @@ MODELS = [
             "image_encoder": True,
             "text_encoder": True
         },
-    },
-    {
-        "id": "mobileclip2-s4",
-        "hub_id": "hf-hub:timm/MobileCLIP2-S4-OpenCLIP",
-        "dir": "MobileCLIP2-S4",
-        "quantize": {
-            "image_encoder": False,
-            "text_encoder": True,
-        },
     }
 ]

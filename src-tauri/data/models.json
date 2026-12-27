@@ -36,23 +36,5 @@
       "mean": [0.48145466, 0.4578275, 0.40821073],
       "std": [0.26862954, 0.26130258, 0.27577711]
     }
-  },
-  {
-    "id": "MobileCLIP",
-    "name": "MobileCLIP2 S4",
-    "description": "Fast, efficient model with strong accuracy. Best for large libraries.",
-    "image_model": "MobileCLIP2-S4/image_encoder.onnx",
-    "text_model": "MobileCLIP2-S4/text_encoder_int8.onnx",
-    "tokenizer": "MobileCLIP2-S4/tokenizer.json",
-    "image_size": 256,
-    "embedding_dim": 768,
-    "context_length": 77,
-    "text_inputs": [
-      "input_ids"
-    ],
-    "normalization": {
-      "mean": [0.48145466, 0.4578275, 0.40821073],
-      "std": [0.26862954, 0.26130258, 0.27577711]
-    }
   }
 ]
