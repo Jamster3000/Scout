@@ -103,6 +103,7 @@ def remove_fp32_for_quantized(model_dir: str, quantize: dict):
         if not quantize.get(name, False):
             continue
 
-        src = os.path.join(model_dir, f"{name}.onnx")
-        if os.path.exists(src):
-            os.remove(src)
+        for suffix in ("", ".data"):
+            path = os.path.join(model_dir, f"{name}.onnx{suffix}")
+            if os.path.exists(path):
+                os.remove(path)
