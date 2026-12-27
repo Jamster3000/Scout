@@ -4,8 +4,9 @@
     import {listen, type UnlistenFn} from "@tauri-apps/api/event";
     import {initApp, refreshIndexedCount} from "#lib/appService.ts";
     import {appStore} from "#lib/stores/appStore.ts";
+    import {modals} from "#lib/stores/modalStore.ts";
+    import {findUpdate} from "#lib/updater.ts";
     import {flashActivity} from "#lib/status.ts";
-    import {check} from '@tauri-apps/plugin-updater';
 
     let {children} = $props();
 
@@ -19,7 +20,7 @@
         const step = ms >= 600_000 ? 10_000 : ms >= 60_000 ? 5_000 : 1_000;
         return Math.round(ms / step) * step;
     }
-    
+
     function smoothEta(rawMs: number | null): number | null {
         if (rawMs === null) {
             smoothedEtaMs = null;
@@ -56,14 +57,8 @@
     }
 
     async function checkForUpdate(): Promise<void> {
-        try {
-            const update = await check();
-            if (update) {
-                console.log(`Update available: ${update.version}`);
-            }
-        } catch (e) {
-            console.error('Update check failed: ', e);
-        }
+        const update = await findUpdate();
+        if (update) modals.open("update", {update});
     }
 
     onMount(() => {
@@ -118,7 +113,7 @@
     });
 
     checkForUpdate();
-    const updateTimer = setInterval(checkForUpdate, 60 * 60 * 1000)
+    const updateTimer = setInterval(checkForUpdate, 60 * 60 * 1000);
 
     onDestroy(() => clearInterval(updateTimer));
 </script>

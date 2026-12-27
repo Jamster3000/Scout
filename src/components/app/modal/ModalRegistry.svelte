@@ -5,6 +5,7 @@
     import SettingsModal from "#components/app//modal/settings/SettingsModal.svelte";
     import DuplicatesModal from "#components/app/modal/DuplicatesModal.svelte";
     import ConfirmModal from "#components/app/modal/ConfirmModal.svelte";
+    import UpdateModal from "#components/app/modal/UpdateModal.svelte";
 </script>
 
 <CollectionsModal />
@@ -13,3 +14,4 @@
 <SettingsModal />
 <DuplicatesModal />
 <ConfirmModal/>
+<UpdateModal />
