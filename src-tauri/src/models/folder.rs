@@ -1,4 +1,4 @@
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Clone)]
 pub struct FolderInfo {
@@ -6,5 +6,5 @@ pub struct FolderInfo {
     pub auto_index: bool,
     pub last_indexed: Option<i64>,
     pub image_count: i64,
-    pub last_image_path: Option<String>
+    pub last_image_path: Option<String>,
 }

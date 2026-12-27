@@ -2,11 +2,11 @@
 //!
 //! It includes functions to load embeddings from a SQLite database, find groups of duplicates, and determine which image paths should be removed.
 
-use std::collections::HashSet;
-use rusqlite::{params, Connection};
-use crate::search::vector::{bytes_to_embedding, cosine_similarity};
-use crate::search::load_model_family;
 use crate::config::DUPLICATE_THRESHOLD;
+use crate::search::load_model_family;
+use crate::search::vector::{bytes_to_embedding, cosine_similarity};
+use rusqlite::{params, Connection};
+use std::collections::HashSet;
 
 pub type Embedded = (String, Vec<f32>);
 

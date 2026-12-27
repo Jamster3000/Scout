@@ -1,9 +1,9 @@
-pub mod index;
-pub mod search;
 pub mod collection;
 pub mod database;
-pub mod thumbnail;
-pub mod folder;
-pub mod settings;
 pub mod duplicate;
+pub mod folder;
+pub mod index;
 pub mod misc;
+pub mod search;
+pub mod settings;
+pub mod thumbnail;

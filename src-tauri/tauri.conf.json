@@ -22,7 +22,9 @@
       "csp": null,
       "assetProtocol": {
         "enable": true,
-        "scope": [ "**" ]
+        "scope": [
+          "**"
+        ]
       }
     }
   },
@@ -34,5 +36,10 @@
       "icons/128x128.png",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "requireSignedVersion": true
+    }
   }
 }

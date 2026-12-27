@@ -1,7 +1,7 @@
 //! Retrieves thumbnails and raw previews for a list of image paths from the SQLite database.
 
-use std::collections::HashMap;
 use rusqlite::{params_from_iter, Connection};
+use std::collections::HashMap;
 
 /// Retrieves thumbnails and raw previews for a list of image paths.
 /// Results come back in the same order as `paths`. Paths not found in the database are skipped.
@@ -29,9 +29,8 @@ pub fn get_thumbnails(
     }
 
     let placeholders = vec!["?"; paths.len()].join(", ");
-    let sql = format!(
-        "SELECT path, thumbnail, raw_preview FROM images WHERE path IN ({placeholders})"
-    );
+    let sql =
+        format!("SELECT path, thumbnail, raw_preview FROM images WHERE path IN ({placeholders})");
 
     let Ok(mut stmt) = conn.prepare(&sql) else {
         return vec![];
@@ -54,6 +53,10 @@ pub fn get_thumbnails(
     // Walk the requested paths in order so the output matches the input order.
     paths
         .iter()
-        .filter_map(|p| by_path.remove(p).map(|(thumb, raw)| (p.clone(), thumb, raw)))
+        .filter_map(|p| {
+            by_path
+                .remove(p)
+                .map(|(thumb, raw)| (p.clone(), thumb, raw))
+        })
         .collect()
 }

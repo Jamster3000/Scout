@@ -23,48 +23,48 @@
 #[cfg(debug_assertions)]
 #[macro_export]
 macro_rules! time_block {
-	($name:expr, $block:expr) => {{
-		let _t_start = std::time::Instant::now();
-		let _t_result = $block;
-		let _elapsed = _t_start.elapsed();
-		let _ms = _elapsed.as_secs_f64() * 1000.0;
+    ($name:expr, $block:expr) => {{
+        let _t_start = std::time::Instant::now();
+        let _t_result = $block;
+        let _elapsed = _t_start.elapsed();
+        let _ms = _elapsed.as_secs_f64() * 1000.0;
 
-		if _ms < 0.01 {
-			eprintln!("[timing] {}: {:?}", $name, _elapsed);
-		} else if _ms >= 1000.0 {
-			eprintln!("[timing] {}: {:.2}s", $name, _elapsed.as_secs_f64());
-		} else {
-			eprintln!("[timing] {}: {:.2}ms", $name, _ms);
-		}
-		_t_result
-	}};
+        if _ms < 0.01 {
+            eprintln!("[timing] {}: {:?}", $name, _elapsed);
+        } else if _ms >= 1000.0 {
+            eprintln!("[timing] {}: {:.2}s", $name, _elapsed.as_secs_f64());
+        } else {
+            eprintln!("[timing] {}: {:.2}ms", $name, _ms);
+        }
+        _t_result
+    }};
 }
 
 #[cfg(debug_assertions)]
 #[macro_export]
 macro_rules! time_start {
-	($var:ident) => {
-		let $var = std::time::Instant::now();
-	};
+    ($var:ident) => {
+        let $var = std::time::Instant::now();
+    };
 }
 
 #[cfg(debug_assertions)]
 #[macro_export]
 macro_rules! time_end {
-	($var:ident, $name:expr) => {
-		let _elapsed = $var.elapsed();
-		let _ms = _elapsed.as_secs_f64() * 1000.0;
+    ($var:ident, $name:expr) => {
+        let _elapsed = $var.elapsed();
+        let _ms = _elapsed.as_secs_f64() * 1000.0;
 
-		if _ms < 0.01 {
-			eprintln!("[timing] {}: {:?}", $name, _elapsed);
-		} else if _ms >= 1000.0 {
-			eprintln!("[timing] {}: {:.2}s", $name, _elapsed.as_secs_f64());
-		} else {
-			eprintln!("[timing] {}: {:.2}ms", $name, _ms);
-		}
-		#[allow(unused_variables)]
-		let $var = std::time::Instant::now();
-	};
+        if _ms < 0.01 {
+            eprintln!("[timing] {}: {:?}", $name, _elapsed);
+        } else if _ms >= 1000.0 {
+            eprintln!("[timing] {}: {:.2}s", $name, _elapsed.as_secs_f64());
+        } else {
+            eprintln!("[timing] {}: {:.2}ms", $name, _ms);
+        }
+        #[allow(unused_variables)]
+        let $var = std::time::Instant::now();
+    };
 }
 
 #[cfg(not(debug_assertions))]

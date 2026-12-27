@@ -1,6 +1,6 @@
 //! This module provides functions to record and estimate performance metrics for various operations.
 
-use rusqlite::{Connection, params};
+use rusqlite::{params, Connection};
 
 /// Writes performance to the database
 ///
@@ -124,8 +124,8 @@ pub fn estimate_remaining_time(
     elapsed_ms: i64,
 ) -> Option<i64> {
     // Historical per-item estimate
-    let hist_per_item_opt = estimate_operation_time(conn, operation_type, avg_file_size)
-        .map(|ms| ms as f64);
+    let hist_per_item_opt =
+        estimate_operation_time(conn, operation_type, avg_file_size).map(|ms| ms as f64);
 
     if total_files == 0 {
         return Some(0);
