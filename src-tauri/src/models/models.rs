@@ -21,4 +21,19 @@ pub struct ModelInfo {
     pub context_length: usize,
     pub text_inputs: Vec<String>,
     pub normalization: Normalization,
+    pub download: Download,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct DownloadFile {
+    pub path: String,
+    pub size: u64,
+    pub sha256: String,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct Download {
+    pub repo: String,
+    pub revision: String,
+    pub files: Vec<DownloadFile>,
 }
