@@ -8,7 +8,9 @@
 
     let isOpen = $derived($modals.update);
     let update = $derived(
-        isOpen ? (modals.getData("update") as Update | undefined) : undefined,
+        isOpen
+            ? (modals.getData("update") as {update: Update} | undefined)?.update
+            : undefined,
     );
 
     let busy = $state(false);

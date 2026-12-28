@@ -1,6 +1,6 @@
 [package]
 name = "scout"
-version = "1.2.0"
+version = "1.2.1"
 description = "Artifical Intellegence powered visual search for local image libraries."
 authors = ["Jamster"]
 edition = "2021"
