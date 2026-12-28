@@ -2,7 +2,7 @@
 	import Header from "#components/app/Header.svelte";
 	import Gallery from "#components/app/Gallery.svelte"
 	import DragOver from "#components/app/DragOver.svelte";
-	import {handleKeydown, handleWindowClick} from "#lib/selection";
+	import {handleKeydown, handleWindowClick} from "#lib/selection.ts";
 	import ModalRegistry from "#components/app/modal/ModalRegistry.svelte";
 </script>
 
@@ -13,7 +13,7 @@
 <div class="app">
 	<DragOver />
 	<Header />
-	<Gallery subtitle="Search for images or drag and drop files here"/>
+	<Gallery subtitle="Search for images or drag and drop files here. TEST"/>
 </div>
 
 <style>
