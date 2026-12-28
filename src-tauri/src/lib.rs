@@ -1,9 +1,8 @@
 use crate::config::DATABASE_FILE_NAME;
 use crate::state::AppState;
-use ort::session::Session;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use tauri::Emitter;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 mod commands;
 mod config;
@@ -26,18 +25,14 @@ pub fn get_setting(conn: &rusqlite::Connection, key: &str) -> String {
     .unwrap_or_else(|_| settings_sync::default_value(key).unwrap_or("").to_string())
 }
 
-pub fn run() {
-    // Enable ONNX Runtime verbose logging
-    std::env::set_var("ORT_RUST_LOG", "verbose");
-
+fn resolve_paths() -> (PathBuf, PathBuf) {
     let exe_dir = std::env::current_exe()
         .unwrap()
         .parent()
         .unwrap()
         .to_path_buf();
 
-    //Ensures the paths are correct for build release
-    let (models_dir, db_path) = if cfg!(debug_assertions) {
+    if cfg!(debug_assertions) {
         let root_dir = exe_dir.join("..").join("..").join("..");
         (root_dir.join("models"), root_dir.join(DATABASE_FILE_NAME))
     } else {
@@ -45,7 +40,14 @@ pub fn run() {
             exe_dir.join("_up_").join("models"),
             exe_dir.join(DATABASE_FILE_NAME),
         )
-    };
+    }
+}
+
+pub fn run() {
+    // Enable ONNX Runtime verbose logging
+    std::env::set_var("ORT_RUST_LOG", "verbose");
+
+    let (models_dir, db_path) = resolve_paths();
 
     tauri::Builder::default()
         .plugin(tauri_plugin_process::init())
@@ -57,7 +59,6 @@ pub fn run() {
             app.handle()
                 .plugin(tauri_plugin_updater::Builder::new().build())?;
 
-            // Check if there are any models already downloaded onto the local system
             let catalogue: Vec<models::models::ModelInfo> =
                 serde_json::from_str(models::models::MODELS_JSON).expect("invalid models.json");
             let any_installed = model_files::any_installed(&models_dir, &catalogue);
@@ -69,118 +70,55 @@ pub fn run() {
                 Arc::new(Mutex::new(c))
             });
 
-            if !any_installed {
-                println!("No models installed. Downloading default model.");
-                if let Some(default) = catalogue.first().cloned() {
-                    let handle = app.handle().clone();
-                    let root = models_dir.clone();
-                    std::thread::spawn(move || {
-                        model_files::download_model_with_events(&handle, &root, &default);
-                    });
-                }
-                return Ok(());
-            }
-
-            // ONNX Runtime allows one environment per process. It's created once here,
-            // kept in AppState, and shared by every session.
+            // ONNX Runtime allows one environment per process, shared by every session.
             let ort_env = ort::init()
                 .build()
                 .expect("failed to initialise ONNX Runtime");
 
-            let image_model_path = {
-                let db = conn.lock().unwrap();
-                get_setting(&db, "image_model")
-            };
-
-            let text_model_path = {
-                let db = conn.lock().unwrap();
-                get_setting(&db, "text_model")
-            };
-
-            let model_family = {
-                let db = conn.lock().unwrap();
-                get_setting(&db, "model_family")
-            };
-
-            let mut providers = Vec::new();
-
-            #[cfg(any(target_os = "windows", target_os = "linux"))]
-            {
-                // Windows/Linux builds get NVIDIA CUDA acceleration
-                providers.push(ort::ep::CUDA::default().build());
-            }
-
-            #[cfg(target_os = "macos")]
-            {
-                // Mac builds get Apple Silicon Neural Engine acceleration
-                providers.push(ort::ep::CoreML::default().build());
-            }
-
-            let image_session = time_block!("Initialize image session", {
-                Arc::new(Mutex::new(
-                    Session::builder(&ort_env)
-                        .unwrap()
-                        .with_execution_providers(&providers)
-                        .unwrap()
-                        .commit_from_file(
-                            models_dir
-                                .join(image_model_path.replace("/", std::path::MAIN_SEPARATOR_STR)),
-                        )
-                        .unwrap(),
-                ))
-            });
-
-            let text_session = time_block!("Initialize text session", {
-                Arc::new(Mutex::new(
-                    Session::builder(&ort_env)
-                        .unwrap()
-                        .with_execution_providers(&providers)
-                        .unwrap()
-                        .commit_from_file(
-                            models_dir
-                                .join(text_model_path.replace("/", std::path::MAIN_SEPARATOR_STR)),
-                        )
-                        .unwrap(),
-                ))
-            });
-
-            let tokenizer = time_block!("Initialize tokenizer", {
-                Arc::new(Mutex::new(
-                    state::load_tokenizer(&models_dir, &model_family)
-                        .expect("failed to load tokenizer"),
-                ))
-            });
-
-            let image_session_watcher = Arc::clone(&image_session);
-            let conn_watcher = Arc::clone(&conn);
-
-            // Manage the state
-            app.manage(state::AppState {
+            let models_root = models_dir.clone();
+            app.manage(AppState {
                 ort_env,
-                image_session,
-                text_session,
+                image_session: Arc::new(Mutex::new(None)),
+                text_session: Arc::new(Mutex::new(None)),
+                tokenizer: Arc::new(Mutex::new(None)),
                 conn,
-                tokenizer,
                 hwnd: 0.into(),
                 models_dir,
             });
+
+            let state = app.state::<AppState>();
 
             let hwnd = app
                 .get_webview_window("main")
                 .and_then(|w| w.hwnd().ok())
                 .map(|h| h.0 as isize)
                 .unwrap_or(0);
+            state.hwnd_set(hwnd);
 
-            app.state::<AppState>().hwnd_set(hwnd);
+            if any_installed {
+                if let Err(e) = state::load_models(&state) {
+                    eprintln!("[startup] failed to load models: {e}");
+                }
+            } else if let Some(default) = catalogue.first().cloned() {
+                println!("No models installed. Downloading default model.");
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    model_files::download_model_with_events(&handle, &models_root, &default);
+                });
+            }
 
-            let handle = app.handle().clone();
-            let handle2 = app.handle().clone();
+            // Both always start. They skip work while no model is loaded.
             watcher::startup_auto_index(
-                Arc::clone(&image_session_watcher),
-                Arc::clone(&conn_watcher),
-                handle,
+                Arc::clone(&state.image_session),
+                Arc::clone(&state.conn),
+                app.handle().clone(),
             );
-            watcher::start_watching(image_session_watcher, conn_watcher, handle2);
+            watcher::start_watching(
+                Arc::clone(&state.image_session),
+                Arc::clone(&state.conn),
+                app.handle().clone(),
+            );
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

@@ -108,12 +108,17 @@ fn get_db_path(conn: &Arc<Mutex<Connection>>) -> Option<String> {
 /// startup_auto_index(image_session, conn, app_handle);
 /// ```
 pub fn startup_auto_index(
-    image_session: Arc<Mutex<Session>>,
+    image_session: Arc<Mutex<Option<Session>>>,
     conn: Arc<Mutex<Connection>>,
     app: AppHandle,
 ) {
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(2));
+
+        if image_session.lock().unwrap().is_none() {
+            eprintln!("[watcher] no model loaded, skipping auto-index");
+            return;
+        }
 
         let folders = {
             let c = conn.lock().unwrap();
@@ -135,7 +140,10 @@ pub fn startup_auto_index(
 
         for folder in folders {
             let app_clone = app.clone();
-            let mut session = image_session.lock().unwrap();
+            let mut session_guard = image_session.lock().unwrap();
+            let Some(session) = session_guard.as_mut() else {
+                return;
+            };
 
             // Read thumbnail size from settings
             let thumbnail_size: u32 = index_conn
@@ -150,7 +158,7 @@ pub fn startup_auto_index(
 
             crate::indexer::index_directory(
                 &folder,
-                &mut session,
+                session,
                 &index_conn,
                 thumbnail_size,
                 |done, total, estimated_remaining_ms| {
@@ -165,7 +173,7 @@ pub fn startup_auto_index(
                 },
                 app.clone(),
             );
-            drop(session);
+            drop(session_guard);
 
             index_conn
                 .execute(
@@ -196,7 +204,7 @@ pub fn startup_auto_index(
 /// start_watching(image_session, conn, app_handle);
 /// ```
 pub fn start_watching(
-    image_session: Arc<Mutex<Session>>,
+    image_session: Arc<Mutex<Option<Session>>>,
     conn: Arc<Mutex<Connection>>,
     app: AppHandle,
 ) {
@@ -258,7 +266,10 @@ pub fn start_watching(
                                 .parent()
                                 .map(|p| p.to_path_buf())
                                 .unwrap_or_else(|| path.clone());
-                            let mut session = session_for_handler.lock().unwrap();
+                            let mut session_guard = session_for_handler.lock().unwrap();
+                            let Some(session) = session_guard.as_mut() else {
+                                continue;
+                            };
                             let conn = conn_for_handler.lock().unwrap();
 
                             // Read thumbnail size from settings
@@ -275,7 +286,7 @@ pub fn start_watching(
                             let app_clone = app_for_handler.clone();
                             crate::indexer::index_directory(
                                 parent.to_str().unwrap_or(""),
-                                &mut session,
+                                session,
                                 &conn,
                                 thumbnail_size,
                                 |done, total, estimated_remaining_ms| {
@@ -291,7 +302,7 @@ pub fn start_watching(
                                 app.clone(),
                             );
                             drop(conn);
-                            drop(session);
+                            drop(session_guard);
                             let _ = app_for_handler.emit("index-complete", ());
                         }
                     }

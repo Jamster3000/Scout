@@ -1,8 +1,10 @@
 pub mod download;
 use crate::models::models::{ModelDownloadProgress, ModelInfo};
+use crate::state::AppState;
 use std::fs;
 use std::path::Path;
-use tauri::{AppHandle, Emitter};
+use std::sync::Arc;
+use tauri::{AppHandle, Emitter, Manager};
 
 pub fn is_installed(models_root: &Path, model: &ModelInfo) -> bool {
     let Some(folder) = Path::new(&model.image_model).parent() else {
@@ -75,7 +77,20 @@ pub fn download_model_with_events(app: &AppHandle, models_root: &Path, model: &M
 
     match result {
         Ok(()) => {
-            let _ = app.emit("model-download-complete", &model.name);
+            let state = app.state::<AppState>();
+            match crate::state::load_models(&state) {
+                Ok(()) => {
+                    crate::watcher::startup_auto_index(
+                        Arc::clone(&state.image_session),
+                        Arc::clone(&state.conn),
+                        app.clone(),
+                    );
+                    let _ = app.emit("model-download-complete", &model.name);
+                }
+                Err(e) => {
+                    let _ = app.emit("model-download-failed", e);
+                }
+            }
         }
         Err(e) => {
             let _ = app.emit("model-download-failed", e);

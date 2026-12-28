@@ -19,9 +19,12 @@ pub async fn index_directory(path: String, app: AppHandle) -> Result<String, Str
     let path_clone = path.clone();
     let app_task = app.clone();
 
-    tokio::task::spawn_blocking(move || {
+    tokio::task::spawn_blocking(move || -> Result<(), String> {
         let state_ref = app_task.state::<AppState>();
-        let mut session = state_ref.image_session.lock().unwrap();
+        let mut session_guard = state_ref.image_session.lock().unwrap();
+        let Some(session) = session_guard.as_mut() else {
+            return Err(crate::state::NO_MODEL.to_string());
+        };
         let conn = state_ref.conn.lock().unwrap();
 
         let thumbnail_size: u32 = conn
@@ -37,7 +40,7 @@ pub async fn index_directory(path: String, app: AppHandle) -> Result<String, Str
         let progress_app = app_task.clone();
         indexer::index_directory(
             &path_clone,
-            &mut session,
+            session,
             &conn,
             thumbnail_size,
             move |done, total, estimated_remaining_ms| {
@@ -56,9 +59,10 @@ pub async fn index_directory(path: String, app: AppHandle) -> Result<String, Str
         );
 
         clear_progress(app_task.state::<AppState>().hwnd_get());
+        Ok(())
     })
     .await
-    .map_err(|e: tokio::task::JoinError| e.to_string())?;
+    .map_err(|e: tokio::task::JoinError| e.to_string())??;
 
     let _ = app.emit("index-complete", ());
 

@@ -102,64 +102,20 @@ pub async fn reload_model(app: AppHandle) -> Result<(), String> {
     tokio::task::spawn_blocking(move || -> Result<(), String> {
         let state = app.state::<AppState>();
 
-        // Load new model paths from settings
-        let (image_path, text_path, model_family) = {
+        crate::state::load_models(&state)?;
+
+        let model_family: String = {
             let conn = state
                 .conn
                 .lock()
                 .map_err(|e: std::sync::PoisonError<_>| e.to_string())?;
-            let image = conn
-                .query_row(
-                    "SELECT value FROM settings WHERE key = 'image_model'",
-                    [],
-                    |r| r.get::<_, String>(0),
-                )
-                .map_err(|e| e.to_string())?;
-            let text = conn
-                .query_row(
-                    "SELECT value FROM settings WHERE key = 'text_model'",
-                    [],
-                    |r| r.get::<_, String>(0),
-                )
-                .map_err(|e| e.to_string())?;
-            let family = conn
-                .query_row(
-                    "SELECT value FROM settings WHERE key = 'model_family'",
-                    [],
-                    |r| r.get::<_, String>(0),
-                )
-                .map_err(|e| e.to_string())?;
-            (image, text, family)
+            conn.query_row(
+                "SELECT value FROM settings WHERE key = 'model_family'",
+                [],
+                |r| r.get(0),
+            )
+            .map_err(|e| e.to_string())?
         };
-
-        // Load new sessions
-        let sep = std::path::MAIN_SEPARATOR_STR;
-
-        let new_image = ort::session::Session::builder(&state.ort_env)
-            .map_err(|e| e.to_string())?
-            .commit_from_file(state.models_dir.join(image_path.replace("/", sep)))
-            .map_err(|e| e.to_string())?;
-
-        let new_text = ort::session::Session::builder(&state.ort_env)
-            .map_err(|e| e.to_string())?
-            .commit_from_file(state.models_dir.join(text_path.replace("/", sep)))
-            .map_err(|e| e.to_string())?;
-
-        // Swap sessions
-        *state
-            .image_session
-            .lock()
-            .map_err(|e: std::sync::PoisonError<_>| e.to_string())? = new_image;
-        *state
-            .text_session
-            .lock()
-            .map_err(|e: std::sync::PoisonError<_>| e.to_string())? = new_text;
-
-        *state
-            .tokenizer
-            .lock()
-            .map_err(|e: std::sync::PoisonError<_>| e.to_string())? =
-            crate::state::load_tokenizer(&state.models_dir, &model_family)?;
 
         // Check if embeddings already exist for this model family
         let existing_count: i64 = {
@@ -220,15 +176,14 @@ pub async fn reload_model(app: AppHandle) -> Result<(), String> {
             if let Some(pixels) =
                 crate::indexer::decode::load_image_for_embedding(std::path::Path::new(path), spec)
             {
-                let embedding = crate::indexer::embed::run_batch(
-                    &mut *state
+                let embedding = {
+                    let mut session_guard = state
                         .image_session
                         .lock()
-                        .map_err(|e: std::sync::PoisonError<_>| e.to_string())?,
-                    &pixels,
-                    1,
-                    spec.size,
-                );
+                        .map_err(|e: std::sync::PoisonError<_>| e.to_string())?;
+                    let session = session_guard.as_mut().ok_or(crate::state::NO_MODEL)?;
+                    crate::indexer::embed::run_batch(session, &pixels, 1, spec.size)
+                };
                 {
                     let conn = state
                         .conn

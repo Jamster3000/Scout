@@ -109,7 +109,7 @@
             }),
 
             listen<string>("model-download-complete", () => {
-                flashActivity("Model downloaded. Restart Scout to start searching.", 0);
+                flashActivity("Model downloaded.", 0);
             }),
 
             listen<string>("model-download-failed", (event) => {
