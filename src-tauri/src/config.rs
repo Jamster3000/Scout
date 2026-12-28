@@ -33,3 +33,6 @@ pub const DIR_WALK_DEPTH: usize = 2; // The maximum depth to walk when indexing 
 pub const DIR_COUNT_CONDITION: usize = 4; // Num of directories that chooses between two different walkers
 pub const FILE_COUNT_CONDITION: usize = 40; // Num of files that chooses between two different walkers
 pub const JPEG_QUALITY: u8 = 60; // The quality of the JPEG to encode to for the model.
+
+// Model downloading
+pub const CHUNK_SIZE: usize = 64 * 1024;

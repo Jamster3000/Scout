@@ -37,3 +37,10 @@ pub struct Download {
     pub revision: String,
     pub files: Vec<DownloadFile>,
 }
+
+#[derive(Clone, Serialize)]
+pub struct ModelDownloadProgress {
+    pub file_index: usize,
+    pub file_count: usize,
+    pub percent: u8,
+}

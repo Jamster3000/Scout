@@ -11,6 +11,7 @@ mod db;
 mod diagnostics;
 mod duplicate;
 mod indexer;
+mod model_files;
 mod models;
 mod platform;
 mod search;
@@ -48,7 +49,6 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
@@ -57,17 +57,35 @@ pub fn run() {
             app.handle()
                 .plugin(tauri_plugin_updater::Builder::new().build())?;
 
-            // ONNX Runtime allows one environment per process. It's created once here,
-            // kept in AppState, and shared by every session.
-            let ort_env = ort::init()
-                .build()
-                .expect("failed to initialise ONNX Runtime");
+            // Check if there are any models already downloaded onto the local system
+            let catalogue: Vec<models::models::ModelInfo> =
+                serde_json::from_str(models::models::MODELS_JSON).expect("invalid models.json");
+            let any_installed = model_files::any_installed(&models_dir, &catalogue);
+            println!("Models installed on disk: {any_installed}");
 
             let conn = time_block!("Initialize database connection", {
                 let mut c = db::open(db_path.to_str().unwrap()).unwrap();
                 settings_sync::sync(&mut c).expect("failed to sync settings");
                 Arc::new(Mutex::new(c))
             });
+
+            if !any_installed {
+                println!("No models installed. Downloading default model.");
+                if let Some(default) = catalogue.first().cloned() {
+                    let handle = app.handle().clone();
+                    let root = models_dir.clone();
+                    std::thread::spawn(move || {
+                        model_files::download_model_with_events(&handle, &root, &default);
+                    });
+                }
+                return Ok(());
+            }
+
+            // ONNX Runtime allows one environment per process. It's created once here,
+            // kept in AppState, and shared by every session.
+            let ort_env = ort::init()
+                .build()
+                .expect("failed to initialise ONNX Runtime");
 
             let image_model_path = {
                 let db = conn.lock().unwrap();
@@ -203,10 +221,11 @@ pub fn run() {
         ])
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                let state = window.state::<AppState>();
-                if state.image_session.try_lock().is_err() {
-                    api.prevent_close();
-                    let _ = window.emit("close-requested-while-indexing", ());
+                if let Some(state) = window.try_state::<AppState>() {
+                    if state.image_session.try_lock().is_err() {
+                        api.prevent_close();
+                        let _ = window.emit("close-requested-while-indexing", ());
+                    }
                 }
             }
         })

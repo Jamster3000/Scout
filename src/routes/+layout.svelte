@@ -102,6 +102,19 @@
             listen("index-complete", () => {
                 finishIndexing();
             }),
+
+            listen<{ file_index: number, file_count: number; percent: number }>("model-download-progress", (event) => {
+                const {file_index, file_count, percent} = event.payload;
+                flashActivity(`Downloading model: file ${file_index + 1} of ${file_count}, ${percent}%`, 0);
+            }),
+
+            listen<string>("model-download-complete", () => {
+                flashActivity("Model downloaded. Restart Scout to start searching.", 0);
+            }),
+
+            listen<string>("model-download-failed", (event) => {
+                flashActivity(`Model download failed: ${event.payload}`, 0);
+            }),
         ];
 
         initApp();
