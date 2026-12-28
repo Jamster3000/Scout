@@ -109,7 +109,7 @@
             }),
 
             listen<string>("model-download-complete", () => {
-                flashActivity("Model downloaded.", 0);
+                flashActivity("Model downloaded THIS IS A TEST.", 0);
             }),
 
             listen<string>("model-download-failed", (event) => {
