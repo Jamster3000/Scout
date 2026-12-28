@@ -1,5 +1,13 @@
+## Version 2.0.0
+
+This version is a breaking change! This is a whole clean up, improved and generally given more love than it originally had. This includes a massive quantity of database and model changes that are not supported with older, non-python versions.
+
+Unfortunately, there is no support to migrate to the newer 2.0.0, this will mean an entirely new start per user for any users having older versions of Scout.
+
 ## What's new
- - Nothing new here
+ - Models are no longer bundled in with the app. On first install it will download the default model Clip ViT-B16 if it isn't already installed. This is applicable for other model as well.
+ - Added update functionality, Scout can check for updates and prompt to update. This is optional and can be ignored to avoid moving onto later updates.
 
 ## Under the Hood
- - Due to an error in how some update data was stored in memory, updating to a newer version of Scout was impossible.
+ - Removed `MobileCLIP` as an available model as the licence couldn't be supported for Scout.
+ - Redesigned many of the modals and other components to be cleaner and look nicer.
