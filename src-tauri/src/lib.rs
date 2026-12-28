@@ -1,8 +1,8 @@
 use crate::config::DATABASE_FILE_NAME;
 use crate::state::AppState;
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use tauri::{Emitter, Manager};
+use tauri::Emitter;
+use tauri::Manager;
 
 mod commands;
 mod config;
@@ -22,42 +22,40 @@ pub fn get_setting(conn: &rusqlite::Connection, key: &str) -> String {
     conn.query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| {
         row.get(0)
     })
-    .unwrap_or_else(|_| settings_sync::default_value(key).unwrap_or("").to_string())
-}
-
-fn resolve_paths() -> (PathBuf, PathBuf) {
-    let exe_dir = std::env::current_exe()
-        .unwrap()
-        .parent()
-        .unwrap()
-        .to_path_buf();
-
-    if cfg!(debug_assertions) {
-        let root_dir = exe_dir.join("..").join("..").join("..");
-        (root_dir.join("models"), root_dir.join(DATABASE_FILE_NAME))
-    } else {
-        (
-            exe_dir.join("_up_").join("models"),
-            exe_dir.join(DATABASE_FILE_NAME),
-        )
-    }
+        .unwrap_or_else(|_| settings_sync::default_value(key).unwrap_or("").to_string())
 }
 
 pub fn run() {
     // Enable ONNX Runtime verbose logging
     std::env::set_var("ORT_RUST_LOG", "verbose");
 
-    let (models_dir, db_path) = resolve_paths();
-
     tauri::Builder::default()
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
-        .setup(move |app| {
+        .setup(|app| {
             #[cfg(desktop)]
             app.handle()
                 .plugin(tauri_plugin_updater::Builder::new().build())?;
+
+            // Release builds keep data in the app data folder, which the uninstaller's
+            // "delete application data" option removes. Debug builds keep it at the project root.
+            let data_dir = if cfg!(debug_assertions) {
+                std::env::current_exe()
+                    .unwrap()
+                    .parent()
+                    .unwrap()
+                    .join("..")
+                    .join("..")
+                    .join("..")
+            } else {
+                app.path().app_data_dir().expect("failed to resolve app data dir")
+            };
+            std::fs::create_dir_all(&data_dir).expect("failed to create data dir");
+
+            let models_dir = data_dir.join("models");
+            let db_path = data_dir.join(DATABASE_FILE_NAME);
 
             let catalogue: Vec<models::models::ModelInfo> =
                 serde_json::from_str(models::models::MODELS_JSON).expect("invalid models.json");

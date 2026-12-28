@@ -12,3 +12,4 @@ Unfortunately, there is no support to migrate to the newer 2.0.0, this will mean
 ## Under the Hood
  - Removed `MobileCLIP` as an available model as the licence couldn't be supported for Scout.
  - Redesigned many of the modals and other components to be cleaner and look nicer.
+ - The database and models are included in "%APPDATA%\com.jamster.scout" which allows the "delete application data" option in the uninstaller wizard to actually find and uninstall the data.

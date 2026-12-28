@@ -10,3 +10,4 @@
 /tools/model_processing/models/
 /int8_models/
 /src-tauri/gen/schemas/
+/build/
