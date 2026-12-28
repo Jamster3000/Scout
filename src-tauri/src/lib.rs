@@ -22,13 +22,10 @@ pub fn get_setting(conn: &rusqlite::Connection, key: &str) -> String {
     conn.query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| {
         row.get(0)
     })
-        .unwrap_or_else(|_| settings_sync::default_value(key).unwrap_or("").to_string())
+    .unwrap_or_else(|_| settings_sync::default_value(key).unwrap_or("").to_string())
 }
 
 pub fn run() {
-    // Enable ONNX Runtime verbose logging
-    std::env::set_var("ORT_RUST_LOG", "verbose");
-
     tauri::Builder::default()
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_opener::init())
@@ -50,7 +47,9 @@ pub fn run() {
                     .join("..")
                     .join("..")
             } else {
-                app.path().app_data_dir().expect("failed to resolve app data dir")
+                app.path()
+                    .app_data_dir()
+                    .expect("failed to resolve app data dir")
             };
             std::fs::create_dir_all(&data_dir).expect("failed to create data dir");
 

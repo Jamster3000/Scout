@@ -1,7 +1,7 @@
 {
   "name": "scout",
   "version": "2.0.0",
-  "description": "",
+  "description": "Artificial Intelligence powered visual search for local image libraries.",
   "type": "module",
   "scripts": {
     "dev": "vite dev",

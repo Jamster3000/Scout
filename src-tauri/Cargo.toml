@@ -1,9 +1,9 @@
 [package]
 name = "scout"
 version = "2.0.0"
-description = "Artifical Intellegence powered visual search for local image libraries."
+description = "Artificial Intelligence powered visual search for local image libraries."
 authors = ["Jamster"]
-edition = "2021"
+edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
