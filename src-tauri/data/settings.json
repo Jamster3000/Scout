@@ -19,6 +19,10 @@
     {
       "id": "notifications",
       "label": "Notifications"
+    },
+    {
+      "id": "about",
+      "label": "About"
     }
   ],
   "settings": [

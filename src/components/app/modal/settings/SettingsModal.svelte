@@ -10,10 +10,13 @@
     import Button from "#components/ui/Button.svelte";
     import SettingsSidebar from "#components/app/modal/settings/SettingsSidebar.svelte";
     import SettingsPanel from "#components/app/modal/settings/SettingsPanel.svelte";
+    import AboutSection from "#components/app/modal/settings/AboutSection.svelte";
     import {IconChevronRight} from "@tabler/icons-svelte-runes";
     import {searchStore} from "#lib/stores/searchStore.ts";
 
-    const customSections: Record<string, Component> = {};
+    const customSections: Record<string, Component> = {
+        about: AboutSection,
+    };
 
     let activeId = $state(settingCategories[0]?.id ?? "");
     let availableModels: Model[] = $state([]);

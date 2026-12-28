@@ -7,6 +7,7 @@ Unfortunately, there is no support to migrate to the newer 2.0.0, this will mean
 ## What's new
  - Models are no longer bundled in with the app. On first install it will download the default model Clip ViT-B16 if it isn't already installed. This is applicable for other model as well.
  - Added update functionality, Scout can check for updates and prompt to update. This is optional and can be ignored to avoid moving onto later updates.
+ - Added an "about" section to settings that includes the local app version.
 
 ## Under the Hood
  - Removed `MobileCLIP` as an available model as the licence couldn't be supported for Scout.

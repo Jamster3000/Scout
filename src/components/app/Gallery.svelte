@@ -108,7 +108,7 @@
         justify-content: space-between;
         align-items: center;
         padding: 9px 0;
-        font-size: 11px;
+        font-size: var(--font-small);
         color: var(--primary-light);
         letter-spacing: 1px;
         border-bottom: var(--border-small) solid var(--primary-dark);
