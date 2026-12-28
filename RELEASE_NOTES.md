@@ -1,5 +1,5 @@
 ## What's new
- - Added update functionality. On startup, Scout will check to see if there is an update available.
+ - Nothing new here
 
 ## Under the Hood
- - CLIP models are no longer provided with the installation to keep sizes down. They are now downloaded on first run of the program.
+ - Due to an error in how some update data was stored in memory, updating to a newer version of Scout was impossible.
