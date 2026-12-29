@@ -4,6 +4,7 @@ pub mod duplicate;
 pub mod folder;
 pub mod index;
 pub mod misc;
+pub mod model_manager;
 pub mod search;
 pub mod settings;
 pub mod thumbnail;

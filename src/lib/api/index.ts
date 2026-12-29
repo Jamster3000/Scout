@@ -7,3 +7,4 @@ export * from './search';
 export * from './database';
 export * from './indexing';
 export * from './misc';
+export * from './models.ts';

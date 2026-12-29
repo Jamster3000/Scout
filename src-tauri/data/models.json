@@ -2,7 +2,8 @@
   {
     "id": "CLIP ViT-B-16",
     "name": "CLIP ViT-B-16",
-    "description": "Compact model suitable for general use.",
+    "description": "The default model. It's quantised to INT8, which keeps the files small and makes searching and indexing quicker.",
+    "trade_offs": "Built for English only. Searches in other languages won't work well.",
     "image_model": "CLIP ViT-B-16/image_encoder_int8.onnx",
     "text_model": "CLIP ViT-B-16/text_encoder_int8.onnx",
     "tokenizer": "CLIP ViT-B-16/tokenizer.json",
@@ -14,23 +15,44 @@
       "attention_mask"
     ],
     "normalization": {
-      "mean": [0.48145466, 0.4578275, 0.40821073],
-      "std": [0.26862954, 0.26130258, 0.27577711]
+      "mean": [
+        0.48145466,
+        0.4578275,
+        0.40821073
+      ],
+      "std": [
+        0.26862954,
+        0.26130258,
+        0.27577711
+      ]
     },
     "download": {
       "repo": "jamster3000/clip-vit-b-16",
       "revision": "1044928b894248eec1ef1bab77d46a61f67e5ef2",
       "files": [
-        { "path": "image_encoder_int8.onnx", "size": 87738009, "sha256": "a4d84cc7a0f498c5e514f81ad6d591b7908eabc03a4d6532307f9c3490a39ef7" },
-        { "path": "text_encoder_int8.onnx", "size": 64924426, "sha256": "f9e43f875c25c09baf3b376ecfb73ca4969a34e02b03cf9c9659cb43ea64c14f" },
-        { "path": "tokenizer.json", "size": 3642073, "sha256": "6d9109cc838977f3ca94a379eec36aecc7c807e1785cd729660ca2fc0171fb35" }
+        {
+          "path": "image_encoder_int8.onnx",
+          "size": 87738009,
+          "sha256": "a4d84cc7a0f498c5e514f81ad6d591b7908eabc03a4d6532307f9c3490a39ef7"
+        },
+        {
+          "path": "text_encoder_int8.onnx",
+          "size": 64924426,
+          "sha256": "f9e43f875c25c09baf3b376ecfb73ca4969a34e02b03cf9c9659cb43ea64c14f"
+        },
+        {
+          "path": "tokenizer.json",
+          "size": 3642073,
+          "sha256": "6d9109cc838977f3ca94a379eec36aecc7c807e1785cd729660ca2fc0171fb35"
+        }
       ]
     }
   },
   {
     "id": "MetaCLIP2",
     "name": "MetaCLIP 2 ViT-B-16 (worldwide)",
-    "description": "Multilingual model trained on worldwide web data. Good for searches in languages other than English.",
+    "description": "Understands searches in over 300 languages, not just English. It's also quantised to INT8.",
+    "trade_offs": "May be less accurate than English-only models for English searches. Slightly heavier and slower model.",
     "image_model": "MetaCLIP2 ViT-B-16/image_encoder_int8.onnx",
     "text_model": "MetaCLIP2 ViT-B-16/text_encoder_int8.onnx",
     "tokenizer": "MetaCLIP2 ViT-B-16/tokenizer.json",
@@ -42,16 +64,36 @@
       "attention_mask"
     ],
     "normalization": {
-      "mean": [0.48145466, 0.4578275, 0.40821073],
-      "std": [0.26862954, 0.26130258, 0.27577711]
+      "mean": [
+        0.48145466,
+        0.4578275,
+        0.40821073
+      ],
+      "std": [
+        0.26862954,
+        0.26130258,
+        0.27577711
+      ]
     },
     "download": {
       "repo": "jamster3000/metaclip-2-worldwide-b16",
       "revision": "d4a8125e6bc425699797eea1e460fb85e2586c09",
       "files": [
-        { "path": "image_encoder_int8.onnx", "size": 87875923, "sha256": "70b889c8525f0e7f982f60bb4ef05a53df4f4d741e82d73ba0d9eaacf03f97f6" },
-        { "path": "text_encoder_int8.onnx", "size": 501407858, "sha256": "dc6faa4adb51b31590c8231f7311980954aa95b1b21c90b4a6ba0b56fce2bc19" },
-        { "path": "tokenizer.json", "size": 61333552, "sha256": "10b0afd5797780988eade22ab6dd8a50b7a4a4cc875196ae9e19af94d57b61f5" }
+        {
+          "path": "image_encoder_int8.onnx",
+          "size": 87875923,
+          "sha256": "70b889c8525f0e7f982f60bb4ef05a53df4f4d741e82d73ba0d9eaacf03f97f6"
+        },
+        {
+          "path": "text_encoder_int8.onnx",
+          "size": 501407858,
+          "sha256": "dc6faa4adb51b31590c8231f7311980954aa95b1b21c90b4a6ba0b56fce2bc19"
+        },
+        {
+          "path": "tokenizer.json",
+          "size": 61333552,
+          "sha256": "10b0afd5797780988eade22ab6dd8a50b7a4a4cc875196ae9e19af94d57b61f5"
+        }
       ]
     }
   }

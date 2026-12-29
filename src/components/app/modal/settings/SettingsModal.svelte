@@ -6,12 +6,10 @@
     import {appSettings, settingCategories, settingDefs} from "#lib/stores/settingsStore.ts";
     import type {Model} from "#lib/types/model.ts";
     import Modal from "#components/ui/Modal.svelte";
-    import Tooltip from "#components/ui/Tooltip.svelte";
     import Button from "#components/ui/Button.svelte";
     import SettingsSidebar from "#components/app/modal/settings/SettingsSidebar.svelte";
     import SettingsPanel from "#components/app/modal/settings/SettingsPanel.svelte";
     import AboutSection from "#components/app/modal/settings/AboutSection.svelte";
-    import {IconChevronRight} from "@tabler/icons-svelte-runes";
     import {searchStore} from "#lib/stores/searchStore.ts";
 
     const customSections: Record<string, Component> = {
@@ -20,19 +18,19 @@
 
     let activeId = $state(settingCategories[0]?.id ?? "");
     let availableModels: Model[] = $state([]);
-    let showDropdown = $state(false);
-    let selectContainer: HTMLElement | undefined = $state();
     let findingDuplicates = $state(false);
     let duplicateStatus = $state<string | null>(null);
 
     let active = $derived(settingCategories.find((c) => c.id === activeId));
     let defs = $derived(settingDefs.filter((d) => d.category === activeId));
     let CustomSection = $derived(customSections[activeId]);
+    let currentModelName = $derived(
+        availableModels.find((m) => m.id === $appSettings.model_family)?.name ?? "Not set",
+    );
 
     $effect(() => {
         if (!$modals.settings) {
             activeId = settingCategories[0]?.id ?? "";
-            showDropdown = false;
         }
     });
 
@@ -45,38 +43,12 @@
     });
 
     function close() {
-        showDropdown = false;
         modals.close("settings");
     }
 
-    function selectModel(model: Model) {
-        showDropdown = false;
-        if (model.id === $appSettings.model_family) return;
-        modals.open("confirmation", {
-            title: "Switch Model",
-            message:
-                "Switching models may require Scout to re-analyse your images, but if you've used this model before it'll switch much quicker. Your folders and collections won't be affected.",
-            confirmText: "Switch Model",
-            confirmVariant: "danger",
-            onConfirm: () => confirmModelChange(model),
-        });
-    }
-
-    async function confirmModelChange(model: Model) {
-        try {
-            await api.setSettings("model_family", model.id);
-            await api.setSettings("image_model", model.image_model);
-            await api.setSettings("text_model", model.text_model);
-            await api.reloadModels();
-            appSettings.update((s) => ({
-                ...s,
-                model_family: model.id,
-                image_model: model.image_model,
-                text_model: model.text_model,
-            }));
-        } catch (e) {
-            console.error("Failed to change model:", e);
-        }
+    function openModelManager() {
+        close();
+        modals.open("modelManager");
     }
 
     async function runDuplicateFind() {
@@ -127,15 +99,7 @@
             console.error("Failed to clear database:", e);
         }
     }
-
-    function handleWindowClick(e: MouseEvent) {
-        if (showDropdown && selectContainer && e.target instanceof Node && !selectContainer.contains(e.target)) {
-            showDropdown = false;
-        }
-    }
 </script>
-
-<svelte:window onclick={handleWindowClick} />
 
 <Modal
         isOpen={$modals.settings}
@@ -155,35 +119,9 @@
                         <div class="row">
                             <div class="text">
                                 <span class="label">Embedding model</span>
-                                <span class="hint">Changes take effect after app restart. Requires re-indexing.</span>
+                                <span class="hint">Current model: {currentModelName}. Download, switch or delete models.</span>
                             </div>
-                            <div class="model-control" bind:this={selectContainer}>
-                                <div class="custom-select">
-                                    <Tooltip text="Choose the CLIP model used for image and text embeddings" position="left">
-                                        <button type="button" class="custom-select-button" onclick={() => (showDropdown = !showDropdown)}>
-											<span class="selected-text">
-												{availableModels.find((m) => m.id === $appSettings.model_family)?.name ?? "Select model"}
-											</span>
-                                            <IconChevronRight size={18} class={showDropdown ? "select-chevron open" : "select-chevron"} />
-                                        </button>
-                                    </Tooltip>
-
-                                    {#if showDropdown}
-                                        <div class="custom-select-dropdown">
-                                            {#each availableModels as model (model.id)}
-                                                <button
-                                                        type="button"
-                                                        class={['custom-select-option', { selected: $appSettings.model_family === model.id }]}
-                                                        onclick={() => selectModel(model)}
-                                                >
-                                                    <div class="option-name">{model.name}</div>
-                                                    <div class="option-description">{model.description}</div>
-                                                </button>
-                                            {/each}
-                                        </div>
-                                    {/if}
-                                </div>
-                            </div>
+                            <Button variant="primary" fontSize="small" onclick={openModelManager}>Manage models</Button>
                         </div>
                     </div>
                 </section>
@@ -286,140 +224,15 @@
         line-height: 1.4;
     }
 
-    .model-control {
-        position: relative;
-        flex-shrink: 0;
-        width: 260px;
-    }
-
-    .custom-select {
-        position: relative;
-        width: 100%;
-    }
-
-    .custom-select-dropdown {
-        position: absolute;
-        top: 100%;
-        left: 0;
-        right: 0;
-        background: var(--header-background);
-        border: var(--border-small) solid var(--primary-dark);
-        border-top: none;
-        border-radius: 0 0 7px 7px;
-        margin-top: -1px;
-        z-index: 100;
-        max-height: 300px;
-        overflow-y: auto;
-        box-shadow: var(--shadow-card);
+    .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
     }
 
     @media (max-width: 680px) {
         .settings {
             grid-template-columns: 1fr;
         }
-    }
-
-
-    .custom-select {
-        position: relative;
-        width: 100%;
-        min-width: 250px;
-    }
-
-    .custom-select-button {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        width: 100%;
-        padding: 8px 12px;
-        background: var(--header-background);
-        border: var(--border-small) solid var(--primary-dark);
-        border-radius: 7px;
-        color: var(--text-color);
-        font-size: var(--font-small);
-        cursor: pointer;
-        transition: border-color 0.2s;
-    }
-
-    .custom-select-button:hover,
-    .custom-select-button:focus {
-        outline: none;
-        border-color: var(--primary);
-    }
-
-    .selected-text {
-        flex: 1;
-        text-align: left;
-    }
-
-    :global(.select-chevron) {
-        transition: transform 0.2s ease;
-        flex-shrink: 0;
-    }
-
-    :global(.select-chevron.open) {
-        transform: rotate(90deg);
-    }
-
-    .custom-select-dropdown {
-        position: absolute;
-        top: 100%;
-        left: 0;
-        right: 0;
-        background: var(--header-background);
-        border: var(--border-small) solid var(--primary-dark);
-        border-top: none;
-        border-radius: 0 0 7px 7px;
-        margin-top: -1px;
-        z-index: 100;
-        max-height: 300px;
-        overflow-y: auto;
-        box-shadow: var(--shadow-card);
-    }
-
-    .custom-select-option {
-        display: block;
-        width: 100%;
-        padding: 12px;
-        background: transparent;
-        border: none;
-        border-bottom: var(--border-small) solid var(--primary-dark);
-        color: var(--text-color);
-        text-align: left;
-        cursor: pointer;
-        transition: background-color 0.2s;
-    }
-
-    .custom-select-option:last-child {
-        border-bottom: none;
-    }
-
-    .custom-select-option:hover {
-        background: var(--primary-tint-soft);
-    }
-
-    .custom-select-option.selected {
-        background: var(--primary-tint-medium);
-        border-left: 2px solid var(--primary);
-        padding-left: 10px;
-    }
-
-    .option-name {
-        font-weight: 700;
-        color: var(--primary-light);
-        margin-bottom: 4px;
-    }
-
-    .option-description {
-        font-size: 11px;
-        color: var(--text-color);
-        line-height: 1.4;
-        word-wrap: break-word;
-        white-space: normal;
-    }
-    .stack {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
     }
 </style>

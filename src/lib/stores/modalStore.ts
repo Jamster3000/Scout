@@ -8,7 +8,8 @@ export type ModalType =
 	| 'index'
 	| 'manageFolders'
 	| 'settings'
-	| 'update';
+	| 'update'
+	| 'modelManager';
 
 type ModalStore = Record<ModalType, boolean>;
 type ModalData = Record<string, unknown>;
@@ -24,6 +25,7 @@ const initialState: ModalStore = {
 	manageFolders: false,
 	settings: false,
 	update: false,
+	modelManager: false,
 };
 
 function createModalStore() {

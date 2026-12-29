@@ -112,8 +112,8 @@
                 flashActivity("Model downloaded.", 0);
             }),
 
-            listen<string>("model-download-failed", (event) => {
-                flashActivity(`Model download failed: ${event.payload}`, 0);
+            listen<{ model_id: string; message: string }>("model-download-failed", (event) => {
+                flashActivity(`Model download failed: ${event.payload.message}`, 0);
             }),
         ];
 

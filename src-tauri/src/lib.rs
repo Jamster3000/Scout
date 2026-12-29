@@ -82,6 +82,7 @@ pub fn run() {
                 hwnd: 0.into(),
                 models_dir,
             });
+            app.manage(model_files::DownloadLock::default());
 
             let state = app.state::<AppState>();
 
@@ -98,10 +99,9 @@ pub fn run() {
                 }
             } else if let Some(default) = catalogue.first().cloned() {
                 println!("No models installed. Downloading default model.");
-                let handle = app.handle().clone();
-                std::thread::spawn(move || {
-                    model_files::download_model_with_events(&handle, &models_root, &default);
-                });
+                if let Err(e) = model_files::spawn_download(app.handle(), models_root, default) {
+                    eprintln!("[startup] failed to start default download: {e}");
+                }
             }
 
             // Both always start. They skip work while no model is loaded.
@@ -153,6 +153,9 @@ pub fn run() {
             commands::collection::get_collection_count,
             commands::misc::get_available_models,
             commands::misc::reload_model,
+            commands::model_manager::get_model_status,
+            commands::model_manager::delete_model,
+            commands::model_manager::start_model_download,
         ])
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {

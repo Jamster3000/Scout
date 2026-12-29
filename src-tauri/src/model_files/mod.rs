@@ -1,10 +1,40 @@
 pub mod download;
-use crate::models::models::{ModelDownloadProgress, ModelInfo};
+
+use crate::models::models::ModelInfo;
+use crate::platform::taskbar::{clear_progress, set_progress};
 use crate::state::AppState;
+use serde::Serialize;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_notification::NotificationExt;
+
+#[derive(Default)]
+pub struct DownloadLock(Arc<AtomicBool>);
+
+struct DownloadGuard(Arc<AtomicBool>);
+
+impl Drop for DownloadGuard {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+
+#[derive(Clone, Serialize)]
+pub struct DownloadProgress {
+    pub model_id: String,
+    pub file_index: usize,
+    pub file_count: usize,
+    pub percent: u8,
+}
+
+#[derive(Clone, Serialize)]
+pub struct DownloadOutcome {
+    pub model_id: String,
+    pub message: String,
+}
 
 pub fn is_installed(models_root: &Path, model: &ModelInfo) -> bool {
     let Some(folder) = Path::new(&model.image_model).parent() else {
@@ -53,10 +83,15 @@ pub fn download_model(
     Ok(())
 }
 
-pub fn download_model_with_events(app: &AppHandle, models_root: &Path, model: &ModelInfo) {
+fn download_and_activate(
+    app: &AppHandle,
+    models_root: &Path,
+    model: &ModelInfo,
+) -> Result<(), String> {
     let mut last: Option<(usize, u8)> = None;
+    let hwnd = app.state::<AppState>().hwnd_get();
 
-    let result = download_model(models_root, model, &mut |index, count, done, total| {
+    download_model(models_root, model, &mut |index, count, done, total| {
         let percent = if total == 0 {
             100
         } else {
@@ -66,34 +101,105 @@ pub fn download_model_with_events(app: &AppHandle, models_root: &Path, model: &M
             last = Some((index, percent));
             let _ = app.emit(
                 "model-download-progress",
-                ModelDownloadProgress {
+                DownloadProgress {
+                    model_id: model.id.clone(),
                     file_index: index,
                     file_count: count,
                     percent,
                 },
             );
+            set_progress(hwnd, percent as usize, 100);
+        }
+    })?;
+
+    let state = app.state::<AppState>();
+    let is_active = state
+        .conn
+        .lock()
+        .map(|conn| crate::get_setting(&conn, "model_family") == model.id)
+        .unwrap_or(false);
+
+    if is_active {
+        crate::state::load_models(&state)?;
+        crate::watcher::startup_auto_index(
+            Arc::clone(&state.image_session),
+            Arc::clone(&state.conn),
+            app.clone(),
+        );
+    }
+
+    Ok(())
+}
+
+pub fn spawn_download(
+    app: &AppHandle,
+    models_root: PathBuf,
+    model: ModelInfo,
+) -> Result<(), String> {
+    let flag = Arc::clone(&app.state::<DownloadLock>().0);
+
+    if flag
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .is_err()
+    {
+        return Err("Another model is already downloading.".to_string());
+    }
+
+    let guard = DownloadGuard(flag);
+    let handle = app.clone();
+
+    std::thread::spawn(move || {
+        let outcome = download_and_activate(&handle, &models_root, &model);
+
+        // Release the lock before reporting, so a new download can start as soon as the UI hears about this one.
+        drop(guard);
+
+        // Remove the taskbar progress bar whether the download worked or not.
+        let hwnd = handle.state::<AppState>().hwnd_get();
+        clear_progress(hwnd);
+
+        match outcome {
+            Ok(()) => {
+                notify_download_complete(&handle, &model.name);
+                let _ = handle.emit(
+                    "model-download-complete",
+                    DownloadOutcome {
+                        model_id: model.id.clone(),
+                        message: String::new(),
+                    },
+                );
+            }
+            Err(message) => {
+                let _ = handle.emit(
+                    "model-download-failed",
+                    DownloadOutcome {
+                        model_id: model.id.clone(),
+                        message,
+                    },
+                );
+            }
         }
     });
 
-    match result {
-        Ok(()) => {
-            let state = app.state::<AppState>();
-            match crate::state::load_models(&state) {
-                Ok(()) => {
-                    crate::watcher::startup_auto_index(
-                        Arc::clone(&state.image_session),
-                        Arc::clone(&state.conn),
-                        app.clone(),
-                    );
-                    let _ = app.emit("model-download-complete", &model.name);
-                }
-                Err(e) => {
-                    let _ = app.emit("model-download-failed", e);
-                }
-            }
-        }
-        Err(e) => {
-            let _ = app.emit("model-download-failed", e);
-        }
+    Ok(())
+}
+
+fn notify_download_complete(app: &AppHandle, model_name: &str) {
+    let enabled = app
+        .state::<AppState>()
+        .conn
+        .lock()
+        .map(|conn| crate::get_setting(&conn, "notify_on_complete") == "1")
+        .unwrap_or(false);
+
+    if !enabled {
+        return;
     }
+
+    let _ = app
+        .notification()
+        .builder()
+        .title("Scout")
+        .body(format!("{model_name} has finished downloading."))
+        .show();
 }

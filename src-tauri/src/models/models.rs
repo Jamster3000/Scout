@@ -13,6 +13,7 @@ pub struct ModelInfo {
     pub id: String,
     pub name: String,
     pub description: String,
+    pub trade_offs: String,
     pub image_model: String,
     pub text_model: String,
     pub tokenizer: String,
@@ -36,11 +37,4 @@ pub struct Download {
     pub repo: String,
     pub revision: String,
     pub files: Vec<DownloadFile>,
-}
-
-#[derive(Clone, Serialize)]
-pub struct ModelDownloadProgress {
-    pub file_index: usize,
-    pub file_count: usize,
-    pub percent: u8,
 }
