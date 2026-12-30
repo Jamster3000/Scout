@@ -2,7 +2,7 @@
 //! including saving folders, retrieving watched folders, and getting folder statistics.
 
 use crate::models::folder::FolderInfo;
-use crate::state::AppState;
+use crate::models::state::AppState;
 use tauri::State;
 
 /// Opens the specified folder in the system's file explorer.

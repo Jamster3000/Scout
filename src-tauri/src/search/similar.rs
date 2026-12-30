@@ -1,9 +1,8 @@
-use rusqlite::{params, Connection};
-
-use super::query::CANDIDATES_SQL_FOR_SIMILAR;
-use super::vector::{bytes_to_embedding, cosine_similarity};
-use super::{load_model_family, read_candidate, sort_by_score_desc, ScoredImage};
+use crate::search::common::{ScoredImage, load_model_family, read_candidate, sort_by_score_desc};
+use crate::search::query::CANDIDATES_SQL_FOR_SIMILAR;
+use crate::search::vector::{bytes_to_embedding, cosine_similarity};
 use crate::{time_block, time_end, time_start};
+use rusqlite::{Connection, params};
 
 /// Loads the stored embedding for one image under the active model family.
 const SOURCE_EMBEDDING_SQL: &str = "SELECT e.embedding

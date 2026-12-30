@@ -4,8 +4,9 @@
 
 use crate::config::{DEBOUNCE_TIME, EXTENSIONS};
 use crate::db::open;
+use crate::indexer::index;
 use crate::models::index::IndexProgress;
-use notify_debouncer_mini::{new_debouncer, notify::RecursiveMode, DebounceEventResult};
+use notify_debouncer_mini::{DebounceEventResult, new_debouncer, notify::RecursiveMode};
 use ort::session::Session;
 use rusqlite::Connection;
 use std::path::{Path, PathBuf};
@@ -156,7 +157,7 @@ pub fn startup_auto_index(
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(224);
 
-            crate::indexer::index_directory(
+            index::index_directory(
                 &folder,
                 session,
                 &index_conn,
@@ -284,7 +285,7 @@ pub fn start_watching(
                                 .unwrap_or(224);
 
                             let app_clone = app_for_handler.clone();
-                            crate::indexer::index_directory(
+                            index::index_directory(
                                 parent.to_str().unwrap_or(""),
                                 session,
                                 &conn,

@@ -1,8 +1,8 @@
 use crate::config::JPEG_QUALITY;
-use crate::models::models::ModelInfo;
+use crate::models::models::ModelSpec;
 use crate::time_block;
 use fast_image_resize::{
-    images::Image, FilterType as FirFilter, PixelType, ResizeAlg, ResizeOptions, Resizer,
+    FilterType as FirFilter, PixelType, ResizeAlg, ResizeOptions, Resizer, images::Image,
 };
 use std::sync::LazyLock;
 
@@ -18,24 +18,6 @@ thread_local! {
         turbojpeg::Compressor::new().expect("failed to create turbojpeg compressor")
     );
     static CHW_BUF: std::cell::RefCell<Vec<f32>> = std::cell::RefCell::new(Vec::new());
-}
-
-/// Everything the pipeline needs to prepare an image for a model. Built from models.json.
-#[derive(Clone, Copy)]
-pub struct ModelSpec {
-    pub size: usize,
-    pub mean: [f32; 3],
-    pub std: [f32; 3],
-}
-
-impl ModelSpec {
-    pub fn from_info(info: &ModelInfo) -> Self {
-        Self {
-            size: info.image_size,
-            mean: info.normalization.mean,
-            std: info.normalization.std,
-        }
-    }
 }
 
 pub fn generate_thumbnail(path: &str, size: u32) -> Option<Vec<u8>> {

@@ -1,9 +1,9 @@
 //! This module contains miscellaneous commands that don't fit into other categories.
 
 use crate::models::index::IndexProgress;
-use crate::models::models::{ModelInfo, MODELS_JSON};
+use crate::models::models::{MODELS_JSON, ModelInfo, ModelSpec};
+use crate::models::state::AppState;
 use crate::search;
-use crate::state::AppState;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 /// Opens the given path in the system's file explorer. Currently only implemented for Windows.
@@ -37,7 +37,7 @@ pub fn find_similar(
     state: State<AppState>,
 ) -> Result<Vec<(String, f32, f32)>, String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
-    let results = search::find_similar(&path, &conn, 20);
+    let results = search::similar::find_similar(&path, &conn, 20);
     Ok(results)
 }
 
@@ -141,7 +141,7 @@ pub async fn reload_model(app: AppHandle) -> Result<(), String> {
         }
 
         // No embeddings for this model yet - re-embed all images without touching thumbnails
-        let spec = crate::indexer::resize::ModelSpec::from_info(&resolve_model(&model_family));
+        let spec = ModelSpec::from_info(&resolve_model(&model_family));
 
         let paths: Vec<String> = {
             let conn = state

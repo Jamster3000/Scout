@@ -1,16 +1,14 @@
-use std::collections::HashMap;
-
-use ort::session::Session;
-use rusqlite::{params, Connection};
-use tokenizers::Tokenizer;
-
-use super::encode::encode_text;
-use super::vector::{bytes_to_embedding, cosine_similarity, normalize_embedding};
-use super::{load_model_family, read_candidate, sort_by_score_desc, ScoredImage};
 use crate::commands::misc::resolve_model;
 use crate::config::{FEEDBACK_BOOST, WEIGHT_FACTOR_NEGATIVE_TERMS};
 use crate::models::models::ModelInfo;
+use crate::search::common::{ScoredImage, load_model_family, read_candidate, sort_by_score_desc};
+use crate::search::encode::encode_text;
+use crate::search::vector::{bytes_to_embedding, cosine_similarity, normalize_embedding};
 use crate::{time_block, time_end, time_start};
+use ort::session::Session;
+use rusqlite::{Connection, params};
+use std::collections::HashMap;
+use tokenizers::Tokenizer;
 
 /// Selects every indexed image's path, embedding, and aspect ratio for the active model family.
 const CANDIDATES_SQL: &str = "SELECT i.path, e.embedding, COALESCE(i.aspect_ratio, 1.0)

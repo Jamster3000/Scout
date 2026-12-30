@@ -38,3 +38,30 @@ pub struct Download {
     pub revision: String,
     pub files: Vec<DownloadFile>,
 }
+#[derive(Serialize)]
+pub struct ModelStatus {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub trade_offs: String,
+    pub installed: bool,
+    pub active: bool,
+    pub size_bytes: u64,
+}
+
+#[derive(Clone, Copy)]
+pub struct ModelSpec {
+    pub size: usize,
+    pub mean: [f32; 3],
+    pub std: [f32; 3],
+}
+
+impl ModelSpec {
+    pub fn from_info(info: &ModelInfo) -> Self {
+        Self {
+            size: info.image_size,
+            mean: info.normalization.mean,
+            std: info.normalization.std,
+        }
+    }
+}

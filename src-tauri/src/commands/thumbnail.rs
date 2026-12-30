@@ -1,15 +1,15 @@
 ﻿//! This module contains commands related to thumbnail generation and retrieval.
 
-use crate::indexer;
+use crate::indexer::resize::generate_thumbnail;
 use crate::models::index::IndexProgress;
-use crate::state::AppState;
+use crate::models::state::AppState;
 use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 #[tauri::command]
 pub fn get_thumbnails(paths: Vec<String>, state: State<AppState>) -> Result<Response, String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
-    let found = crate::search::get_thumbnails(&paths, &conn);
+    let found = crate::search::thumbnails::get_thumbnails(&paths, &conn);
 
     let by_path: std::collections::HashMap<String, (Vec<u8>, Option<Vec<u8>>)> =
         found.into_iter().map(|(p, t, r)| (p, (t, r))).collect();
@@ -68,7 +68,7 @@ pub async fn regenerate_thumbnails(size: u32, app: AppHandle) -> Result<(), Stri
         let thumbs: Vec<(String, Vec<u8>)> = paths
             .par_iter()
             .filter_map(|path| {
-                let thumb = indexer::generate_thumbnail(path, size);
+                let thumb = generate_thumbnail(path, size);
                 // Count every attempted image so the counter reaches total
                 let n = done.fetch_add(1, Ordering::Relaxed) + 1;
                 let _ = app.emit(

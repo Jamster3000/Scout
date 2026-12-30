@@ -1,9 +1,9 @@
 //! This module contains Tauri commands related to indexing directories and managing indexed images.
 
-use crate::indexer;
+use crate::indexer::index;
 use crate::models::index::IndexProgress;
+use crate::models::state::AppState;
 use crate::platform::taskbar::{clear_progress, set_progress};
-use crate::state::AppState;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 /// Indexes a directory and its subdirectories, emitting progress events to the frontend.
@@ -38,7 +38,7 @@ pub async fn index_directory(path: String, app: AppHandle) -> Result<String, Str
             .unwrap_or(224);
 
         let progress_app = app_task.clone();
-        indexer::index_directory(
+        index::index_directory(
             &path_clone,
             session,
             &conn,

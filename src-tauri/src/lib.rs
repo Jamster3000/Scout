@@ -1,5 +1,5 @@
 use crate::config::DATABASE_FILE_NAME;
-use crate::state::AppState;
+use crate::models::state::AppState;
 use std::sync::{Arc, Mutex};
 use tauri::Emitter;
 use tauri::Manager;
@@ -10,7 +10,7 @@ mod db;
 mod diagnostics;
 mod duplicate;
 mod indexer;
-mod model_files;
+mod model_download;
 mod models;
 mod platform;
 mod search;
@@ -58,7 +58,7 @@ pub fn run() {
 
             let catalogue: Vec<models::models::ModelInfo> =
                 serde_json::from_str(models::models::MODELS_JSON).expect("invalid models.json");
-            let any_installed = model_files::any_installed(&models_dir, &catalogue);
+            let any_installed = model_download::manager::any_installed(&models_dir, &catalogue);
             println!("Models installed on disk: {any_installed}");
 
             let conn = time_block!("Initialize database connection", {
@@ -82,7 +82,7 @@ pub fn run() {
                 hwnd: 0.into(),
                 models_dir,
             });
-            app.manage(model_files::DownloadLock::default());
+            app.manage(model_download::manager::DownloadLock::default());
 
             let state = app.state::<AppState>();
 
@@ -99,7 +99,9 @@ pub fn run() {
                 }
             } else if let Some(default) = catalogue.first().cloned() {
                 println!("No models installed. Downloading default model.");
-                if let Err(e) = model_files::spawn_download(app.handle(), models_root, default) {
+                if let Err(e) =
+                    model_download::manager::spawn_download(app.handle(), models_root, default)
+                {
                     eprintln!("[startup] failed to start default download: {e}");
                 }
             }

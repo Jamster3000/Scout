@@ -1,7 +1,8 @@
 //! This module contains search commands
 
+use crate::models::state::AppState;
 use crate::search;
-use crate::state::{AppState, NO_MODEL};
+use crate::state::NO_MODEL;
 use tauri::State;
 
 /// This command searches for a query in the database and returns the results
@@ -25,5 +26,5 @@ pub fn search(query: String, state: State<AppState>) -> Result<Vec<(String, f32,
     };
 
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
-    Ok(search::search(&query, tokenizer, session, &conn))
+    Ok(search::query::search(&query, tokenizer, session, &conn))
 }

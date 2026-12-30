@@ -1,7 +1,7 @@
 //! This module contains commands for finding and removing duplicate images in the database.
 
 use crate::duplicate::{find_groups, load_embeddings, paths_to_remove};
-use crate::state::AppState;
+use crate::models::state::AppState;
 use crate::{time_block, time_end, time_start};
 use rusqlite::params;
 use tauri::{AppHandle, Emitter, Manager};

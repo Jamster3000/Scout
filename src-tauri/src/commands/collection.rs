@@ -1,7 +1,7 @@
 //! This module includes all rust commands related to collections
 
 use crate::models::collections::{Collection, CollectionItem};
-use crate::state::AppState;
+use crate::models::state::AppState;
 use tauri::State;
 
 /// Creates a new collection

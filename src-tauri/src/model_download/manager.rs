@@ -1,8 +1,7 @@
-pub mod download;
-
+use crate::model_download::download::download_file;
 use crate::models::models::ModelInfo;
+use crate::models::state::AppState;
 use crate::platform::taskbar::{clear_progress, set_progress};
-use crate::state::AppState;
 use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -75,7 +74,7 @@ pub fn download_model(
             continue;
         }
 
-        download::download_file(&model.download, file, &dir, &mut |done, total| {
+        download_file(&model.download, file, &dir, &mut |done, total| {
             on_progress(index, count, done, total);
         })?;
     }

@@ -2,31 +2,12 @@
 //!
 //! Keeps the `settings` table in the database in line with settings.json
 
-use rusqlite::{params, Connection};
-use serde::Deserialize;
+use crate::models::settings::{SettingDef, SettingsFile};
+use rusqlite::{Connection, params};
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
 const SETTINGS_JSON: &str = include_str!("../data/settings.json");
-
-#[derive(Deserialize)]
-struct SettingsFile {
-    settings: Vec<SettingDef>,
-}
-
-#[derive(Deserialize)]
-pub struct SettingDef {
-    pub key: String,
-    #[serde(rename = "type")]
-    pub kind: String,
-    pub default: String,
-    #[serde(default)]
-    pub options: Option<Vec<String>>,
-    #[serde(default)]
-    pub min: Option<i64>,
-    #[serde(default)]
-    pub max: Option<i64>,
-}
 
 pub fn schema() -> &'static [SettingDef] {
     static SCHEMA: OnceLock<Vec<SettingDef>> = OnceLock::new();

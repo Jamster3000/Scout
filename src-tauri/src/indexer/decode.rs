@@ -1,5 +1,6 @@
-use super::resize::{self, ModelSpec};
+use super::resize::{self};
 use crate::config::{HALF_DIM_SCALING, QUATER_DIM_SCALING};
+use crate::models::models::ModelSpec;
 use crate::time_block;
 use image::{DynamicImage, ImageDecoder, ImageReader};
 use std::path::Path;

@@ -1,21 +1,10 @@
-use crate::model_files;
+use crate::model_download::manager as model_manager;
+use crate::models::models::ModelStatus;
 use crate::models::models::{MODELS_JSON, ModelInfo};
-use crate::state::AppState;
-use serde::Serialize;
+use crate::models::state::AppState;
 use std::fs;
 use std::path::Path;
 use tauri::{AppHandle, State};
-
-#[derive(Serialize)]
-pub struct ModelStatus {
-    pub id: String,
-    pub name: String,
-    pub description: String,
-    pub trade_offs: String,
-    pub installed: bool,
-    pub active: bool,
-    pub size_bytes: u64,
-}
 
 fn load_catalogue() -> Result<Vec<ModelInfo>, String> {
     serde_json::from_str(MODELS_JSON).map_err(|e| format!("models.json is invalid: {e}"))
@@ -38,7 +27,7 @@ pub fn get_model_status(state: State<AppState>) -> Result<Vec<ModelStatus>, Stri
             name: m.name.clone(),
             description: m.description.clone(),
             trade_offs: m.trade_offs.clone(),
-            installed: model_files::is_installed(&state.models_dir, m),
+            installed: model_manager::is_installed(&state.models_dir, m),
             active: m.id == active,
             size_bytes: m.download.files.iter().map(|f| f.size).sum(),
         })
@@ -57,11 +46,11 @@ pub fn start_model_download(
         .find(|m| m.id == model_id)
         .ok_or_else(|| format!("unknown model: {model_id}"))?;
 
-    if model_files::is_installed(&state.models_dir, &model) {
+    if model_manager::is_installed(&state.models_dir, &model) {
         return Err("This model is already downloaded.".to_string());
     }
 
-    model_files::spawn_download(&app, state.models_dir.clone(), model)
+    model_manager::spawn_download(&app, state.models_dir.clone(), model)
 }
 
 #[tauri::command]
