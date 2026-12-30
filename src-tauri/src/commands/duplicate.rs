@@ -1,9 +1,9 @@
 //! This module contains commands for finding and removing duplicate images in the database.
 
+use crate::database::db;
 use crate::duplicate::{find_groups, load_embeddings, paths_to_remove};
 use crate::models::state::AppState;
 use crate::{time_block, time_end, time_start};
-use rusqlite::params;
 use tauri::{AppHandle, Emitter, Manager};
 
 /// Finds duplicate images in the database based on their embeddings and returns groups of duplicate image paths.
@@ -55,14 +55,18 @@ pub async fn find_duplicates(app: AppHandle) -> Result<Vec<Vec<String>>, String>
 pub async fn remove_duplicates(mode: String, app: AppHandle) -> Result<usize, String> {
     tokio::task::spawn_blocking(move || -> Result<usize, String> {
         let state = app.state::<AppState>();
-        let conn = state.conn.lock().map_err(|e| e.to_string())?;
 
         time_start!(t_dedup);
 
-        let images = time_block!(
-            "remove_duplicates: load embeddings",
-            load_embeddings(&conn).map_err(|e| e.to_string())?
-        );
+        // Read the embeddings in their own scope, so the connection lock is released
+        // before the delete calls below take it again.
+        let images = {
+            let conn = state.conn.lock().map_err(|e| e.to_string())?;
+            time_block!(
+                "remove_duplicates: load embeddings",
+                load_embeddings(&conn).map_err(|e| e.to_string())?
+            )
+        };
 
         let to_remove = time_block!(
             "remove_duplicates: pairwise comparison",
@@ -75,8 +79,7 @@ pub async fn remove_duplicates(mode: String, app: AppHandle) -> Result<usize, St
 
         time_block!("remove_duplicates: DB delete", {
             for path in &to_remove {
-                conn.execute("DELETE FROM images WHERE path = ?1", params![path])
-                    .ok();
+                let _ = db::delete_image_path(&state, path.clone());
                 if mode == "system" {
                     std::fs::remove_file(path).ok();
                 }
