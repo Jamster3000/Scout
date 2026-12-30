@@ -6,6 +6,7 @@ use tauri::Manager;
 
 mod commands;
 mod config;
+mod database;
 mod db;
 mod diagnostics;
 mod duplicate;

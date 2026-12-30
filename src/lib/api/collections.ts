@@ -29,6 +29,6 @@ export async function deleteCollection(collectionId: number): Promise<void> {
     await invoke("delete_collection", { collectionId });
 }
 
-export async function renameCollection(collectionId: number, newName: string): Promise<void> {
-    await invoke("rename_collection", { collectionId, newName });
+export async function renameCollection(collectionId: number, newName: string, newDescription: string | null): Promise<void> {
+    await invoke("rename_collection", { collectionId, newName, newDescription });
 }

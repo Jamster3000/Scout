@@ -1,5 +1,6 @@
 //! This module includes all rust commands related to collections
 
+use crate::database::collections;
 use crate::models::collections::{Collection, CollectionItem};
 use crate::models::state::AppState;
 use tauri::State;
@@ -19,19 +20,7 @@ pub fn create_collection(
     description: Option<String>,
     state: State<AppState>,
 ) -> Result<i32, String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-
-    conn.execute(
-        "INSERT INTO collections (name, description) VALUES (?1, ?2)",
-        rusqlite::params![name, description],
-    )
-    .map_err(|e| e.to_string())?;
-
-    let collection_id: i32 = conn
-        .query_row("SELECT last_insert_rowid()", [], |r| r.get(0))
-        .map_err(|e| e.to_string())?;
-
-    Ok(collection_id)
+    collections::create_collection(&state, name, description)
 }
 
 /// Retrieves all collections from the database
@@ -43,27 +32,7 @@ pub fn create_collection(
 /// * `Result<Vec<Collection>, String>` - Returns a vector of collections on success, or an error message on failure
 #[tauri::command]
 pub fn get_collections(state: State<AppState>) -> Result<Vec<Collection>, String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-
-    let mut stmt = conn.prepare(
-        "SELECT id, name, description, created_at, updated_at FROM collections ORDER BY updated_at DESC"
-    ).map_err(|e| e.to_string())?;
-
-    let collections = stmt
-        .query_map([], |row| {
-            Ok(Collection {
-                id: row.get(0)?,
-                name: row.get(1)?,
-                description: row.get(2)?,
-                created_at: row.get(3)?,
-                updated_at: row.get(4)?,
-            })
-        })
-        .map_err(|e| e.to_string())?
-        .filter_map(|r| r.ok())
-        .collect();
-
-    Ok(collections)
+    collections::get_all_collections(&state)
 }
 
 /// Updates the name of a collection
@@ -79,17 +48,10 @@ pub fn get_collections(state: State<AppState>) -> Result<Vec<Collection>, String
 pub fn rename_collection(
     collection_id: i32,
     new_name: String,
+    new_description: Option<String>,
     state: State<AppState>,
 ) -> Result<(), String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-
-    conn.execute(
-        "UPDATE collections SET name = ?1, updated_at = unixepoch() WHERE id = ?2",
-        rusqlite::params![new_name, collection_id],
-    )
-    .map_err(|e| e.to_string())?;
-
-    Ok(())
+    collections::update_collection(&state, collection_id, new_name, new_description)
 }
 
 /// Deletes a collection and its associated items
@@ -102,15 +64,7 @@ pub fn rename_collection(
 /// * `Result<(), String>` - Returns Ok on success, or an error message on failure
 #[tauri::command]
 pub fn delete_collection(collection_id: i32, state: State<AppState>) -> Result<(), String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-
-    conn.execute(
-        "DELETE FROM collections WHERE id = ?1",
-        rusqlite::params![collection_id],
-    )
-    .map_err(|e| e.to_string())?;
-
-    Ok(())
+    collections::delete_collection(&state, collection_id)
 }
 
 /// Adds an image to a collection
@@ -128,25 +82,7 @@ pub fn add_to_collection(
     image_path: String,
     state: State<AppState>,
 ) -> Result<(), String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-
-    // Get the image_id from the path
-    let image_id: i32 = conn
-        .query_row(
-            "SELECT id FROM images WHERE path = ?1",
-            rusqlite::params![image_path],
-            |r| r.get(0),
-        )
-        .map_err(|e| e.to_string())?;
-
-    // Insert into collection_items
-    conn.execute(
-        "INSERT INTO collection_items (collection_id, image_id) VALUES (?1, ?2)",
-        rusqlite::params![collection_id, image_id],
-    )
-    .map_err(|e| e.to_string())?;
-
-    Ok(())
+    collections::add_file_to_collection(&state, image_path, collection_id)
 }
 
 /// Removes an image from a collection
@@ -164,25 +100,7 @@ pub fn remove_from_collection(
     image_path: String,
     state: State<AppState>,
 ) -> Result<(), String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-
-    // Get the image_id from the path
-    let image_id: i32 = conn
-        .query_row(
-            "SELECT id FROM images WHERE path = ?1",
-            rusqlite::params![image_path],
-            |r| r.get(0),
-        )
-        .map_err(|e| e.to_string())?;
-
-    // Delete from collection_items
-    conn.execute(
-        "DELETE FROM collection_items WHERE collection_id = ?1 AND image_id = ?2",
-        rusqlite::params![collection_id, image_id],
-    )
-    .map_err(|e| e.to_string())?;
-
-    Ok(())
+    collections::remove_file_from_collection(&state, image_path, collection_id)
 }
 
 /// Retrieves all items in a collection
@@ -198,33 +116,7 @@ pub fn get_collection_items(
     collection_id: i32,
     state: State<AppState>,
 ) -> Result<Vec<CollectionItem>, String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-    let mut stmt = conn
-        .prepare(
-            "SELECT ci.id, ci.collection_id, i.path, i.thumbnail, i.aspect_ratio, ci.added_at
-         FROM collection_items ci
-         JOIN images i ON ci.image_id = i.id
-         WHERE ci.collection_id = ?1
-         ORDER BY ci.added_at DESC",
-        )
-        .map_err(|e| e.to_string())?;
-
-    let items = stmt
-        .query_map(rusqlite::params![collection_id], |row| {
-            Ok(CollectionItem {
-                id: row.get(0)?,
-                collection_id: row.get(1)?,
-                path: row.get(2)?,
-                thumbnail: row.get(3)?,
-                aspect_ratio: row.get(4)?,
-                added_at: row.get(5)?,
-            })
-        })
-        .map_err(|e| e.to_string())?
-        .filter_map(|r| r.ok())
-        .collect();
-
-    Ok(items)
+    collections::get_all_collection_items(&state, collection_id)
 }
 
 /// Checks if an image is in a collection
@@ -242,25 +134,7 @@ pub fn is_image_in_collection(
     image_path: String,
     state: State<AppState>,
 ) -> Result<bool, String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-
-    let image_id: i32 = conn
-        .query_row(
-            "SELECT id FROM images WHERE path = ?1",
-            rusqlite::params![image_path],
-            |r| r.get(0),
-        )
-        .map_err(|e| e.to_string())?;
-
-    let count: i64 = conn
-        .query_row(
-            "SELECT COUNT(*) FROM collection_items WHERE collection_id = ?1 AND image_id = ?2",
-            rusqlite::params![collection_id, image_id],
-            |r| r.get(0),
-        )
-        .map_err(|e| e.to_string())?;
-
-    Ok(count > 0)
+    collections::is_image_in_collection(&state, collection_id, image_path)
 }
 
 /// Retrieves all collections that an image belongs to
@@ -276,41 +150,7 @@ pub fn get_image_collections(
     image_path: String,
     state: State<AppState>,
 ) -> Result<Vec<Collection>, String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-
-    let image_id: i32 = conn
-        .query_row(
-            "SELECT id FROM images WHERE path = ?1",
-            rusqlite::params![image_path],
-            |r| r.get(0),
-        )
-        .map_err(|e| e.to_string())?;
-
-    let mut stmt = conn
-        .prepare(
-            "SELECT c.id, c.name, c.description, c.created_at, c.updated_at
-         FROM collections c
-         JOIN collection_items ci ON c.id = ci.collection_id
-         WHERE ci.image_id = ?1
-         ORDER BY c.updated_at DESC",
-        )
-        .map_err(|e| e.to_string())?;
-
-    let collections = stmt
-        .query_map(rusqlite::params![image_id], |row| {
-            Ok(Collection {
-                id: row.get(0)?,
-                name: row.get(1)?,
-                description: row.get(2)?,
-                created_at: row.get(3)?,
-                updated_at: row.get(4)?,
-            })
-        })
-        .map_err(|e| e.to_string())?
-        .filter_map(|r| r.ok())
-        .collect();
-
-    Ok(collections)
+    collections::get_all_images_collections(&state, image_path)
 }
 
 /// Retrieves the count of items in a collection
@@ -323,13 +163,5 @@ pub fn get_image_collections(
 /// * `Result<i64, String>` - Returns the count of items in the collection on success, or an error message on failure
 #[tauri::command]
 pub fn get_collection_count(collection_id: i32, state: State<AppState>) -> Result<i64, String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-    let count: i64 = conn
-        .query_row(
-            "SELECT COUNT(*) FROM collection_items WHERE collection_id = ?1",
-            rusqlite::params![collection_id],
-            |r| r.get(0),
-        )
-        .map_err(|e| e.to_string())?;
-    Ok(count)
+    collections::get_collection_quantity(&state, collection_id)
 }

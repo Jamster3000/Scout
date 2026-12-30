@@ -57,7 +57,7 @@
             if (current.mode === "create") {
                 await api.createCollection(trimmed, description.trim() || null);
             } else {
-                await api.renameCollection(current.id, trimmed);
+                await api.renameCollection(current.id, trimmed, description.trim() || null);
             }
             await loadCollections();
             close();
