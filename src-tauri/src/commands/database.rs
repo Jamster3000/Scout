@@ -1,5 +1,6 @@
 //! This module contains commands related to database operations, such as deleting images and clearing the database.
 
+use crate::database::db;
 use crate::models::state::AppState;
 use crate::time_block;
 use tauri::{AppHandle, Emitter, State};
@@ -18,16 +19,7 @@ pub fn delete_from_db(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
-    let conn = state
-        .conn
-        .lock()
-        .map_err(|e: std::sync::PoisonError<_>| e.to_string())?;
-
-    conn.execute(
-        "DELETE FROM images WHERE path = ?1",
-        rusqlite::params![path],
-    )
-    .map_err(|e: rusqlite::Error| e.to_string())?;
+    db::delete_image_path(&state, path)?;
 
     let _ = app.emit("index-complete", ());
 
@@ -48,16 +40,7 @@ pub fn delete_from_system(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
-    let conn = state
-        .conn
-        .lock()
-        .map_err(|e: std::sync::PoisonError<_>| e.to_string())?;
-
-    conn.execute(
-        "DELETE FROM images WHERE path = ?1",
-        rusqlite::params![path],
-    )
-    .map_err(|e: rusqlite::Error| e.to_string())?;
+    db::delete_image_path(&state, path.clone())?;
 
     std::fs::remove_file(&path).map_err(|e: std::io::Error| e.to_string())?;
 
@@ -80,27 +63,9 @@ pub fn delete_folder_from_system(
     app: AppHandle,
     state: State<AppState>,
 ) -> Result<i64, String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-
-    let like_pattern = format!("{}%", path.replace('\\', "/"));
-    let like_pattern_win = format!("{}%", path);
-
-    // Collect paths to delete from disk
-    let mut stmt = conn
-        .prepare("SELECT path FROM images WHERE path LIKE ?1 OR path LIKE ?2")
-        .map_err(|e| e.to_string())?;
-
-    let file_paths: Vec<String> = stmt
-        .query_map(rusqlite::params![like_pattern, like_pattern_win], |r| {
-            r.get(0)
-        })
-        .map_err(|e| e.to_string())?
-        .filter_map(|r| r.ok())
-        .collect();
-
+    let file_paths = db::get_folder_image_paths(&state, &path)?;
     let count = file_paths.len() as i64;
 
-    // Delete files from disk
     for file_path in &file_paths {
         if let Err(e) = std::fs::remove_file(file_path) {
             eprintln!(
@@ -110,17 +75,8 @@ pub fn delete_folder_from_system(
         }
     }
 
-    conn.execute(
-        "DELETE FROM images WHERE path LIKE ?1 OR path LIKE ?2",
-        rusqlite::params![like_pattern, like_pattern_win],
-    )
-    .map_err(|e| e.to_string())?;
-
-    conn.execute(
-        "DELETE FROM watched_folders WHERE path = ?1",
-        rusqlite::params![path],
-    )
-    .map_err(|e| e.to_string())?;
+    db::delete_folder_images(&state, &path)?;
+    db::delete_watched_folder(&state, &path)?;
 
     let _ = app.emit("index-complete", ());
 
@@ -136,26 +92,9 @@ pub fn delete_folder_from_system(
 /// * `Result<(), String>` - Returns `Ok(())` if the operation was successful, or an error message if it failed.
 #[tauri::command]
 pub fn clear_database(app: AppHandle, state: State<AppState>) -> Result<(), String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-
     time_block!("clear_database", {
-        conn.execute_batch(
-            "
-            PRAGMA foreign_keys = OFF;
-            BEGIN TRANSACTION;
-            DELETE FROM collection_items;
-            DELETE FROM embeddings;
-            DELETE FROM images;
-            DELETE FROM feedback;
-            DELETE FROM watched_folders;
-            COMMIT;
-            PRAGMA foreign_keys = ON;
-        ",
-        )
-        .map_err(|e| e.to_string())?;
+        db::fresh_database(&state)?;
     });
-
-    let _ = conn.execute("VACUUM;", []);
 
     let _ = app.emit("index-complete", ());
 
