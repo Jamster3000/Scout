@@ -1,19 +1,6 @@
-use super::common::lock_connection;
+use super::common::{get_image_id, lock_connection};
 use crate::models::collections::{Collection, CollectionItem};
 use crate::models::state::AppState;
-use rusqlite::Connection;
-
-fn get_image_id(conn: &Connection, image: String) -> Result<i32, String> {
-    let image_id: i32 = conn
-        .query_row(
-            "SELECT id FROM images WHERE path = ?1",
-            rusqlite::params![image],
-            |r| r.get(0),
-        )
-        .map_err(|e| e.to_string())?;
-
-    Ok(image_id)
-}
 
 pub fn get_collections(
     stmt: &mut rusqlite::Statement,

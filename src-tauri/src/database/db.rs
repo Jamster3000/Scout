@@ -50,18 +50,6 @@ pub fn delete_folder_images(state: &AppState, path: &str) -> Result<(), String> 
     Ok(())
 }
 
-pub fn delete_watched_folder(state: &AppState, path: &str) -> Result<(), String> {
-    let conn = lock_connection(state)?;
-
-    conn.execute(
-        "DELETE FROM watched_folders WHERE path = ?1",
-        rusqlite::params![path],
-    )
-    .map_err(|e| e.to_string())?;
-
-    Ok(())
-}
-
 pub fn fresh_database(state: &AppState) -> Result<(), String> {
     let conn = lock_connection(state)?;
 

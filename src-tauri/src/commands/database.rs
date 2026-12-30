@@ -1,6 +1,7 @@
 //! This module contains commands related to database operations, such as deleting images and clearing the database.
 
 use crate::database::db;
+use crate::database::watch_folders;
 use crate::models::state::AppState;
 use crate::time_block;
 use tauri::{AppHandle, Emitter, State};
@@ -76,7 +77,7 @@ pub fn delete_folder_from_system(
     }
 
     db::delete_folder_images(&state, &path)?;
-    db::delete_watched_folder(&state, &path)?;
+    watch_folders::delete_watched_folder(&state, &path)?;
 
     let _ = app.emit("index-complete", ());
 
