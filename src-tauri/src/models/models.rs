@@ -9,6 +9,20 @@ pub struct Normalization {
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct DownloadFile {
+    pub path: String,
+    pub size: u64,
+    pub sha256: String,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct Download {
+    pub repo: String,
+    pub revision: String,
+    pub files: Vec<DownloadFile>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct ModelInfo {
     pub id: String,
     pub name: String,
@@ -25,19 +39,7 @@ pub struct ModelInfo {
     pub download: Download,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct DownloadFile {
-    pub path: String,
-    pub size: u64,
-    pub sha256: String,
-}
-
-#[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct Download {
-    pub repo: String,
-    pub revision: String,
-    pub files: Vec<DownloadFile>,
-}
+/// What the model manager shows for one model.
 #[derive(Serialize)]
 pub struct ModelStatus {
     pub id: String,

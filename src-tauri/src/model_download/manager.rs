@@ -11,10 +11,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
 
-//TODO: These need moving out
+/// Only one model can download at a time. Managed as app state.
 #[derive(Default)]
 pub struct DownloadLock(Arc<AtomicBool>);
 
+/// Holds the download lock and releases it when dropped, even if the download fails.
 struct DownloadGuard(Arc<AtomicBool>);
 
 impl Drop for DownloadGuard {
