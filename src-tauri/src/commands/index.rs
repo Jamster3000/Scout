@@ -1,5 +1,6 @@
 //! This module contains Tauri commands related to indexing directories and managing indexed images.
 
+use crate::database::index as db_index;
 use crate::indexer::index;
 use crate::models::index::IndexProgress;
 use crate::models::state::AppState;
@@ -27,15 +28,7 @@ pub async fn index_directory(path: String, app: AppHandle) -> Result<String, Str
         };
         let conn = state_ref.conn.lock().unwrap();
 
-        let thumbnail_size: u32 = conn
-            .query_row(
-                "SELECT value FROM settings WHERE key = 'thumbnail_size'",
-                [],
-                |r| r.get::<_, String>(0),
-            )
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(224);
+        let thumbnail_size = db_index::read_thumbnail_size(&conn);
 
         let progress_app = app_task.clone();
         index::index_directory(
@@ -78,25 +71,7 @@ pub async fn index_directory(path: String, app: AppHandle) -> Result<String, Str
 /// A `Result` containing the count of indexed images or an error string.
 #[tauri::command]
 pub fn get_indexed_count(state: State<'_, AppState>) -> Result<i64, String> {
-    let conn = state
-        .conn
-        .lock()
-        .map_err(|e: std::sync::PoisonError<_>| e.to_string())?;
-    let model_family = conn
-        .query_row(
-            "SELECT value FROM settings WHERE key = 'model_family'",
-            [],
-            |r| r.get::<_, String>(0),
-        )
-        .unwrap_or_else(|_| "CLIP ViT-B-16".to_string());
-    let count: i64 = conn
-        .query_row(
-            "SELECT COUNT(*) FROM embeddings WHERE model_family = ?1",
-            rusqlite::params![model_family],
-            |r: &rusqlite::Row| r.get(0),
-        )
-        .map_err(|e: rusqlite::Error| e.to_string())?;
-    Ok(count)
+    db_index::get_indexed_count(&state)
 }
 
 /// Unindexes a folder and its subdirectories, removing all indexed images from the database.
@@ -109,30 +84,7 @@ pub fn get_indexed_count(state: State<'_, AppState>) -> Result<i64, String> {
 /// A `Result` containing the number of deleted images or an error string.
 #[tauri::command]
 pub fn unindex_folder(path: String, app: AppHandle, state: State<AppState>) -> Result<i64, String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-
-    let like_pattern = format!("{}%", path.replace('\\', "/"));
-    let like_pattern_win = format!("{}%", path);
-
-    let deleted: i64 = conn
-        .query_row(
-            "SELECT COUNT(*) FROM images WHERE path LIKE ?1 OR path LIKE ?2",
-            rusqlite::params![like_pattern, like_pattern_win],
-            |r| r.get(0),
-        )
-        .unwrap_or(0);
-
-    conn.execute(
-        "DELETE FROM images WHERE path LIKE ?1 OR path LIKE ?2",
-        rusqlite::params![like_pattern, like_pattern_win],
-    )
-    .map_err(|e| e.to_string())?;
-
-    conn.execute(
-        "DELETE FROM watched_folders WHERE path = ?1",
-        rusqlite::params![path],
-    )
-    .map_err(|e| e.to_string())?;
+    let deleted = db_index::unindex_folder(&state, &path)?;
 
     let _ = app.emit("index-complete", ());
 

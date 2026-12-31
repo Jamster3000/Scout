@@ -1,5 +1,6 @@
 //! This module contains miscellaneous commands that don't fit into other categories.
 
+use crate::database::{db, embeddings, feedback, settings};
 use crate::models::index::IndexProgress;
 use crate::models::models::{MODELS_JSON, ModelInfo, ModelSpec};
 use crate::models::state::AppState;
@@ -58,34 +59,7 @@ pub fn mark_feedback(
     signal: i32,
     state: State<AppState>,
 ) -> Result<(), String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-    conn.execute(
-        "INSERT INTO feedback (path, query, signal) VALUES (?1, ?2, ?3)
-         ON CONFLICT(path, query) DO UPDATE SET signal = ?3",
-        rusqlite::params![path, query, signal],
-    )
-    .map_err(|e| e.to_string())?;
-    Ok(())
-}
-
-/// Removes feedback for a given image and query from the database.
-///
-/// # Arguments
-/// * `path` - The path of the image for which feedback is being removed.
-/// * `query` - The query string associated with the feedback to be removed.
-/// * `state` - The application state containing the database connection.
-///
-/// # Returns
-/// * `Ok(())` if the feedback was successfully removed.
-#[tauri::command]
-pub fn remove_feedback(path: String, query: String, state: State<AppState>) -> Result<(), String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-    conn.execute(
-        "DELETE FROM feedback WHERE path = ?1 AND query = ?2",
-        rusqlite::params![path, query],
-    )
-    .map_err(|e| e.to_string())?;
-    Ok(())
+    feedback::insert_feedback(&state, path, query, signal)
 }
 
 /// Reloads the model sessions based on the current settings in the database.
@@ -104,32 +78,9 @@ pub async fn reload_model(app: AppHandle) -> Result<(), String> {
 
         crate::state::load_models(&state)?;
 
-        let model_family: String = {
-            let conn = state
-                .conn
-                .lock()
-                .map_err(|e: std::sync::PoisonError<_>| e.to_string())?;
-            conn.query_row(
-                "SELECT value FROM settings WHERE key = 'model_family'",
-                [],
-                |r| r.get(0),
-            )
-            .map_err(|e| e.to_string())?
-        };
+        let model_family = settings::get_settings_model_family(&state)?;
 
-        // Check if embeddings already exist for this model family
-        let existing_count: i64 = {
-            let conn = state
-                .conn
-                .lock()
-                .map_err(|e: std::sync::PoisonError<_>| e.to_string())?;
-            conn.query_row(
-                "SELECT COUNT(*) FROM embeddings WHERE model_family = ?1",
-                rusqlite::params![model_family],
-                |r| r.get(0),
-            )
-            .unwrap_or(0)
-        };
+        let existing_count = embeddings::get_settings_embeddings(&state, model_family.clone())?;
 
         if existing_count > 0 {
             eprintln!(
@@ -143,21 +94,7 @@ pub async fn reload_model(app: AppHandle) -> Result<(), String> {
         // No embeddings for this model yet - re-embed all images without touching thumbnails
         let spec = ModelSpec::from_info(&resolve_model(&model_family));
 
-        let paths: Vec<String> = {
-            let conn = state
-                .conn
-                .lock()
-                .map_err(|e: std::sync::PoisonError<_>| e.to_string())?;
-            let mut stmt = conn
-                .prepare("SELECT path FROM images")
-                .map_err(|e| e.to_string())?;
-            let x: Vec<String> = stmt
-                .query_map([], |row| row.get(0))
-                .map_err(|e| e.to_string())?
-                .filter_map(|r| r.ok())
-                .collect();
-            x
-        };
+        let paths = db::get_all_image_paths(&state)?;
 
         let total = paths.len();
         let reindex_start = std::time::Instant::now();
@@ -184,18 +121,13 @@ pub async fn reload_model(app: AppHandle) -> Result<(), String> {
                     let session = session_guard.as_mut().ok_or(crate::state::NO_MODEL)?;
                     crate::indexer::embed::run_batch(session, &pixels, 1, spec.size)
                 };
-                {
-                    let conn = state
-                        .conn
-                        .lock()
-                        .map_err(|e: std::sync::PoisonError<_>| e.to_string())?;
-                    conn.execute(
-                        "INSERT OR REPLACE INTO embeddings (image_id, model_family, embedding)
-                         VALUES ((SELECT id FROM images WHERE path = ?1), ?2, ?3)",
-                        rusqlite::params![path, model_family, embedding],
-                    )
-                    .map_err(|e| e.to_string())?;
-                }
+
+                embeddings::insert_embeddings(
+                    &state,
+                    path.clone(),
+                    model_family.clone(),
+                    embedding,
+                )?;
 
                 let done_count = done + 1;
                 let estimate = if done_count >= 5 {

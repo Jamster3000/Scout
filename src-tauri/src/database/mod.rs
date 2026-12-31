@@ -1,4 +1,9 @@
 pub mod collections;
 pub mod common;
 pub mod db;
+pub mod embeddings;
+pub mod feedback;
+pub mod index;
+pub mod settings;
+pub mod thumbnails;
 pub mod watch_folders;

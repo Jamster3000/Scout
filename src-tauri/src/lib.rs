@@ -132,7 +132,6 @@ pub fn run() {
             commands::folder::show_in_folder,
             commands::misc::find_similar,
             commands::misc::mark_feedback,
-            commands::misc::remove_feedback,
             commands::folder::save_folder,
             commands::settings::set_setting,
             commands::settings::get_settings,

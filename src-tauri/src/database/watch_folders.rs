@@ -1,5 +1,5 @@
 use crate::database::common::lock_connection;
-use crate::database::db::folder_like_patterns;
+use crate::database::db::{count_folder_images, folder_like_patterns};
 use crate::models::folder::FolderInfo;
 use crate::models::state::AppState;
 use rusqlite::Connection;
@@ -33,19 +33,6 @@ pub fn save_watched_folders(
     Ok(())
 }
 
-/// Counts the indexed images inside a folder.
-fn count_folder_images(conn: &Connection, path: &str) -> i64 {
-    let (pattern, pattern_win) = folder_like_patterns(path);
-
-    conn.query_row(
-        "SELECT COUNT(*) FROM images WHERE path LIKE ?1 OR path LIKE ?2",
-        rusqlite::params![pattern, pattern_win],
-        |r| r.get(0),
-    )
-    .unwrap_or(0)
-}
-
-/// Returns the most recently indexed image inside a folder, if there is one.
 fn last_folder_image(conn: &Connection, path: &str) -> Option<String> {
     let (pattern, pattern_win) = folder_like_patterns(path);
 
@@ -58,7 +45,6 @@ fn last_folder_image(conn: &Connection, path: &str) -> Option<String> {
     .ok()
 }
 
-/// Returns statistics for every watched folder. Takes the connection lock once for the whole list.
 pub fn get_folder_stats(state: &AppState) -> Result<Vec<FolderInfo>, String> {
     let conn = lock_connection(state)?;
 
