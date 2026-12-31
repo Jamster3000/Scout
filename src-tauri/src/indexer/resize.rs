@@ -1,9 +1,10 @@
 use crate::config::JPEG_QUALITY;
-use crate::models::models::ModelSpec;
+use crate::models::model::ModelSpec;
 use crate::time_block;
 use fast_image_resize::{
     FilterType as FirFilter, PixelType, ResizeAlg, ResizeOptions, Resizer, images::Image,
 };
+use std::cell::RefCell;
 use std::sync::LazyLock;
 
 static THUMB_RESIZE_OPTS: LazyLock<ResizeOptions> =
@@ -13,11 +14,11 @@ static EMBED_RESIZE_OPTS: LazyLock<ResizeOptions> =
     LazyLock::new(|| ResizeOptions::new().resize_alg(ResizeAlg::Nearest));
 
 thread_local! {
-    pub static RESIZER: std::cell::RefCell<Resizer> = std::cell::RefCell::new(Resizer::new());
-    pub static COMPRESSOR: std::cell::RefCell<turbojpeg::Compressor> = std::cell::RefCell::new(
+    pub static RESIZER: RefCell<Resizer> = RefCell::new(Resizer::new());
+    pub static COMPRESSOR: RefCell<turbojpeg::Compressor> = RefCell::new(
         turbojpeg::Compressor::new().expect("failed to create turbojpeg compressor")
     );
-    static CHW_BUF: std::cell::RefCell<Vec<f32>> = std::cell::RefCell::new(Vec::new());
+    static CHW_BUF: RefCell<Vec<f32>> = const { RefCell::new(Vec::new()) };
 }
 
 pub fn generate_thumbnail(path: &str, size: u32) -> Option<Vec<u8>> {
@@ -182,10 +183,12 @@ fn normalize_for_model(raw: &[u8], spec: ModelSpec) -> Vec<f32> {
         let (r_slice, rest) = chw.split_at_mut(plane);
         let (g_slice, b_slice) = rest.split_at_mut(plane);
 
-        for (i, px) in raw.chunks_exact(3).enumerate() {
-            r_slice[i] = (px[0] as f32).mul_add(div_factors[0], offsets[0]);
-            g_slice[i] = (px[1] as f32).mul_add(div_factors[1], offsets[1]);
-            b_slice[i] = (px[2] as f32).mul_add(div_factors[2], offsets[2]);
+        // as_chunks splits the bytes into [u8; 3] pixels, so each pixel's length is known at compile time.
+        let (pixels, _remainder) = raw.as_chunks::<3>();
+        for (i, &[r, g, b]) in pixels.iter().enumerate() {
+            r_slice[i] = (r as f32).mul_add(div_factors[0], offsets[0]);
+            g_slice[i] = (g as f32).mul_add(div_factors[1], offsets[1]);
+            b_slice[i] = (b as f32).mul_add(div_factors[2], offsets[2]);
         }
 
         chw.clone()

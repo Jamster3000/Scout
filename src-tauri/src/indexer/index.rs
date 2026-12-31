@@ -9,7 +9,7 @@ use crate::diagnostics::performance::estimate_remaining_time;
 use crate::indexer::decode;
 use crate::indexer::embed;
 use crate::models::index::{DecodedImage, IndexRun, PendingBatch};
-use crate::models::models::ModelSpec;
+use crate::models::model::ModelSpec;
 use crate::models::performance_metrics::HistoricalAverage;
 use crate::models::state::AppState;
 use crate::{time_block, time_end, time_start};

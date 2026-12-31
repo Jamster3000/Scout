@@ -25,7 +25,7 @@ use tauri::{AppHandle, Emitter, Manager};
 /// * `state` - The application state, used to read the excluded file types.
 ///
 /// # Returns
-/// * `bool` - `true` if the file has a recognized image extension and isn't excluded, `false` otherwise.
+/// * `bool` - `true` if the file has a recognised image extension and isn't excluded, `false` otherwise.
 fn is_image(path: &Path, state: &AppState) -> bool {
     let excluded_types = db_settings::get_excluded_file_types(state);
     path.extension()

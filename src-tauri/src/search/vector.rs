@@ -19,10 +19,7 @@ pub fn cosine_similarity(a: &[f32], b: &[f32]) -> f32 {
 /// # Returns
 /// * Vec<f32> - A vector of f32 values converted from the byte slice.
 pub fn bytes_to_embedding(bytes: &[u8]) -> Vec<f32> {
-    bytes
-        .chunks_exact(4)
-        .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
-        .collect()
+    bytemuck::pod_collect_to_vec(&bytes[..bytes.len() / 4 * 4])
 }
 
 /// Normalizes an embedding vector in place to have a unit norm.

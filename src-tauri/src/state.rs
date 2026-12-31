@@ -28,11 +28,12 @@ pub fn load_models(state: &AppState) -> Result<(), String> {
     let text_rel = db_settings::get_setting(state, "text_model");
     let family = db_settings::get_setting(state, "model_family");
 
-    let mut providers = Vec::new();
     #[cfg(any(target_os = "windows", target_os = "linux"))]
-    providers.push(ort::ep::CUDA::default().build());
+    let providers = vec![ort::ep::CUDA::default().build()];
     #[cfg(target_os = "macos")]
-    providers.push(ort::ep::CoreML::default().build());
+    let providers = vec![ort::ep::CoreML::default().build()];
+    #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
+    let providers = Vec::new();
 
     let build = |rel: &str| -> Result<Session, String> {
         let path = state

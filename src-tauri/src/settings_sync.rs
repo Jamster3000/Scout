@@ -36,15 +36,15 @@ pub fn validate(key: &str, value: &str) -> Result<(), String> {
                 .trim()
                 .parse()
                 .map_err(|_| format!("'{key}' must be a whole number"))?;
-            if let Some(min) = def.min {
-                if n < min {
-                    return Err(format!("'{key}' must be at least {min}"));
-                }
+            if let Some(min) = def.min
+                && n < min
+            {
+                return Err(format!("'{key}' must be at least {min}"));
             }
-            if let Some(max) = def.max {
-                if n > max {
-                    return Err(format!("'{key}' must be at most {max}"));
-                }
+            if let Some(max) = def.max
+                && n > max
+            {
+                return Err(format!("'{key}' must be at most {max}"));
             }
             Ok(())
         }

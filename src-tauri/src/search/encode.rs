@@ -1,5 +1,5 @@
 use crate::config::STARTING_PADDING;
-use crate::models::models::ModelInfo;
+use crate::models::model::ModelInfo;
 use ort::session::Session;
 use ort::value::Tensor;
 use tokenizers::Tokenizer;

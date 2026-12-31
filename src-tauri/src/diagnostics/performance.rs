@@ -95,7 +95,7 @@ pub fn estimate_remaining_time(
         avg_current
     };
 
-    let remaining_count = (total_files.saturating_sub(done)) as f64;
+    let remaining_count = total_files.saturating_sub(done) as f64;
     let remaining_ms = (per_item * remaining_count).round() as i64;
 
     Some(remaining_ms.max(0))

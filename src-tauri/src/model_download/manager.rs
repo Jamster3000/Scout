@@ -1,6 +1,6 @@
 use crate::database::settings;
 use crate::model_download::download::download_file;
-use crate::models::models::ModelInfo;
+use crate::models::model::ModelInfo;
 use crate::models::state::AppState;
 use crate::platform::taskbar::{clear_progress, set_progress};
 use serde::Serialize;
@@ -94,11 +94,8 @@ fn download_and_activate(
     let hwnd = app.state::<AppState>().hwnd_get();
 
     download_model(models_root, model, &mut |index, count, done, total| {
-        let percent = if total == 0 {
-            100
-        } else {
-            (done * 100 / total) as u8
-        };
+        let percent = (done * 100).checked_div(total).map_or(100, |p| p as u8);
+
         if last != Some((index, percent)) {
             last = Some((index, percent));
             let _ = app.emit(

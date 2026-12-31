@@ -1,7 +1,7 @@
 use super::common::lock_connection;
 use crate::models::state::AppState;
 use crate::settings_sync;
-use rusqlite::params;
+use rusqlite::{Transaction, params};
 use std::collections::{HashMap, HashSet};
 
 pub fn get_settings_model_family(state: &AppState) -> Result<String, String> {
@@ -67,6 +67,20 @@ pub fn upsert_setting(state: &AppState, key: &str, value: &str) -> Result<(), St
     Ok(())
 }
 
+/// Reads every (key, value) pair from a two-column query into a map.
+fn read_string_map(tx: &Transaction, sql: &str) -> Result<HashMap<String, String>, String> {
+    tx.prepare(sql)
+        .and_then(|mut stmt| {
+            stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+                .collect::<Result<_, _>>()
+        })
+        .map_err(|e| e.to_string())
+}
+
+/// Brings the `settings` table in line with settings.json at startup.
+///
+/// New keys get their default. A key whose default changed in the JSON moves to the new default,
+/// but only if the user never changed it. Keys removed from the JSON are deleted.
 pub fn sync_settings(state: &AppState) -> Result<(), String> {
     let defaults: HashMap<String, String> = settings_sync::schema()
         .iter()
@@ -77,21 +91,8 @@ pub fn sync_settings(state: &AppState) -> Result<(), String> {
     let mut conn = lock_connection(state)?;
     let tx = conn.transaction().map_err(|e| e.to_string())?;
 
-    let current: HashMap<String, String> = tx
-        .prepare("SELECT key, value FROM settings")
-        .and_then(|mut stmt| {
-            stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
-                .collect::<Result<_, _>>()
-        })
-        .map_err(|e| e.to_string())?;
-
-    let previous: HashMap<String, String> = tx
-        .prepare("SELECT key, default_value FROM setting_defaults")
-        .and_then(|mut stmt| {
-            stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
-                .collect::<Result<_, _>>()
-        })
-        .map_err(|e| e.to_string())?;
+    let current = read_string_map(&tx, "SELECT key, value FROM settings")?;
+    let previous = read_string_map(&tx, "SELECT key, default_value FROM setting_defaults")?;
 
     // Add new keys, and move unchanged values to a changed default.
     for (key, new_default) in &defaults {

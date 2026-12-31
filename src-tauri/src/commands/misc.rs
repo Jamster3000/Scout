@@ -2,7 +2,7 @@
 
 use crate::database::{db, embeddings, feedback, settings};
 use crate::models::index::IndexProgress;
-use crate::models::models::{MODELS_JSON, ModelInfo, ModelSpec};
+use crate::models::model::{MODELS_JSON, ModelInfo, ModelSpec};
 use crate::models::state::AppState;
 use crate::search;
 use tauri::{AppHandle, Emitter, Manager, State};

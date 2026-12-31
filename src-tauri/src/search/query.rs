@@ -1,7 +1,7 @@
 use crate::commands::misc::resolve_model;
 use crate::config::{FEEDBACK_BOOST, WEIGHT_FACTOR_NEGATIVE_TERMS};
 use crate::database::search as db_search;
-use crate::models::models::ModelInfo;
+use crate::models::model::ModelInfo;
 use crate::models::state::AppState;
 use crate::search::common::{ScoredImage, sort_by_score_desc};
 use crate::search::encode::encode_text;

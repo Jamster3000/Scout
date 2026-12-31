@@ -19,7 +19,6 @@
 /// step_two();
 /// time_end!(t, "step two");
 /// ```
-
 #[cfg(debug_assertions)]
 #[macro_export]
 macro_rules! time_block {

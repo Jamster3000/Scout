@@ -1,5 +1,5 @@
 use crate::config::CHUNK_SIZE;
-use crate::models::models::{Download, DownloadFile};
+use crate::models::model::{Download, DownloadFile};
 use sha2::{Digest, Sha256};
 use std::fs::{self, File};
 use std::io::{Read, Write};

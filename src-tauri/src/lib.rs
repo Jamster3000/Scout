@@ -49,8 +49,8 @@ pub fn run() {
             let models_dir = data_dir.join("models");
             let db_path = data_dir.join(DATABASE_FILE_NAME);
 
-            let catalogue: Vec<models::models::ModelInfo> =
-                serde_json::from_str(models::models::MODELS_JSON).expect("invalid models.json");
+            let catalogue: Vec<models::model::ModelInfo> =
+                serde_json::from_str(models::model::MODELS_JSON).expect("invalid models.json");
             let any_installed = model_download::manager::any_installed(&models_dir, &catalogue);
             println!("Models installed on disk: {any_installed}");
 

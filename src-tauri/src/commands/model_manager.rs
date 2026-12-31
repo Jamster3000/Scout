@@ -1,7 +1,7 @@
 use crate::database::settings;
 use crate::model_download::manager as model_manager;
-use crate::models::models::ModelStatus;
-use crate::models::models::{MODELS_JSON, ModelInfo};
+use crate::models::model::ModelStatus;
+use crate::models::model::{MODELS_JSON, ModelInfo};
 use crate::models::state::AppState;
 use std::fs;
 use std::path::Path;
