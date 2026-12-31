@@ -5,14 +5,9 @@ use crate::search;
 use crate::state::NO_MODEL;
 use tauri::State;
 
-/// This command searches for a query in the database and returns the results
+/// Searches the indexed images for a text query.
 ///
-/// # Arguments
-/// * `query` - The query to search for
-/// * `state` - The application state
-///
-/// # Returns
-/// A vector of tuples containing the search results, where each tuple contains the document ID, the score, and the rank
+/// Returns an error if no model is loaded yet.
 #[tauri::command]
 pub fn search(query: String, state: State<AppState>) -> Result<Vec<(String, f32, f32)>, String> {
     let mut session_guard = state.text_session.lock().map_err(|e| e.to_string())?;
@@ -25,6 +20,5 @@ pub fn search(query: String, state: State<AppState>) -> Result<Vec<(String, f32,
         return Err(NO_MODEL.to_string());
     };
 
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-    Ok(search::query::search(&query, tokenizer, session, &conn))
+    Ok(search::query::search(&query, tokenizer, session, &state))
 }

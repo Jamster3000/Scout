@@ -1,34 +1,16 @@
 use crate::commands::misc::resolve_model;
 use crate::config::{FEEDBACK_BOOST, WEIGHT_FACTOR_NEGATIVE_TERMS};
+use crate::database::search as db_search;
 use crate::models::models::ModelInfo;
-use crate::search::common::{ScoredImage, load_model_family, read_candidate, sort_by_score_desc};
+use crate::models::state::AppState;
+use crate::search::common::{ScoredImage, sort_by_score_desc};
 use crate::search::encode::encode_text;
 use crate::search::vector::{bytes_to_embedding, cosine_similarity, normalize_embedding};
 use crate::{time_block, time_end, time_start};
 use ort::session::Session;
-use rusqlite::{Connection, params};
-use std::collections::HashMap;
 use tokenizers::Tokenizer;
 
-/// Selects every indexed image's path, embedding, and aspect ratio for the active model family.
-const CANDIDATES_SQL: &str = "SELECT i.path, e.embedding, COALESCE(i.aspect_ratio, 1.0)
-     FROM images i
-     INNER JOIN embeddings e ON e.image_id = i.id AND e.model_family = ?1";
-
-/// Selects every indexed image's path, embedding, and aspect ratio for the active model family, excluding the source image.
-pub(super) const CANDIDATES_SQL_FOR_SIMILAR: &str =
-    "SELECT i.path, e.embedding, COALESCE(i.aspect_ratio, 1.0)
-     FROM images i
-     INNER JOIN embeddings e ON e.image_id = i.id AND e.model_family = ?1
-     WHERE i.path != ?2";
-
 /// Splits a query into positive and negative terms. Terms prefixed with `-` are negative.
-///
-/// # Arguments
-/// * `query` - A string slice representing the search query.
-///
-/// # Returns
-/// A tuple containing the positive query string and a vector of negative terms.
 fn parse_query(query: &str) -> (String, Vec<String>) {
     let mut positive = Vec::new();
     let mut negative = Vec::new();
@@ -46,15 +28,6 @@ fn parse_query(query: &str) -> (String, Vec<String>) {
 
 /// Builds the normalized query embedding: encodes the positive terms, subtracts the
 /// weighted negative terms, then normalizes.
-///
-/// # Arguments
-/// * `query` - The full search query.
-/// * `tokenizer` - The tokenizer for the active model.
-/// * `session` - The ONNX session for the text encoder.
-/// * `info` - The catalogue entry for the active model.
-///
-/// # Returns
-/// * Option<Vec<f32>> - The query embedding, or None if the positive terms could not be encoded.
 fn build_query_embedding(
     query: &str,
     tokenizer: &Tokenizer,
@@ -83,51 +56,24 @@ fn build_query_embedding(
     Some(embedding)
 }
 
-/// Loads the user's feedback for a query. Maps each image path to its signal:
-/// 1 boosts the image, -1 excludes it.
+/// Searches for images that match the text query. Supports negative terms (prefix with `-`)
+/// and per-query feedback.
 ///
-/// # Arguments
-/// * `conn` - A reference to the SQLite database connection.
-/// * `query` - A string slice representing the search query.
-///
-/// # Returns
-/// * HashMap<String, i32> - Feedback signals keyed by image path. Empty on any database error.
-fn load_feedback(conn: &Connection, query: &str) -> HashMap<String, i32> {
-    let Ok(mut stmt) = conn.prepare("SELECT path, signal FROM feedback WHERE query = ?1") else {
-        return HashMap::new();
-    };
-    let Ok(rows) = stmt.query_map(params![query], |row| {
-        Ok((row.get::<_, String>(0)?, row.get::<_, i32>(1)?))
-    }) else {
-        return HashMap::new();
-    };
-    rows.filter_map(Result::ok).collect()
-}
-
-/// Searches for images in the database that match the provided text query.
-/// Supports negative terms (prefix with `-`) and per-query feedback.
-///
-/// The active model is read from the settings table, so its tokenizer, context length and
-/// text inputs all come from the catalogue entry for that model.
-///
-/// # Arguments
-/// * `query` - A string slice representing the search query.
-/// * `tokenizer` - The tokenizer for the active model.
-/// * `session` - A mutable reference to the ONNX Session used for running the model.
-/// * `conn` - A reference to the SQLite database connection.
+/// The session must be locked by the caller. Database access goes through `state`, which locks
+/// the connection for each query, so the connection isn't held during scoring.
 ///
 /// # Returns
-/// * Vec<ScoredImage> - Matching images with their score and aspect ratio, highest score first.
-///   Empty if the query could not be encoded.
+/// Matching images with their score and aspect ratio, highest score first.
+/// Empty if the query could not be encoded.
 pub fn search(
     query: &str,
     tokenizer: &Tokenizer,
     session: &mut Session,
-    conn: &Connection,
+    state: &AppState,
 ) -> Vec<ScoredImage> {
     time_start!(t_search);
 
-    let model_family = load_model_family(conn);
+    let model_family = db_search::active_model_family(state);
     let info = resolve_model(&model_family);
 
     let Some(query_embedding) = build_query_embedding(query, tokenizer, session, &info) else {
@@ -135,16 +81,17 @@ pub fn search(
         return vec![];
     };
 
-    let feedback = load_feedback(conn, query);
+    let feedback = db_search::get_feedback(state, query).unwrap_or_default();
 
-    let Ok(mut stmt) = conn.prepare(CANDIDATES_SQL) else {
-        return vec![];
-    };
-    let Ok(rows) = stmt.query_map(params![model_family], read_candidate) else {
-        return vec![];
+    let candidates = match db_search::get_candidates(state, &model_family) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("[search] failed to load candidates: {e}");
+            return vec![];
+        }
     };
 
-    let score_row = |(path, bytes, ratio): (String, Vec<u8>, f32)| {
+    let score_candidate = |(path, bytes, ratio): (String, Vec<u8>, f32)| -> Option<ScoredImage> {
         let signal = feedback.get(&path).copied().unwrap_or(0);
         if signal == -1 {
             return None;
@@ -156,7 +103,8 @@ pub fn search(
         Some((path, score, ratio))
     };
 
-    let mut results: Vec<ScoredImage> = rows.filter_map(Result::ok).filter_map(score_row).collect();
+    let mut results: Vec<ScoredImage> =
+        candidates.into_iter().filter_map(score_candidate).collect();
 
     time_block!("search: sort", {
         sort_by_score_desc(&mut results);

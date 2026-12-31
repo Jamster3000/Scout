@@ -1,3 +1,4 @@
+use crate::database::settings;
 use crate::model_download::download::download_file;
 use crate::models::models::ModelInfo;
 use crate::models::state::AppState;
@@ -10,6 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
 
+//TODO: These need moving out
 #[derive(Default)]
 pub struct DownloadLock(Arc<AtomicBool>);
 
@@ -112,19 +114,11 @@ fn download_and_activate(
     })?;
 
     let state = app.state::<AppState>();
-    let is_active = state
-        .conn
-        .lock()
-        .map(|conn| crate::get_setting(&conn, "model_family") == model.id)
-        .unwrap_or(false);
+    let is_active = settings::get_setting(&state, "model_family") == model.id;
 
     if is_active {
         crate::state::load_models(&state)?;
-        crate::watcher::startup_auto_index(
-            Arc::clone(&state.image_session),
-            Arc::clone(&state.conn),
-            app.clone(),
-        );
+        crate::watcher::startup_auto_index(Arc::clone(&state.image_session), app.clone());
     }
 
     Ok(())
@@ -184,12 +178,8 @@ pub fn spawn_download(
 }
 
 fn notify_download_complete(app: &AppHandle, model_name: &str) {
-    let enabled = app
-        .state::<AppState>()
-        .conn
-        .lock()
-        .map(|conn| crate::get_setting(&conn, "notify_on_complete") == "1")
-        .unwrap_or(false);
+    let state = app.state::<AppState>();
+    let enabled = settings::get_setting(&state, "notify_on_complete") == "1";
 
     if !enabled {
         return;

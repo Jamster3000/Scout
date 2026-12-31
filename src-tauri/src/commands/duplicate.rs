@@ -1,7 +1,8 @@
 //! This module contains commands for finding and removing duplicate images in the database.
 
 use crate::database::db;
-use crate::duplicate::{find_groups, load_embeddings, paths_to_remove};
+use crate::database::duplicate as db_duplicate;
+use crate::duplicate::{find_groups, paths_to_remove};
 use crate::models::state::AppState;
 use crate::{time_block, time_end, time_start};
 use tauri::{AppHandle, Emitter, Manager};
@@ -17,13 +18,12 @@ use tauri::{AppHandle, Emitter, Manager};
 pub async fn find_duplicates(app: AppHandle) -> Result<Vec<Vec<String>>, String> {
     tokio::task::spawn_blocking(move || -> Result<Vec<Vec<String>>, String> {
         let state = app.state::<AppState>();
-        let conn = state.conn.lock().map_err(|e| e.to_string())?;
 
         time_start!(t_dup);
 
         let images = time_block!(
             "find_duplicates: load embeddings",
-            load_embeddings(&conn).map_err(|e| e.to_string())?
+            db_duplicate::get_embeddings(&state)?
         );
         eprintln!(
             "[timing] find_duplicates: {} embeddings loaded",
@@ -58,15 +58,10 @@ pub async fn remove_duplicates(mode: String, app: AppHandle) -> Result<usize, St
 
         time_start!(t_dedup);
 
-        // Read the embeddings in their own scope, so the connection lock is released
-        // before the delete calls below take it again.
-        let images = {
-            let conn = state.conn.lock().map_err(|e| e.to_string())?;
-            time_block!(
-                "remove_duplicates: load embeddings",
-                load_embeddings(&conn).map_err(|e| e.to_string())?
-            )
-        };
+        let images = time_block!(
+            "remove_duplicates: load embeddings",
+            db_duplicate::get_embeddings(&state)?
+        );
 
         let to_remove = time_block!(
             "remove_duplicates: pairwise comparison",

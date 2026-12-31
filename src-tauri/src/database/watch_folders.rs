@@ -93,3 +93,30 @@ pub fn update_watch_folder_status(
 
     Ok(())
 }
+
+pub fn get_auto_index_folders(state: &AppState) -> Vec<String> {
+    let Ok(conn) = lock_connection(state) else {
+        return Vec::new();
+    };
+    let Ok(mut stmt) = conn.prepare("SELECT path FROM watched_folders WHERE auto_index = 1") else {
+        return Vec::new();
+    };
+    let Ok(rows) = stmt.query_map([], |r| r.get::<_, String>(0)) else {
+        return Vec::new();
+    };
+
+    let folders: Vec<String> = rows.filter_map(Result::ok).collect();
+    folders
+}
+
+pub fn mark_folder_indexed(state: &AppState, folder: &str) -> Result<(), String> {
+    let conn = lock_connection(state)?;
+
+    conn.execute(
+        "UPDATE watched_folders SET last_indexed = unixepoch() WHERE path = ?1",
+        rusqlite::params![folder],
+    )
+    .map_err(|e| e.to_string())?;
+
+    Ok(())
+}

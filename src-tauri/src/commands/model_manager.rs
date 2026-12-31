@@ -1,3 +1,4 @@
+use crate::database::settings;
 use crate::model_download::manager as model_manager;
 use crate::models::models::ModelStatus;
 use crate::models::models::{MODELS_JSON, ModelInfo};
@@ -10,15 +11,14 @@ fn load_catalogue() -> Result<Vec<ModelInfo>, String> {
     serde_json::from_str(MODELS_JSON).map_err(|e| format!("models.json is invalid: {e}"))
 }
 
-fn active_family(state: &AppState) -> Result<String, String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-    Ok(crate::get_setting(&conn, "model_family"))
+fn active_family(state: &AppState) -> String {
+    settings::get_setting(state, "model_family")
 }
 
 #[tauri::command]
 pub fn get_model_status(state: State<AppState>) -> Result<Vec<ModelStatus>, String> {
     let catalogue = load_catalogue()?;
-    let active = active_family(&state)?;
+    let active = active_family(&state);
 
     Ok(catalogue
         .iter()
@@ -61,7 +61,7 @@ pub fn delete_model(model_id: String, state: State<AppState>) -> Result<(), Stri
         .find(|m| m.id == model_id)
         .ok_or_else(|| format!("unknown model: {model_id}"))?;
 
-    if model.id == active_family(&state)? {
+    if model.id == active_family(&state) {
         return Err(
             "The active model can't be deleted. Switch to another model first.".to_string(),
         );

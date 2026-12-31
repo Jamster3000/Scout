@@ -7,7 +7,6 @@ use tauri::Manager;
 mod commands;
 mod config;
 mod database;
-mod db;
 mod diagnostics;
 mod duplicate;
 mod indexer;
@@ -18,13 +17,6 @@ mod search;
 mod settings_sync;
 mod state;
 mod watcher;
-
-pub fn get_setting(conn: &rusqlite::Connection, key: &str) -> String {
-    conn.query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| {
-        row.get(0)
-    })
-    .unwrap_or_else(|_| settings_sync::default_value(key).unwrap_or("").to_string())
-}
 
 pub fn run() {
     tauri::Builder::default()
@@ -63,8 +55,7 @@ pub fn run() {
             println!("Models installed on disk: {any_installed}");
 
             let conn = time_block!("Initialize database connection", {
-                let mut c = db::open(db_path.to_str().unwrap()).unwrap();
-                settings_sync::sync(&mut c).expect("failed to sync settings");
+                let c = database::initial::open(db_path.to_str().unwrap()).unwrap();
                 Arc::new(Mutex::new(c))
             });
 
@@ -86,6 +77,7 @@ pub fn run() {
             app.manage(model_download::manager::DownloadLock::default());
 
             let state = app.state::<AppState>();
+            database::settings::sync_settings(&state).expect("failed to sync settings");
 
             let hwnd = app
                 .get_webview_window("main")
@@ -108,16 +100,8 @@ pub fn run() {
             }
 
             // Both always start. They skip work while no model is loaded.
-            watcher::startup_auto_index(
-                Arc::clone(&state.image_session),
-                Arc::clone(&state.conn),
-                app.handle().clone(),
-            );
-            watcher::start_watching(
-                Arc::clone(&state.image_session),
-                Arc::clone(&state.conn),
-                app.handle().clone(),
-            );
+            watcher::startup_auto_index(Arc::clone(&state.image_session), app.handle().clone());
+            watcher::start_watching(Arc::clone(&state.image_session), app.handle().clone());
 
             Ok(())
         })

@@ -37,9 +37,7 @@ pub fn find_similar(
     path: String,
     state: State<AppState>,
 ) -> Result<Vec<(String, f32, f32)>, String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-    let results = search::similar::find_similar(&path, &conn, 20);
-    Ok(results)
+    Ok(search::similar::find_similar(&path, &state, 20))
 }
 
 /// Marks feedback for a given image and query in the database. If feedback already exists, it updates the signal value.

@@ -1,6 +1,8 @@
 //! This module contains Tauri commands related to indexing directories and managing indexed images.
 
 use crate::database::index as db_index;
+use crate::database::performance_metrics as db_performance;
+use crate::diagnostics::performance::record_performance;
 use crate::indexer::index;
 use crate::models::index::IndexProgress;
 use crate::models::state::AppState;
@@ -20,22 +22,30 @@ pub async fn index_directory(path: String, app: AppHandle) -> Result<String, Str
     let path_clone = path.clone();
     let app_task = app.clone();
 
+    // Fetched before the indexer starts. If the query fails, indexing still runs, just without time estimates.
+    let history = {
+        let state = app.state::<AppState>();
+        db_performance::get_historical_average(&state, "index")
+            .ok()
+            .flatten()
+    };
+
     tokio::task::spawn_blocking(move || -> Result<(), String> {
         let state_ref = app_task.state::<AppState>();
         let mut session_guard = state_ref.image_session.lock().unwrap();
         let Some(session) = session_guard.as_mut() else {
             return Err(crate::state::NO_MODEL.to_string());
         };
-        let conn = state_ref.conn.lock().unwrap();
 
-        let thumbnail_size = db_index::read_thumbnail_size(&conn);
+        let thumbnail_size = db_index::read_thumbnail_size(&state_ref);
 
         let progress_app = app_task.clone();
-        index::index_directory(
+        let run = index::index_directory(
             &path_clone,
             session,
-            &conn,
+            &state_ref,
             thumbnail_size,
+            history,
             move |done, total, estimated_remaining_ms| {
                 let _ = progress_app.emit(
                     "index-progress",
@@ -52,6 +62,14 @@ pub async fn index_directory(path: String, app: AppHandle) -> Result<String, Str
         );
 
         clear_progress(app_task.state::<AppState>().hwnd_get());
+
+        // Release the session before recording, so the metric writes don't wait on indexing.
+        drop(session_guard);
+
+        for duration_ms in &run.durations_ms {
+            let _ = record_performance(&state_ref, "index", run.avg_file_size, *duration_ms);
+        }
+
         Ok(())
     })
     .await

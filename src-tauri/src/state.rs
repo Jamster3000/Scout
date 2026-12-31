@@ -1,4 +1,5 @@
 use crate::commands::misc::resolve_model;
+use crate::database::settings as db_settings;
 use crate::models::state::AppState;
 use ort::session::Session;
 use std::path::Path;
@@ -23,14 +24,9 @@ pub fn load_tokenizer(models_dir: &Path, family: &str) -> Result<Tokenizer, Stri
 }
 
 pub fn load_models(state: &AppState) -> Result<(), String> {
-    let (image_rel, text_rel, family) = {
-        let conn = state.conn.lock().map_err(|e| e.to_string())?;
-        (
-            crate::get_setting(&conn, "image_model"),
-            crate::get_setting(&conn, "text_model"),
-            crate::get_setting(&conn, "model_family"),
-        )
-    };
+    let image_rel = db_settings::get_setting(state, "image_model");
+    let text_rel = db_settings::get_setting(state, "text_model");
+    let family = db_settings::get_setting(state, "model_family");
 
     let mut providers = Vec::new();
     #[cfg(any(target_os = "windows", target_os = "linux"))]

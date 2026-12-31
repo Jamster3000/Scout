@@ -3,20 +3,23 @@ use crate::config::{
     ALL_IMAGE_EXTENSIONS, BATCH_SIZE, CHANNEL_BUFFER, COMMIT_INTERVAL, DIR_COUNT_CONDITION,
     DIR_WALK_DEPTH, FILE_COUNT_CONDITION,
 };
-use crate::diagnostics::performance::{
-    estimate_operation_time, estimate_remaining_time, record_performance,
-};
+use crate::database::embeddings::{self, IndexedImage};
+use crate::database::settings;
+use crate::diagnostics::performance::estimate_remaining_time;
 use crate::indexer::decode;
 use crate::indexer::embed;
+use crate::models::index::{DecodedImage, IndexRun, PendingBatch};
 use crate::models::models::ModelSpec;
+use crate::models::performance_metrics::HistoricalAverage;
+use crate::models::state::AppState;
 use crate::{time_block, time_end, time_start};
 use ort::session::Session;
 use rayon::prelude::*;
-use rusqlite::Connection;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, mpsc};
 use std::thread;
+use std::time::Instant;
 use tauri::{AppHandle, Emitter};
 
 #[inline]
@@ -29,28 +32,6 @@ pub fn is_image(path: &Path) -> bool {
                 .any(|&expected| expected.eq_ignore_ascii_case(ext_str))
         })
         .unwrap_or(false)
-}
-
-fn get_excluded_file_types(conn: &Connection) -> Vec<String> {
-    conn.query_row(
-        "SELECT value FROM settings WHERE key = 'excluded_file_types'",
-        [],
-        |r| r.get::<_, String>(0),
-    )
-    .unwrap_or_else(|_| String::new())
-    .split(',')
-    .filter(|s| !s.trim().is_empty())
-    .map(|s| s.trim().to_lowercase().to_string())
-    .collect()
-}
-
-fn get_model_family(conn: &Connection) -> String {
-    conn.query_row(
-        "SELECT value FROM settings WHERE key = 'model_family'",
-        [],
-        |r| r.get::<_, String>(0),
-    )
-    .unwrap_or_else(|_| "CLIP ViT-B-16".to_string())
 }
 
 /// Determines whether to use jwalk or walkdir based on directory structure.
@@ -132,102 +113,92 @@ fn collect_paths(
     (paths, total_bytes)
 }
 
-fn flush_batch(
+/// Runs the model over a pending batch. No database access here, so no lock is held during inference.
+fn embed_batch(
     session: &mut Session,
-    batch_indices: &mut Vec<usize>,
-    batch_pixels: &mut Vec<Vec<f32>>,
-    batch_thumbs: &mut Vec<Vec<u8>>,
+    batch: &mut PendingBatch,
     paths: &[PathBuf],
-    stmt_image: &mut rusqlite::CachedStatement,
-    stmt_embedding: &mut rusqlite::CachedStatement,
-    done: &mut usize,
-    flat_buf: &mut Vec<f32>,
-    batch_ratios: &mut Vec<f32>,
-    batch_raw_previews: &mut Vec<Option<Vec<u8>>>,
-    model_family: &str,
     image_size: usize,
-) {
-    if batch_pixels.is_empty() {
-        return;
+    flat_buf: &mut Vec<f32>,
+) -> Vec<IndexedImage> {
+    let n = batch.len();
+    if n == 0 {
+        return Vec::new();
     }
 
-    let n = batch_pixels.len();
     flat_buf.clear();
-    for pix in batch_pixels.iter() {
+    for pix in &batch.pixels {
         flat_buf.extend_from_slice(pix);
     }
 
     let bytes = embed::run_batch(session, flat_buf, n, image_size);
     let stride = bytes.len() / n;
 
-    for (i, emb_bytes) in bytes.chunks(stride).enumerate() {
-        let path = paths[batch_indices[i]].to_str().unwrap_or("");
-        let thumb = &batch_thumbs[i];
-        let ratio = batch_ratios[i];
-        let raw_preview = batch_raw_previews[i].as_deref();
-
-        // Insert the image row. OR IGNORE means an image indexed by another model
-        // keeps its existing row, and the embedding insert below reuses its id.
-        stmt_image
-            .execute(rusqlite::params![path, thumb, ratio, raw_preview])
-            .ok();
-
-        // Upsert the embedding for this model family
-        stmt_embedding
-            .execute(rusqlite::params![path, model_family, emb_bytes])
-            .ok();
-
-        *done += 1;
-    }
-
-    batch_indices.clear();
-    batch_pixels.clear();
-    batch_thumbs.clear();
-    batch_ratios.clear();
-    batch_raw_previews.clear();
+    let taken = std::mem::take(batch);
+    bytes
+        .chunks(stride)
+        .zip(taken.thumbnails)
+        .zip(taken.aspect_ratios)
+        .zip(taken.raw_previews)
+        .enumerate()
+        .map(
+            |(i, (((embedding, thumbnail), aspect_ratio), raw_preview))| IndexedImage {
+                path: paths[taken.indices[i]].to_string_lossy().into_owned(),
+                thumbnail,
+                aspect_ratio,
+                raw_preview,
+                embedding: embedding.to_vec(),
+            },
+        )
+        .collect()
 }
 
+/// Saves the embedded images collected so far in one transaction, then clears the list.
+fn save_pending(state: &AppState, model_family: &str, pending: &mut Vec<IndexedImage>) -> usize {
+    if pending.is_empty() {
+        return 0;
+    }
+    let count = pending.len();
+    if let Err(e) = embeddings::save_indexed_batch(state, model_family, pending) {
+        eprintln!("[index] failed to save images: {e}");
+    }
+    pending.clear();
+    count
+}
+
+/// Indexes a directory. `history` is the operation's historical average, fetched by the caller
+/// beforehand. Database access goes through `state`, which locks the connection per call, so no
+/// connection lock is held across embedding.
 pub fn index_directory<F>(
     dir: &str,
     session: &mut Session,
-    conn: &Connection,
+    state: &AppState,
     thumbnail_size: u32,
+    history: Option<HistoricalAverage>,
     mut on_progress: F,
     app: AppHandle,
-) where
+) -> IndexRun
+where
     F: FnMut(usize, usize, Option<i64>),
 {
     time_start!(t_index);
 
-    let model_family = get_model_family(conn);
+    let model_family = settings::get_settings_model_family(state).unwrap_or_else(|e| {
+        eprintln!("[index] model family unavailable, using default: {e}");
+        "CLIP ViT-B-16".to_string()
+    });
     let spec = ModelSpec::from_info(&resolve_model(&model_family));
 
-    // Load paths that already have an embedding for this specific model family
-    // those can be skipped entirely.
+    // Paths that already have an embedding for this model family can be skipped entirely.
     let known: HashSet<String> = time_block!("index: load known paths from DB", {
-        let count: usize = conn
-            .query_row("SELECT COUNT(*) FROM images", [], |r| r.get(0))
-            .unwrap_or(0);
-        let mut stmt = conn
-            .prepare_cached(
-                "SELECT i.path FROM images i
-             INNER JOIN embeddings e ON e.image_id = i.id AND e.model_family = ?1",
-            )
-            .unwrap();
-        let mut known_set = HashSet::with_capacity(count);
-        let rows = stmt
-            .query_map(rusqlite::params![model_family], |r| r.get::<_, String>(0))
-            .unwrap();
-        for row in rows {
-            if let Ok(path_str) = row {
-                known_set.insert(path_str);
-            }
-        }
-        known_set
+        embeddings::get_embedded_paths(state, &model_family).unwrap_or_else(|e| {
+            eprintln!("[index] failed to load known paths: {e}");
+            HashSet::new()
+        })
     });
 
     let dir_path = Path::new(dir);
-    let excluded_types = get_excluded_file_types(conn);
+    let excluded_types = settings::get_excluded_file_types(state);
 
     let _ = app.emit("header-status-set", "Checking for images to index...");
 
@@ -246,131 +217,100 @@ pub fn index_directory<F>(
     let total = paths.len();
     if total == 0 {
         on_progress(0, 0, None);
-        return;
+        return IndexRun {
+            avg_file_size: 0,
+            durations_ms: Vec::new(),
+        };
     }
     eprintln!("[timing] index: {} new images to process", total);
 
-    let _db_estimate = estimate_operation_time(conn, "index", avg_file_size);
-
-    let (tx, rx) = mpsc::sync_channel::<(
-        usize,
-        Vec<f32>,
-        Vec<u8>,
-        f32,
-        Option<Vec<u8>>,
-        std::time::Instant,
-    )>(CHANNEL_BUFFER);
+    let (tx, rx) = mpsc::sync_channel::<DecodedImage>(CHANNEL_BUFFER);
 
     let paths = Arc::new(paths);
     let paths_clone = Arc::clone(&paths);
 
     let producer = thread::spawn(move || {
-        paths_clone.par_iter().enumerate().for_each(|(i, path)| {
-            let start = std::time::Instant::now();
-            if let Some((data, thumb, ratio, raw_preview)) =
-                decode::load_image(path.as_path(), thumbnail_size, spec)
-            {
-                let _ = tx.send((i, data, thumb, ratio, raw_preview, start));
-            }
-        });
+        paths_clone
+            .par_iter()
+            .enumerate()
+            .for_each(|(index, path)| {
+                let started = Instant::now();
+                if let Some((pixels, thumbnail, aspect_ratio, raw_preview)) =
+                    decode::load_image(path.as_path(), thumbnail_size, spec)
+                {
+                    let _ = tx.send(DecodedImage {
+                        index,
+                        pixels,
+                        thumbnail,
+                        aspect_ratio,
+                        raw_preview,
+                        started,
+                    });
+                }
+            });
     });
 
-    let mut batch_indices: Vec<usize> = Vec::with_capacity(BATCH_SIZE);
-    let mut batch_pixels: Vec<Vec<f32>> = Vec::with_capacity(BATCH_SIZE);
-    let mut batch_thumbs: Vec<Vec<u8>> = Vec::with_capacity(BATCH_SIZE);
-    let mut batch_ratios: Vec<f32> = Vec::with_capacity(BATCH_SIZE);
-    let mut batch_raw_previews: Vec<Option<Vec<u8>>> = Vec::with_capacity(BATCH_SIZE);
+    let mut batch = PendingBatch::default();
     let mut flat_buf: Vec<f32> = Vec::with_capacity(BATCH_SIZE * 3 * spec.size * spec.size);
-    let mut done = 0;
+    // Embedded images waiting to be saved. Saved every COMMIT_INTERVAL images, not every batch.
+    let mut pending: Vec<IndexedImage> = Vec::with_capacity(COMMIT_INTERVAL);
+    // Counts embedded images, so progress keeps moving between commits.
+    let mut embedded = 0;
+    let mut perf_records: Vec<i64> = Vec::new();
+    let index_start = Instant::now();
 
-    // Insert the image metadata row (path, thumbnail, aspect ratio) OR IGNORE.
-    let mut stmt_image = conn
-        .prepare_cached(
-            "INSERT OR IGNORE INTO images (path, thumbnail, aspect_ratio, raw_preview)
-         VALUES (?1, ?2, ?3, ?4)",
-        )
-        .unwrap();
-
-    // Upsert the embedding for this model family specifically.
-    let mut stmt_embedding = conn
-        .prepare_cached(
-            "INSERT OR REPLACE INTO embeddings (image_id, model_family, embedding)
-         VALUES ((SELECT id FROM images WHERE path = ?1), ?2, ?3)",
-        )
-        .unwrap();
-
-    conn.execute_batch("BEGIN").unwrap();
     time_start!(t_pipeline);
 
-    let mut perf_records: Vec<i64> = Vec::new();
-    let index_start = std::time::Instant::now();
+    for decoded in rx.iter() {
+        let started = decoded.started;
+        batch.push(decoded);
 
-    for (i, pixels, thumb, ratio, raw_preview, item_start) in rx.iter() {
-        batch_indices.push(i);
-        batch_pixels.push(pixels);
-        batch_thumbs.push(thumb);
-        batch_ratios.push(ratio);
-        batch_raw_previews.push(raw_preview);
-
-        if batch_pixels.len() >= BATCH_SIZE {
-            flush_batch(
+        if batch.len() >= BATCH_SIZE {
+            pending.extend(embed_batch(
                 session,
-                &mut batch_indices,
-                &mut batch_pixels,
-                &mut batch_thumbs,
+                &mut batch,
                 &paths,
-                &mut stmt_image,
-                &mut stmt_embedding,
-                &mut done,
-                &mut flat_buf,
-                &mut batch_ratios,
-                &mut batch_raw_previews,
-                &model_family,
                 spec.size,
-            );
+                &mut flat_buf,
+            ));
+            embedded = pending.len().max(embedded);
 
-            perf_records.push(item_start.elapsed().as_millis() as i64);
+            perf_records.push(started.elapsed().as_millis() as i64);
 
-            if done % COMMIT_INTERVAL == 0 {
-                conn.execute_batch("COMMIT").unwrap();
-                conn.execute_batch("BEGIN").unwrap();
+            if pending.len() >= COMMIT_INTERVAL {
+                save_pending(state, &model_family, &mut pending);
             }
 
             let elapsed_ms = index_start.elapsed().as_millis() as i64;
-            let estimate =
-                estimate_remaining_time(conn, "index", total, avg_file_size, done, elapsed_ms);
+            let estimate = estimate_remaining_time(
+                history.as_ref(),
+                total,
+                avg_file_size,
+                embedded,
+                elapsed_ms,
+            );
 
-            on_progress(done, total, estimate);
+            on_progress(embedded, total, estimate);
         }
     }
 
-    flush_batch(
+    pending.extend(embed_batch(
         session,
-        &mut batch_indices,
-        &mut batch_pixels,
-        &mut batch_thumbs,
+        &mut batch,
         &paths,
-        &mut stmt_image,
-        &mut stmt_embedding,
-        &mut done,
-        &mut flat_buf,
-        &mut batch_ratios,
-        &mut batch_raw_previews,
-        &model_family,
         spec.size,
-    );
+        &mut flat_buf,
+    ));
+    save_pending(state, &model_family, &mut pending);
 
-    on_progress(done, total, Some(0));
+    on_progress(total, total, Some(0));
     time_end!(t_pipeline, "index: load+infer+insert pipeline");
-
-    time_block!("index: DB commit", {
-        conn.execute_batch("COMMIT").unwrap()
-    });
-
-    for duration_ms in perf_records {
-        let _ = record_performance(conn, "index", avg_file_size, duration_ms);
-    }
 
     time_end!(t_index, "index: total wall time");
     producer.join().ok();
+
+    IndexRun {
+        avg_file_size,
+        durations_ms: perf_records,
+    }
 }

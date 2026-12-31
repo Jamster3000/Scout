@@ -1,9 +1,13 @@
 pub mod collections;
 pub mod common;
 pub mod db;
+pub mod duplicate;
 pub mod embeddings;
 pub mod feedback;
 pub mod index;
+pub mod initial;
+pub mod performance_metrics;
+pub mod search;
 pub mod settings;
 pub mod thumbnails;
 pub mod watch_folders;

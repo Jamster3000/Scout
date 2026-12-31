@@ -1,86 +1,45 @@
 //! This module provides functions to record and estimate performance metrics for various operations.
 
-use rusqlite::{params, Connection};
+use crate::database::performance_metrics::{self};
+use crate::models::performance_metrics::HistoricalAverage;
+use crate::models::state::AppState;
 
 /// Writes performance to the database
 ///
 /// # Arguments
-/// * `conn` - A reference to the SQLite connection.
+/// * `state` - The application state containing the database connection.
 /// * `operation_type` - A string slice representing the type of operation (e.g., "indexing", "searching").
 /// * `file_size` - An integer representing the size of the file involved in the operation.
 /// * `duration_ms` - A 64-bit integer representing the duration of the operation in milliseconds.
 ///
 /// # Returns
-/// * `Result<(), rusqlite::Error>` - Returns Ok(()) if the operation was successful, or an error if it failed.
-///
-/// # Example
-/// ```rust
-/// let conn = Connection::open("scout.db")?;
-/// record_performance(&conn, "indexing", 1024, 500)?;
-/// ```
+/// * `Result<(), String>` - Returns Ok(()) if the operation was successful, or an error if it failed.
 pub fn record_performance(
-    conn: &Connection,
+    state: &AppState,
     operation_type: &str,
     file_size: i32,
     duration_ms: i64,
-) -> Result<(), rusqlite::Error> {
-    conn.execute(
-        "INSERT INTO performance_metrics (operation_type, file_size, duration_ms, created_at)
-         VALUES (?1, ?2, ?3, unixepoch('now'))",
-        params![operation_type, file_size, duration_ms],
-    )?;
-    Ok(())
+) -> Result<(), String> {
+    performance_metrics::insert_into_performance_metrics(
+        state,
+        operation_type,
+        file_size,
+        duration_ms,
+    )
 }
 
-/// Estimates the time required for an operation based on historical performance data.
+/// Estimates the time required for an operation based on its historical average.
 ///
 /// # Arguments
-/// * `conn` - A reference to the SQLite connection.
-/// * `operation_type` - A string slice representing the type of operation (e.g., "indexing", "searching").
+/// * `history` - The historical average for this operation, or `None` if there is no history yet.
 /// * `file_size` - An integer representing the size of the file involved in the operation.
 ///
 /// # Returns
 /// * `Option<i64>` - Returns Some(estimated_time_in_ms) if an estimate can be made, or None if insufficient data is available.
-///
-/// # Example
-/// ```rust
-/// let conn = Connection::open("scout.db")?;
-/// let estimated_time = estimate_operation_time(&conn, "indexing", 1024);
-/// if let Some(time) = estimated_time {
-///    println!("Estimated time: {} ms", time);
-/// } else {
-///   println!("Insufficient data for estimation.");
-/// }
-/// ```
-pub fn estimate_operation_time(
-    conn: &Connection,
-    operation_type: &str,
-    file_size: i32,
-) -> Option<i64> {
-    // Get the average duration and averagee file size
-    let mut stmt = conn
-        .prepare(
-            "SELECT AVG(duration_ms), AVG(file_size)
-             FROM (
-                 SELECT duration_ms, file_size
-                 FROM performance_metrics
-                 WHERE operation_type = ?1
-                 AND created_at > unixepoch('now', '-30 days')
-                 ORDER BY created_at DESC
-                 LIMIT 10000
-             )",
-        )
-        .ok()?;
-
-    // Get the average duration and average file size
-    let (avg_duration, avg_size): (Option<i64>, Option<i64>) = stmt
-        .query_row(params![operation_type], |row| {
-            Ok((row.get(0)?, row.get(1)?))
-        })
-        .ok()?;
-
-    let avg_duration = avg_duration?;
-    let avg_size = avg_size.unwrap_or(0);
+pub fn estimate_operation_time(history: Option<&HistoricalAverage>, file_size: i32) -> Option<i64> {
+    let history = history?;
+    let avg_duration = history.avg_duration_ms;
+    let avg_size = history.avg_file_size;
 
     //This can happen when the user is indexing for the first time and has no images in the database
     if avg_size <= 0 {
@@ -92,11 +51,10 @@ pub fn estimate_operation_time(
     Some((avg_duration as f64 * size_ratio) as i64)
 }
 
-/// Estimates the remaining time for an operation based on historical performance data and current progress.
+/// Estimates the remaining time for an operation based on its historical average and current progress.
 ///
 /// # Arguments
-/// * `conn` - A reference to the SQLite connection.
-/// * `operation_type` - A string slice representing the type of operation (e.g., "indexing", "searching").
+/// * `history` - The historical average for this operation, or `None` if there is no history yet.
 /// * `total_files` - The total number of files to be processed.
 /// * `avg_file_size` - The average size of the files being processed.
 /// * `done` - The number of files that have already been processed.
@@ -104,34 +62,21 @@ pub fn estimate_operation_time(
 ///
 /// # Returns
 /// * `Option<i64>` - Returns Some(estimated_remaining_time_in_ms) if an estimate can be made, or None if insufficient data is available.
-///
-/// # Example
-/// ```rust
-/// let conn = Connection::open("scout.db")?;
-/// let estimated_remaining_time = estimate_remaining_time(&conn, "indexing", 100, 1024, 50, 5000);
-/// if let Some(time) = estimated_remaining_time {
-///   println!("Estimated remaining time: {} ms", time);
-/// } else {
-///  println!("Insufficient data for estimation.");
-/// }
-/// ```
 pub fn estimate_remaining_time(
-    conn: &Connection,
-    operation_type: &str,
+    history: Option<&HistoricalAverage>,
     total_files: usize,
     avg_file_size: i32,
     done: usize,
     elapsed_ms: i64,
 ) -> Option<i64> {
     // Historical per-item estimate
-    let hist_per_item_opt =
-        estimate_operation_time(conn, operation_type, avg_file_size).map(|ms| ms as f64);
+    let hist_per_item_opt = estimate_operation_time(history, avg_file_size).map(|ms| ms as f64);
 
     if total_files == 0 {
         return Some(0);
     }
 
-    // Return the histoical total estimate if no items have been done yet
+    // Return the historical total estimate if no items have been done yet
     if done == 0 {
         if let Some(h) = hist_per_item_opt {
             let total_est = (h * total_files as f64).round() as i64;
